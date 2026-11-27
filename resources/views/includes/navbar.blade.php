@@ -49,7 +49,14 @@
                 </ul>
               </li>
 
-              <li><a href="{{url('skills')}}" class="nav-link px-2 link-dark @if (request()->is('skills*')) fw-bold text-color-default @endif">Skills</a></li>
+              <li>
+                <a href="{{url('skills')}}" class="nav-link px-2 link-dark @if (request()->is('skills*')) fw-bold text-color-default @endif">
+                  <span class="position-relative d-inline-block">
+                    Skills
+                    <span class="badge-nav-bubble">NEW</span>
+                  </span>
+                </a>
+              </li>
 
               @if ($plansActive != 0 && $settings->sell_option == 'on')
                 <li><a href="{{url('pricing')}}" class="nav-link px-2 link-dark @if (request()->is('pricing*')) fw-bold @endif">{{__('misc.pricing')}}</a></li>
@@ -223,7 +230,10 @@
 
           <li>
             <a href="{{url('skills')}}" class="nav-link link-dark text-truncate @if (request()->is('skills*')) fw-bold text-color-default @endif">
-              Skills
+              <span class="position-relative d-inline-block">
+                Skills
+                <span class="badge-nav-bubble">NEW</span>
+              </span>
             </a>
           </li>
 

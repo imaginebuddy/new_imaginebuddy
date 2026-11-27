@@ -6,13 +6,43 @@
   $platformName = $skill->primary_platform ?: $skill->ai_platform;
   $skillTitleFull = $skill->title . ' AI Skill (' . $platformName . ') | ImagineBuddy';
   $skillDescFull = 'Download the ' . $skill->title . ' AI Skill for ' . $platformName . '. ' . Str::limit(strip_tags($skill->short_description), 135) . ' Included in ImagineBuddy Pro + Skills (₹399/mo).';
-  $setupSteps = [
-    'Download and extract the verified ' . $skill->title . ' ZIP pack from ImagineBuddy.',
-    'Open ' . $platformName . ' and copy the system prompt instructions from System_Prompt_Instructions.txt.',
-    'Upload your raw smartphone product photo as the primary visual subject anchor.',
-    'Configure the adaptive blueprint variables (lighting mood, surface texture, and camera angle).',
-    'Generate studio-grade commercial visuals in 2 minutes with zero studio rental fees.'
+  $defaultSetupSteps = [
+    '<b>Download Skill:</b> Download the verified **' . $skill->title . '** from ImagineBuddy and extract its contents.',
+    '<b>Add It to Your AI Assistant:</b> Open Claude, ChatGPT, or Google Gemini. Upload or paste the `SKILL.md` with supporting reference files or complete .zip file into the platform\'s Skill creation or configuration section, following its supported setup process.',
+    '<b>Upload Your Product Photo:</b> Start a new chat, upload your product image, and describe what you want to create.',
+    '<b>Get Ready-to-Use AI Prompts:</b> Skill analyses your product, colours, category, and visual identity to develop relevant creative concepts and detailed prompts, including advertising headlines, visual direction, and layouts.',
+    '<b>Generate Your Creatives:</b> Copy the generated prompt, upload your product photo to your preferred AI image or video generator, and create your visuals.'
   ];
+
+  $setupSteps = [];
+  $hasCustomInstructions = !empty(trim($skill->usage_instructions ?? ''));
+
+  // Detect and migrate legacy seeded instructions so all skills display the new standard format
+  if ($hasCustomInstructions && (
+      str_contains($skill->usage_instructions, 'System_Prompt_Instructions.txt') ||
+      str_contains($skill->usage_instructions, 'Input your product details and run the workflow') ||
+      str_contains($skill->usage_instructions, 'Amazon A+ Content & Brand Store Visual Architect ZIP file')
+  )) {
+      $hasCustomInstructions = false;
+  }
+
+  if ($hasCustomInstructions) {
+      $rawSteps = preg_split('/\r\n|\r|\n/', trim($skill->usage_instructions));
+      foreach ($rawSteps as $rawStep) {
+          $clean = trim($rawStep);
+          if (!empty($clean)) {
+              // Dynamically replace **TITLE** placeholder if pasted by admin
+              $clean = str_ireplace('**TITLE**', '**' . $skill->title . '**', $clean);
+              // Strip redundant leading "Step 1:", "Step 1 -", "1.", "1)", "* ", "- " if present so <ol> numbers it cleanly
+              $stripped = preg_replace('/^(?:Step\s*\d+\s*[:\.\-]\s*|\d+[\.\)]\s*|[\*\-]\s*)/i', '', $clean);
+              $setupSteps[] = !empty(trim($stripped)) ? trim($stripped) : $clean;
+          }
+      }
+  }
+
+  if (empty($setupSteps)) {
+      $setupSteps = $defaultSetupSteps;
+  }
 @endphp
 
 @section('title', $skillTitleFull)
@@ -213,7 +243,7 @@ body.dark-mode a.badge.bg-body-tertiary:hover {
         {
           "@type": "HowToStep",
           "position": {{ $index + 1 }},
-          "text": "{{ addslashes(strip_tags($step)) }}"
+          "text": "{{ addslashes(strip_tags(\Illuminate\Support\Str::inlineMarkdown($step))) }}"
         }@if(!$loop->last),@endif
         @endforeach
       ]
@@ -324,9 +354,20 @@ body.dark-mode a.badge.bg-body-tertiary:hover {
                     </h2>
                     <ol class="mb-0 text-body ps-3" style="line-height: 1.9; font-size: 1.02rem;">
                         @foreach ($setupSteps as $step)
-                            <li class="mb-2"><strong>{{ $step }}</strong></li>
+                            <li class="mb-2">
+                                @if (\Illuminate\Support\Str::contains($step, ['**', '<b>', '<strong>', '`', '<code>']))
+                                    {!! \Illuminate\Support\Str::inlineMarkdown($step) !!}
+                                @else
+                                    <strong>{{ $step }}</strong>
+                                @endif
+                            </li>
                         @endforeach
                     </ol>
+
+                    <div class="mt-4 pt-3 border-top text-muted small" style="line-height: 1.6;">
+                        <i class="bi bi-stars text-primary me-1"></i>
+                        Works with tools like Nano Banana, GPT Image, Higgsfield, Seedance, Kling, and other compatible AI models. <strong>One product photo. Endless creative possibilities.</strong>
+                    </div>
                 </div>
 
                 <!-- GEO Section 5: Comparison Table -->

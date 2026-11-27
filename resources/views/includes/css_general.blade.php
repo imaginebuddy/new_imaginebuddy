@@ -538,6 +538,36 @@ body.dark-mode .flex-images .item {
   color: #0f172a !important;
 }
 
+/* Skills Nav "NEW" Speech Bubble Badge */
+.badge-nav-bubble {
+  position: absolute;
+  top: -8px;
+  right: -13px;
+  background-color: #00D690;
+  color: #ffffff !important;
+  font-size: 0.52rem;
+  font-weight: 800;
+  line-height: 1;
+  padding: 2.5px 4.5px;
+  border-radius: 3px;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  box-shadow: 0 2px 5px rgba(0, 214, 144, 0.4);
+  pointer-events: none;
+  z-index: 10;
+}
+.badge-nav-bubble::after {
+  content: "";
+  position: absolute;
+  bottom: -3px;
+  left: 3px;
+  width: 0;
+  height: 0;
+  border-style: solid;
+  border-width: 3.5px 3.5px 0 0;
+  border-color: #00D690 transparent transparent transparent;
+}
+
 #header:not(.header-home-transparent) .search-navbar,
 #header.bg-white .search-navbar {
   background-color: #f1f5f9 !important;
