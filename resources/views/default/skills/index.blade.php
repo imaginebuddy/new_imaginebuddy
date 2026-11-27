@@ -155,7 +155,7 @@ html[data-bs-theme="light"] .imaginebuddy-body-text,
 /* Hero Stage & Curtain Aura */
 .imaginebuddy-hero-section {
   position: relative;
-  padding-top: 5rem;
+  padding-top: 7.75rem; /* 124px to clear the fixed-top navbar with elegant breathing room */
   padding-bottom: 6rem;
   background: radial-gradient(circle at 50% -10%, rgba(0, 214, 144, 0.18) 0%, rgba(14, 20, 34, 0) 70%),
               radial-gradient(ellipse at 50% 20%, rgba(0, 214, 144, 0.08) 0%, transparent 60%);
@@ -163,6 +163,19 @@ html[data-bs-theme="light"] .imaginebuddy-body-text,
 [data-bs-theme="light"] .imaginebuddy-hero-section {
   background: radial-gradient(circle at 50% -10%, rgba(16, 185, 129, 0.16) 0%, rgba(248, 250, 252, 0) 70%),
               radial-gradient(ellipse at 50% 25%, rgba(16, 185, 129, 0.08) 0%, transparent 60%);
+}
+
+@media (max-width: 991.98px) {
+  .imaginebuddy-hero-section {
+    padding-top: 6.75rem; /* ~108px for tablet view */
+  }
+}
+
+@media (max-width: 767.98px) {
+  .imaginebuddy-hero-section {
+    padding-top: 6rem; /* ~96px for mobile view */
+    padding-bottom: 3.5rem;
+  }
 }
 
 .imaginebuddy-hero-rating {
