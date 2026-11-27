@@ -510,11 +510,11 @@
         <div class="d-flex justify-content-center align-items-center mb-2">
           <div class="form-check form-switch form-switch-md flex-row d-flex align-items-center p-0 m-0">
             <label class="c-pointer fw-semibold pricing-toggle-label fs-6" for="plan">{{ __('misc.monthly') }}</label>
-            <input class="form-check-input mx-3" value="mo" type="checkbox" id="plan" style="cursor: pointer; width: 48px; height: 26px;">
+            <input class="form-check-input mx-3" value="mo" type="checkbox" id="plan" checked style="cursor: pointer; width: 48px; height: 26px;">
             <label class="c-pointer fw-semibold pricing-toggle-label fs-6 d-flex align-items-center" for="plan">
               {{ __('misc.yearly') }}
               <span class="badge bg-success text-white rounded-pill ms-2 px-2.5 py-1 font-monospace" style="font-size: 0.72rem; letter-spacing: 0.3px;">
-                {{ $pageSettings->getExtra('save_badge_text', 'SAVE 25% + 2 MO FREE') }}
+                {{ $pageSettings->getExtra('save_badge_text', 'SAVE UP TO 48%') }}
               </span>
             </label>
           </div>
@@ -527,7 +527,7 @@
     <div class="row justify-content-center g-4 mb-5">
 
       <!-- FREE STARTER CARD -->
-      <div class="col-lg-5 col-md-6 col-12">
+      <div class="col-lg-4 col-md-6 col-12">
         <div class="card h-100 rounded-4 shadow-sm p-4 border pricing-card position-relative">
           <div class="card-header py-3 bg-transparent border-bottom-0 text-center">
             <span class="w-100 mb-2 d-block">
@@ -604,35 +604,37 @@
         </div>
       </div>
 
-      <!-- PRO PLAN CARD(S) -->
-      @foreach ($plans->whereDownloadableContent('images')->get() as $plan)
+      <!-- PRO PLAN CARD 1: PRO PHOTOGRAPHY PLAN -->
+      @php
+        $planPro = \App\Models\Plans::where('plan_id', 'pro_149')->whereStatus('1')->first() ?: $plans->where('plan_id', 'pro_149')->first();
+      @endphp
+      @if ($planPro)
         @php
-          $isCurrentExactPlan = auth()->check() && $getSubscription && ($getSubscription->stripe_price == $plan->plan_id || preg_replace('/_(month|year).*$/', '', $getSubscription->stripe_price) == $plan->plan_id);
-          $monthlyPrice = $isIndia ? ($plan->price_inr ?: 284.00) : ($plan->price ?: 3.00);
-          $yearlyPrice  = $isIndia ? ($plan->price_year_inr ?: 2550.00) : ($plan->price_year ?: 27.00);
-          $planDiscount = Helper::calculateSubscriptionDiscount($monthlyPrice, $yearlyPrice);
-          $dailyMonthlyPrice = number_format($monthlyPrice / 30, 2);
-          $dailyYearlyPrice  = number_format($yearlyPrice / 365, 2);
+          $isCurrentProPlan = auth()->check() && $getSubscription && ($getSubscription->stripe_price == $planPro->plan_id || preg_replace('/_(month|year).*$/', '', $getSubscription->stripe_price) == $planPro->plan_id);
+          $proMonthlyPrice = $isIndia ? ($planPro->price_inr ?: 250.00) : ($planPro->price ?: 3.00);
+          $proYearlyPrice  = $isIndia ? ($planPro->price_year_inr ?: 2500.00) : ($planPro->price_year ?: 27.00);
+          $proPlanDiscount = Helper::calculateSubscriptionDiscount($proMonthlyPrice, $proYearlyPrice);
+          $proDailyMonthlyPrice = number_format($proMonthlyPrice / 30, 2);
+          $proDailyYearlyPrice  = number_format($proYearlyPrice / 365, 2);
         @endphp
-        <div class="col-lg-5 col-md-6 col-12">
-          <div class="card h-100 rounded-4 p-4 position-relative pricing-pro-card shadow-lg">
+        <div class="col-lg-4 col-md-6 col-12">
+          <div class="card h-100 rounded-4 p-4 position-relative pricing-pro-card shadow-sm border">
             
-            <!-- Most Popular Badge -->
             <div class="card-header py-3 bg-transparent border-bottom-0 text-center">
               <span class="w-100 mb-2 d-block">
-                <span class="badge rounded-pill pricing-pro-badge px-3 py-1.5 shadow-sm fw-bold">
-                  <i class="bi bi-stars me-1"></i> MOST POPULAR
+                <span class="badge rounded-pill bg-dark text-white px-3 py-1.5 shadow-sm fw-semibold">
+                  PRO PHOTOGRAPHY
                 </span>
               </span>
               <h2 class="my-0 fw-bold pricing-title">
-                {{ $plan->name }}
-                @if ($planDiscount > 0)
+                {{ $planPro->name }}
+                @if ($proPlanDiscount > 0)
                   <small class="badge bg-success rounded-pill display-none planYearly fs-small align-middle ms-1">
-                    {{ $planDiscount }}% {{ __('misc.discount') }}
+                    {{ $proPlanDiscount }}% {{ __('misc.discount') }}
                   </small>
                 @endif
               </h2>
-              <p class="pricing-subtitle small mt-2 mb-0">Unlimited creative firepower with full camera parameters & commercial rights</p>
+              <p class="pricing-subtitle small mt-2 mb-0">Unlimited creative prompt copies &amp; photoshoot concepts</p>
             </div>
 
             <div class="card-body d-flex flex-column">
@@ -642,12 +644,12 @@
                 <!-- Monthly Price -->
                 <div class="planMonthly">
                   <h1 class="pricing-title my-0">
-                    <sup class="h4 fw-bold lh-1">{{ $curr['symbol'] }}</sup><span>{{ $isIndia ? number_format($monthlyPrice, 0) : number_format($monthlyPrice, 2) }}</span>
+                    <sup class="h4 fw-bold lh-1">{{ $curr['symbol'] }}</sup><span>{{ $isIndia ? number_format($proMonthlyPrice, 0) : number_format($proMonthlyPrice, 2) }}</span>
                     <small class="pricing-subtitle fw-light f-size-18">/{{ __('misc.mo') }}</small>
                   </h1>
                   <div class="mt-2">
                     <span class="badge pricing-daily-badge rounded-pill px-3 py-1.5 fw-bold" style="font-size: 0.82rem;">
-                      <i class="bi bi-lightning-charge-fill text-warning me-1"></i> Just {{ $curr['symbol'] }}{{ $dailyMonthlyPrice }}/day &bull; {{ $isIndia ? 'Less than a cup of chai' : 'Less than a stick of gum' }}
+                      <i class="bi bi-lightning-charge-fill text-warning me-1"></i> Just {{ $curr['symbol'] }}{{ $proDailyMonthlyPrice }}/day &bull; Less than a coffee
                     </span>
                   </div>
                 </div>
@@ -655,12 +657,12 @@
                 <!-- Yearly Price -->
                 <div class="planYearly display-none">
                   <h1 class="pricing-title my-0">
-                    <sup class="h4 fw-bold lh-1">{{ $curr['symbol'] }}</sup><span>{{ $isIndia ? number_format($yearlyPrice, 0) : number_format($yearlyPrice, 2) }}</span>
+                    <sup class="h4 fw-bold lh-1">{{ $curr['symbol'] }}</sup><span>{{ $isIndia ? number_format($proYearlyPrice, 0) : number_format($proYearlyPrice, 2) }}</span>
                     <small class="pricing-subtitle fw-light f-size-18">/{{ __('misc.yr') }}</small>
                   </h1>
                   <div class="mt-2">
                     <span class="badge pricing-save-badge rounded-pill px-3 py-1.5 fw-bold" style="font-size: 0.82rem;">
-                      <i class="bi bi-check-circle-fill me-1"></i> Best Value &bull; Just {{ $curr['symbol'] }}{{ $dailyYearlyPrice }}/day &bull; 2 Months Free
+                      <i class="bi bi-check-circle-fill me-1"></i> Best Value &bull; Just {{ $curr['symbol'] }}{{ $proDailyYearlyPrice }}/day &bull; 2 Months Free
                     </span>
                   </div>
                 </div>
@@ -670,68 +672,214 @@
               <ul class="list-unstyled mb-4 flex-grow-1">
                 <li class="mb-3 d-flex align-items-center">
                   <i class="bi bi-check-circle-fill text-success fs-5 me-2 flex-shrink-0"></i>
-                  <span class="pricing-bullet-text"><strong class="pricing-bullet-strong">Unlock & copy ALL Premium AI Prompts</strong> (100% Unlocked)</span>
+                  <span class="pricing-bullet-text"><strong class="pricing-bullet-strong">Unlock &amp; copy ALL Premium AI Prompts</strong> (100% Unlocked)</span>
                 </li>
                 <li class="mb-3 d-flex align-items-center">
                   <i class="bi bi-check-circle-fill text-success fs-5 me-2 flex-shrink-0"></i>
-                  <span class="pricing-bullet-text">Copy up to <strong class="pricing-bullet-strong">{{ $plan->download_limits ?: 100 }} prompts per day</strong> (Free + Premium)</span>
+                  <span class="pricing-bullet-text">Copy up to <strong class="pricing-bullet-strong">{{ $planPro->download_limits ?: 100 }} prompts per day</strong></span>
                 </li>
                 <li class="mb-3 d-flex align-items-center">
                   <i class="bi bi-check-circle-fill text-success fs-5 me-2 flex-shrink-0"></i>
-                  <span class="pricing-bullet-text"><strong class="pricing-bullet-strong">{{ number_format($plan->downloads_per_month) }} High-Res Downloads</strong> / month (up to {{ $plan->download_limits ?: 100 }}/day)</span>
+                  <span class="pricing-bullet-text"><strong class="pricing-bullet-strong">{{ number_format($planPro->downloads_per_month ?: 3000) }} High-Res Downloads</strong> / mo</span>
                 </li>
                 <li class="mb-3 d-flex align-items-center">
                   <i class="bi bi-check-circle-fill text-success fs-5 me-2 flex-shrink-0"></i>
-                  <span class="pricing-bullet-text"><strong class="pricing-bullet-strong">Studio Camera & Lighting Parameters</strong> (Sony A7R, 85mm f/1.4, Profoto)</span>
+                  <span class="pricing-bullet-text"><strong class="pricing-bullet-strong">Studio Camera &amp; Lighting Parameters</strong> (85mm, f/1.4, Profoto)</span>
                 </li>
                 <li class="mb-3 d-flex align-items-center">
                   <i class="bi bi-check-circle-fill text-success fs-5 me-2 flex-shrink-0"></i>
-                  <span class="pricing-bullet-text">Multi-angle <strong class="pricing-bullet-strong">Generated Example Outputs</strong> gallery for every shoot</span>
+                  <span class="pricing-bullet-text"><strong class="pricing-bullet-strong">100% Commercial Client License</strong> (Ads &amp; Stores)</span>
                 </li>
                 <li class="mb-3 d-flex align-items-center">
                   <i class="bi bi-check-circle-fill text-success fs-5 me-2 flex-shrink-0"></i>
-                  <span class="pricing-bullet-text"><strong class="pricing-bullet-strong">100% Commercial Client License</strong> (Ads, Client Work, Shopify/Amazon)</span>
+                  <span class="pricing-bullet-text">Compatible with <strong class="pricing-bullet-strong">Midjourney, Gemini &amp; ChatGPT</strong></span>
                 </li>
-                <li class="mb-3 d-flex align-items-center">
-                  <i class="bi bi-check-circle-fill text-success fs-5 me-2 flex-shrink-0"></i>
-                  <span class="pricing-bullet-text">Compatible with <strong class="pricing-bullet-strong">Midjourney v6+, Google Gemini & ChatGPT</strong></span>
-                </li>
-                <li class="mb-3 d-flex align-items-center">
-                  <i class="bi bi-check-circle-fill text-success fs-5 me-2 flex-shrink-0"></i>
-                  <span class="pricing-bullet-text"><strong class="pricing-bullet-strong">1-Click Instant Cancellation</strong> anytime from your dashboard</span>
+                <li class="mb-3 d-flex align-items-center pricing-disabled-item">
+                  <i class="bi bi-x fs-4 pricing-disabled-icon me-2 flex-shrink-0"></i>
+                  <span class="text-decoration-line-through pricing-disabled-text">AI Skills Library ZIP Downloads</span>
                 </li>
               </ul>
 
               <!-- CTA Button -->
               <div class="mt-auto">
                 <a
-                  data-plan-id="{{ $plan->plan_id }}"
-                  data-plan-name="{{ str_ends_with(strtolower(trim($plan->name)), 'plan') ? $plan->name : __('misc.plan_name', ['plan' => $plan->name]) }}"
-                  data-price="{{ Helper::formatPrice($monthlyPrice, $curr['code']) }}"
-                  data-price-total="{{ Helper::formatPrice($monthlyPrice, $curr['code'], true) }}"
-                  data-price-gross="{{ $monthlyPrice }}"
-                  data-price-year="{{ Helper::formatPrice($yearlyPrice, $curr['code']) }}"
-                  data-price-year-gross="{{ $yearlyPrice }}"
-                  data-price-year-total="{{ Helper::formatPrice($yearlyPrice, $curr['code'], true) }}"
+                  data-plan-id="{{ $planPro->plan_id }}"
+                  data-plan-name="{{ str_ends_with(strtolower(trim($planPro->name)), 'plan') ? $planPro->name : __('misc.plan_name', ['plan' => $planPro->name]) }}"
+                  data-price="{{ Helper::formatPrice($proMonthlyPrice, $curr['code']) }}"
+                  data-price-total="{{ Helper::formatPrice($proMonthlyPrice, $curr['code'], true) }}"
+                  data-price-gross="{{ $proMonthlyPrice }}"
+                  data-price-year="{{ Helper::formatPrice($proYearlyPrice, $curr['code']) }}"
+                  data-price-year-gross="{{ $proYearlyPrice }}"
+                  data-price-year-total="{{ Helper::formatPrice($proYearlyPrice, $curr['code'], true) }}"
                   href="@auth javascript:void(0); @else{{ url('/login') }}@endauth"
                   @if (auth()->check()) data-bs-toggle="modal" data-bs-target="#checkout" @endif
                   class="w-100 btn btn-lg rounded-pill py-3 fw-bold pricing-btn-pro shadow-sm">
-                  @if ($isCurrentExactPlan)
+                  @if ($isCurrentProPlan)
                     <i class="bi bi-check2 me-1"></i> {{ __('misc.active') }} (Switch)
                   @else
-                    <i class="bi bi-stars me-1"></i> Upgrade to Pro
+                    <i class="bi bi-stars me-1"></i> Get Pro Photography
                   @endif
                 </a>
                 <small class="pricing-subtitle d-block text-center mt-2" style="font-size: 0.8rem;">
-                  <i class="bi bi-shield-lock text-success me-1"></i> 256-Bit SSL Secure Checkout &bull; Instant Access &bull; Cancel Anytime
+                  <i class="bi bi-shield-lock text-success me-1"></i> 256-Bit SSL Secure Checkout &bull; Cancel Anytime
                 </small>
               </div>
 
             </div>
           </div>
         </div>
-      @endforeach
+      @endif
 
+      <!-- PRO PLAN CARD 2: PRO PHOTOGRAPHY + AI SKILLS ACCESS -->
+      @php
+        $planSkills = \App\Models\Plans::where('plan_id', 'pro_skills_399')->whereStatus('1')->first() ?: $plans->where('skills_download_access', 1)->first();
+      @endphp
+      @if ($planSkills)
+        @php
+          $isCurrentSkillsPlan = auth()->check() && $getSubscription && ($getSubscription->stripe_price == $planSkills->plan_id || preg_replace('/_(month|year).*$/', '', $getSubscription->stripe_price) == $planSkills->plan_id);
+          $sMonthlyPrice = $isIndia ? ($planSkills->price_inr ?: 399.00) : ($planSkills->price ?: 9.00);
+          $sYearlyPrice  = $isIndia ? ($planSkills->price_year_inr ?: 3590.00) : ($planSkills->price_year ?: 89.00);
+          $sPlanDiscount = Helper::calculateSubscriptionDiscount($sMonthlyPrice, $sYearlyPrice);
+          $sDailyMonthlyPrice = number_format($sMonthlyPrice / 30, 2);
+          $sDailyYearlyPrice  = number_format($sYearlyPrice / 365, 2);
+        @endphp
+        <div class="col-lg-4 col-md-12 col-12">
+          <div class="card h-100 rounded-4 p-4 position-relative pricing-pro-card shadow-lg border border-2 border-success">
+            
+            <!-- Most Popular / Best Value Badge -->
+            <div class="card-header py-3 bg-transparent border-bottom-0 text-center">
+              <span class="w-100 mb-2 d-block">
+                <span class="badge rounded-pill bg-success text-white px-3 py-1.5 shadow-sm fw-bold">
+                  <i class="bi bi-stars me-1"></i> ALL-IN-ONE &bull; BEST VALUE
+                </span>
+              </span>
+              <h2 class="my-0 fw-bold pricing-title">
+                {{ $planSkills->name }}
+                @if ($sPlanDiscount > 0)
+                  <small class="badge bg-success rounded-pill display-none planYearly fs-small align-middle ms-1">
+                    {{ $sPlanDiscount }}% {{ __('misc.discount') }}
+                  </small>
+                @endif
+              </h2>
+              <p class="pricing-subtitle small mt-2 mb-0">All Pro photography features + full AI Skills Library ZIP download access</p>
+            </div>
+
+            <div class="card-body d-flex flex-column">
+              
+              <!-- Pricing & Micro-Pricing Banner -->
+              <div class="text-center mb-4">
+                <!-- Monthly Price -->
+                <div class="planMonthly">
+                  <h1 class="pricing-title my-0">
+                    <sup class="h4 fw-bold lh-1">{{ $curr['symbol'] }}</sup><span>{{ $isIndia ? number_format($sMonthlyPrice, 0) : number_format($sMonthlyPrice, 2) }}</span>
+                    <small class="pricing-subtitle fw-light f-size-18">/{{ __('misc.mo') }}</small>
+                  </h1>
+                  <div class="mt-2">
+                    <span class="badge pricing-daily-badge rounded-pill px-3 py-1.5 fw-bold" style="font-size: 0.82rem;">
+                      <i class="bi bi-lightning-charge-fill text-warning me-1"></i> Just {{ $curr['symbol'] }}{{ $sDailyMonthlyPrice }}/day &bull; {{ $isIndia ? 'Complete Agency Blueprint' : 'Less than lunch' }}
+                    </span>
+                  </div>
+                </div>
+
+                <!-- Yearly Price -->
+                <div class="planYearly display-none">
+                  <h1 class="pricing-title my-0">
+                    <sup class="h4 fw-bold lh-1">{{ $curr['symbol'] }}</sup><span>{{ $isIndia ? number_format($sYearlyPrice, 0) : number_format($sYearlyPrice, 2) }}</span>
+                    <small class="pricing-subtitle fw-light f-size-18">/{{ __('misc.yr') }}</small>
+                  </h1>
+                  <div class="mt-2">
+                    <span class="badge pricing-save-badge rounded-pill px-3 py-1.5 fw-bold" style="font-size: 0.82rem;">
+                      <i class="bi bi-piggy-bank-fill text-success me-1"></i> Just {{ $curr['symbol'] }}{{ $sDailyYearlyPrice }}/day &bull; {{ $sPlanDiscount }}% OFF
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Bullet Points Updated as Requested -->
+              <ul class="list-unstyled mb-4 flex-grow-1">
+                <li class="mb-3 d-flex align-items-center">
+                  <i class="bi bi-check-circle-fill text-success fs-5 me-2 flex-shrink-0"></i>
+                  <span class="pricing-bullet-text"><strong class="pricing-bullet-strong">All Pro Photography Prompts Included</strong> (100 copies/day, 3,000 photo downloads/mo)</span>
+                </li>
+                <li class="mb-3 d-flex align-items-center">
+                  <i class="bi bi-check-circle-fill text-success fs-5 me-2 flex-shrink-0"></i>
+                  <span class="pricing-bullet-text"><strong class="pricing-bullet-strong">Unlimited On-Demand Access to All Problem-Specific AI Skills</strong> (Download Individual ZIPs Anytime)</span>
+                </li>
+                <li class="mb-3 d-flex align-items-center">
+                  <i class="bi bi-check-circle-fill text-success fs-5 me-2 flex-shrink-0"></i>
+                  <span class="pricing-bullet-text"><strong class="pricing-bullet-strong">Zero Per-Skill Fees</strong> — Every New Weekly Skill Included</span>
+                </li>
+                <li class="mb-3 d-flex align-items-center">
+                  <i class="bi bi-check-circle-fill text-success fs-5 me-2 flex-shrink-0"></i>
+                  <span class="pricing-bullet-text">Art-Direction Blueprints for <strong class="pricing-bullet-strong">Claude, Midjourney, Kling, Flux &amp; Gemini</strong></span>
+                </li>
+                <li class="mb-3 d-flex align-items-center">
+                  <i class="bi bi-check-circle-fill text-success fs-5 me-2 flex-shrink-0"></i>
+                  <span class="pricing-bullet-text"><strong class="pricing-bullet-strong">100% Commercial Client License</strong></span>
+                </li>
+                <li class="mb-3 d-flex align-items-center">
+                  <i class="bi bi-check-circle-fill text-success fs-5 me-2 flex-shrink-0"></i>
+                  <span class="pricing-bullet-text"><strong class="pricing-bullet-strong">VIP Priority Creative Support</strong></span>
+                </li>
+              </ul>
+
+              <!-- CTA Button -->
+              <div class="mt-auto">
+                <a
+                  data-plan-id="{{ $planSkills->plan_id }}"
+                  data-plan-name="{{ str_ends_with(strtolower(trim($planSkills->name)), 'plan') ? $planSkills->name : __('misc.plan_name', ['plan' => $planSkills->name]) }}"
+                  data-price="{{ Helper::formatPrice($sMonthlyPrice, $curr['code']) }}"
+                  data-price-total="{{ Helper::formatPrice($sMonthlyPrice, $curr['code'], true) }}"
+                  data-price-gross="{{ $sMonthlyPrice }}"
+                  data-price-year="{{ Helper::formatPrice($sYearlyPrice, $curr['code']) }}"
+                  data-price-year-gross="{{ $sYearlyPrice }}"
+                  data-price-year-total="{{ Helper::formatPrice($sYearlyPrice, $curr['code'], true) }}"
+                  href="@auth javascript:void(0); @else{{ url('/login') }}@endauth"
+                  @if (auth()->check()) data-bs-toggle="modal" data-bs-target="#checkout" @endif
+                  class="w-100 btn btn-lg rounded-pill py-3 fw-bold btn-success shadow-sm">
+                  @if ($isCurrentSkillsPlan)
+                    <i class="bi bi-check2 me-1"></i> Current Plan
+                  @else
+                    <i class="bi bi-stars me-1"></i> Get Pro + Skills Access
+                  @endif
+                </a>
+                <small class="pricing-subtitle d-block text-center mt-2" style="font-size: 0.8rem;">
+                  <i class="bi bi-shield-lock text-success me-1"></i> 256-Bit SSL Secure Checkout &bull; Instant Download Access &bull; Cancel Anytime
+                </small>
+              </div>
+
+            </div>
+          </div>
+        </div>
+      @endif
+
+    </div><!-- pricing cards row -->
+
+    <!-- DONE-FOR-YOU STUDIO FALLBACK BANNER -->
+    <div class="row justify-content-center mt-5 mb-5 pt-3">
+      <div class="col-12">
+        <div class="p-4 p-md-5 rounded-4 shadow-sm position-relative overflow-hidden" style="background: linear-gradient(135deg, #062e24 0%, #064e3b 50%, #022c22 100%); border: 1px solid rgba(16, 185, 129, 0.35);">
+          <div class="row align-items-center g-4">
+            <div class="col-lg-8 text-center text-lg-start">
+              <div class="d-inline-flex align-items-center gap-2 px-3 py-1.5 rounded-pill mb-3" style="background: rgba(16, 185, 129, 0.22); border: 1px solid rgba(16, 185, 129, 0.45); width: fit-content;">
+                <i class="bi bi-briefcase-fill" style="color: #34d399; font-size: 0.78rem;"></i>
+                <span class="text-white fw-bold" style="font-size: 0.72rem; letter-spacing: 0.05em; line-height: 1;">NATIVE DONE-FOR-YOU STUDIO</span>
+              </div>
+              <h4 class="text-white fw-bolder mb-2 fs-3" style="letter-spacing: -0.3px;">
+                Need finished product photos or video ads without touching AI tools?
+              </h4>
+              <p class="text-white-50 mb-0" style="font-size: 0.95rem; line-height: 1.6;">
+                Explore ImagineBuddy Done-For-You Studio Packages — send raw phone photos and receive studio-rendered commercial visual campaigns in 48 hours.
+              </p>
+            </div>
+            <div class="col-lg-4 text-center text-lg-end">
+              <a href="{{ url('hire') }}" class="btn btn-lg rounded-pill px-4 py-3 fw-bold shadow text-nowrap" style="background: #10b981; color: #ffffff; border: none; font-size: 1rem; transition: transform 0.2s, background-color 0.2s;" onmouseover="this.style.background='#059669'" onmouseout="this.style.background='#10b981'">
+                Explore Studio Packages &rarr;
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
 
     <div class="d-block text-center w-100 fst-italic mb-4">
@@ -1386,6 +1534,11 @@
   @endauth
 
   <script type="text/javascript">
+  $(document).ready(function () {
+    // Ensure default toggle state is Yearly (Save up to 48%)
+    $('#plan').prop('checked', true).trigger('change');
+  });
+
   $('#plan').change(function () {
 	  if ($(this).is(":checked")) {
 	    $('.planMonthly').hide();

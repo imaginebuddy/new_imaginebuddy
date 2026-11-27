@@ -21,20 +21,47 @@
             <!-- Start Nav -->
             <ul class="nav col-12 col-lg-auto me-lg-auto mb-2 justify-content-center mb-md-0 navbar-session">
 
-              <li><a href="{{url('prompts/free')}}" class="nav-link px-2 link-dark @if (request()->is('prompts/free*')) fw-bold @endif">{{__('misc.free')}} Prompts</a></li>
+              <li class="dropdown">
+                <a href="javascript:void(0);" class="nav-link px-2 link-dark dropdown-toggle @if (request()->is('prompts*', 'photoshoots*')) fw-bold @endif" id="dropdownPrompts" data-bs-toggle="dropdown" aria-expanded="false">
+                  Prompts
+                </a>
+                <ul class="dropdown-menu dropdown-menu-macos dropdown-menu-lg-end arrow-dm" aria-labelledby="dropdownPrompts">
+                  <li>
+                    <a class="dropdown-item @if (request()->is('prompts/free*')) active fw-bold @endif" href="{{ url('prompts/free') }}">
+                      Free Prompts
+                    </a>
+                  </li>
+                  <li>
+                    <a class="dropdown-item @if (request()->is('prompts*') && !request()->is('prompts/free*') && !request()->is('prompts/premium*')) active fw-bold @endif" href="{{ url('prompts') }}">
+                      All Prompts
+                    </a>
+                  </li>
+                  <li>
+                    <a class="dropdown-item @if (request()->is('photoshoots*')) active fw-bold @endif" href="{{ url('photoshoots') }}">
+                      Photoshoots
+                    </a>
+                  </li>
+                  <li>
+                    <a class="dropdown-item arrow @if (request()->is('prompts') && !request()->is('prompts/*')) active fw-bold @endif" href="{{ url('prompts') }}">
+                      <strong>{{ __('misc.view_all') }}</strong>
+                    </a>
+                  </li>
+                </ul>
+              </li>
 
-              <li><a href="{{url('prompts')}}" class="nav-link px-2 link-dark @if (request()->is('prompts*') && !request()->is('prompts/free*') && !request()->is('prompts/premium*')) fw-bold @endif">Prompts</a></li>
-
-              <li><a href="{{url('photoshoots')}}" class="nav-link px-2 link-dark @if (request()->is('photoshoots*')) fw-bold @endif">Photoshoots</a></li>
+              <li><a href="{{url('skills')}}" class="nav-link px-2 link-dark @if (request()->is('skills*')) fw-bold text-color-default @endif">Skills</a></li>
 
               @if ($plansActive != 0 && $settings->sell_option == 'on')
                 <li><a href="{{url('pricing')}}" class="nav-link px-2 link-dark @if (request()->is('pricing*')) fw-bold @endif">{{__('misc.pricing')}}</a></li>
               @endif
 
-              <li><a href="{{url('blog')}}" class="nav-link px-2 link-dark @if (request()->is('blog*')) fw-bold @endif">Blog</a></li>
-
               @if ((\App\Models\HireSetting::getSettings()->status ?? 'on') == 'on')
-                <li><a href="{{url('hire')}}" class="nav-link px-2 link-dark @if (request()->is('hire*')) fw-bold text-color-default @endif">Hire</a></li>
+                <li>
+                  <a href="{{url('hire')}}" class="nav-link px-2 link-dark @if (request()->is('hire*')) fw-bold text-color-default @endif d-inline-flex align-items-center">
+                    HIRE US
+                    <span class="badge ms-1" style="font-size: 0.62rem; font-weight: 700; background: rgba(16, 185, 129, 0.15); color: #059669; border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 9999px; padding: 2px 6px; letter-spacing: 0.03em;">Studio</span>
+                  </a>
+                </li>
               @endif
 
 
@@ -46,7 +73,7 @@
               @endif
 
               <li class="dropdown">
-                <a href="javascript:void(0);" class="nav-link px-2 link-dark dropdown-toggle @if (request()->is('ai-models*', 'tags*', 'prompts/premium*', 'featured*', 'popular*', 'latest*', 'most/*')) fw-bold @endif" id="dropdownExplore" data-bs-toggle="dropdown" aria-expanded="false">
+                <a href="javascript:void(0);" class="nav-link px-2 link-dark dropdown-toggle @if (request()->is('blog*', 'ai-models*', 'tags*', 'prompts/premium*', 'featured*', 'popular*', 'latest*', 'most/*')) fw-bold @endif" id="dropdownExplore" data-bs-toggle="dropdown" aria-expanded="false">
                 {{__('misc.explore')}}
               </a>
               <ul class="dropdown-menu dropdown-menu-macos dropdown-menu-lg-end arrow-dm" aria-labelledby="dropdownExplore">
@@ -59,6 +86,8 @@
                 @if ($settings->sell_option == 'on')
                 <li><a class="dropdown-item @if (request()->is('prompts/premium*')) active fw-bold @endif" href="{{ url('prompts/premium') }}"><i class="fa fa-crown me-2 text-warning"></i> {{ __('misc.premium') }}</a></li>
                 @endif
+
+                <li><a class="dropdown-item @if (request()->is('blog*')) active fw-bold @endif" href="{{ url('blog') }}"><i class="bi bi-journal-text me-2"></i> Blog</a></li>
 
                 <li><hr class="dropdown-divider"></li>
 
@@ -164,20 +193,37 @@
         <ul class="nav nav-pills flex-column mb-sm-auto mb-0 align-items-start" id="menu">
 
           <li>
-            <a href="{{url('prompts/free')}}" class="nav-link link-dark text-truncate @if (request()->is('prompts/free*')) fw-bold @endif">
-              {{__('misc.free')}} Prompts
-            </a>
-          </li>
-
-          <li>
-            <a href="{{url('prompts')}}" class="nav-link link-dark text-truncate @if (request()->is('prompts*') && !request()->is('prompts/free*') && !request()->is('prompts/premium*')) fw-bold @endif">
+            <a href="#promptsMobile" data-bs-toggle="collapse" class="nav-link text-truncate link-dark dropdown-toggle @if (request()->is('prompts*', 'photoshoots*')) fw-bold @endif">
               Prompts
             </a>
           </li>
 
+          <div class="collapse ps-3" id="promptsMobile">
+            <li>
+              <a class="nav-link text-truncate text-muted @if (request()->is('prompts/free*')) fw-bold text-dark @endif" href="{{ url('prompts/free') }}">
+                Free Prompts
+              </a>
+            </li>
+            <li>
+              <a class="nav-link text-truncate text-muted @if (request()->is('prompts*') && !request()->is('prompts/free*') && !request()->is('prompts/premium*')) fw-bold text-dark @endif" href="{{ url('prompts') }}">
+                All Prompts
+              </a>
+            </li>
+            <li>
+              <a class="nav-link text-truncate text-muted @if (request()->is('photoshoots*')) fw-bold text-dark @endif" href="{{ url('photoshoots') }}">
+                Photoshoots
+              </a>
+            </li>
+            <li>
+              <a class="nav-link text-truncate text-muted arrow @if (request()->is('prompts') && !request()->is('prompts/*')) fw-bold text-dark @endif" href="{{ url('prompts') }}">
+                <strong>{{ __('misc.view_all') }}</strong>
+              </a>
+            </li>
+          </div>
+
           <li>
-            <a href="{{url('photoshoots')}}" class="nav-link link-dark text-truncate @if (request()->is('photoshoots*')) fw-bold @endif">
-              Photoshoots
+            <a href="{{url('skills')}}" class="nav-link link-dark text-truncate @if (request()->is('skills*')) fw-bold text-color-default @endif">
+              Skills
             </a>
           </li>
 
@@ -189,16 +235,11 @@
           </li>
           @endif
 
-          <li>
-            <a href="{{url('blog')}}" class="nav-link link-dark text-truncate @if (request()->is('blog*')) fw-bold @endif">
-              Blog
-            </a>
-          </li>
-
           @if ((\App\Models\HireSetting::getSettings()->status ?? 'on') == 'on')
           <li>
-            <a href="{{url('hire')}}" class="nav-link link-dark text-truncate @if (request()->is('hire*')) fw-bold text-color-default @endif">
-              Hire
+            <a href="{{url('hire')}}" class="nav-link link-dark text-truncate @if (request()->is('hire*')) fw-bold text-color-default @endif d-inline-flex align-items-center">
+              HIRE US
+              <span class="badge ms-1" style="font-size: 0.62rem; font-weight: 700; background: rgba(16, 185, 129, 0.15); color: #059669; border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 9999px; padding: 2px 6px; letter-spacing: 0.03em;">Studio</span>
             </a>
           </li>
           @endif
@@ -215,7 +256,7 @@
           @endif
 
             <li>
-                <a href="#explore" data-bs-toggle="collapse" class="nav-link text-truncate link-dark dropdown-toggle @if (request()->is('ai-models*', 'tags*', 'prompts/premium*', 'featured*', 'popular*', 'latest*', 'most/*')) fw-bold @endif">
+                <a href="#explore" data-bs-toggle="collapse" class="nav-link text-truncate link-dark dropdown-toggle @if (request()->is('blog*', 'ai-models*', 'tags*', 'prompts/premium*', 'featured*', 'popular*', 'latest*', 'most/*')) fw-bold @endif">
                     {{__('misc.explore')}}
                   </a>
             </li>
@@ -231,6 +272,8 @@
               @if ($settings->sell_option == 'on')
               <li><a class="nav-link text-truncate text-muted @if (request()->is('prompts/premium*')) fw-bold text-dark @endif" href="{{ url('prompts/premium') }}"><i class="fa fa-crown me-2 text-warning"></i> {{ __('misc.premium') }}</a></li>
               @endif
+
+              <li><a class="nav-link text-truncate text-muted @if (request()->is('blog*')) fw-bold text-dark @endif" href="{{ url('blog') }}"><i class="bi bi-journal-text me-2"></i> Blog</a></li>
 
               <li><a class="nav-link text-truncate text-muted @if (request()->is('featured*')) fw-bold text-dark @endif" href="{{ url('featured') }}">{{ __('misc.featured') }}</a></li>
               <li><a class="nav-link text-truncate text-muted @if (request()->is('popular*')) fw-bold text-dark @endif" href="{{ url('popular') }}">{{ __('misc.popular') }}</a></li>

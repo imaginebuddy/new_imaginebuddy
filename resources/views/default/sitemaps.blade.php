@@ -139,6 +139,25 @@
             @endforeach
         @endif
 
+        {{-- AI Skills Library (/skills & /skills/{slug}) --}}
+        @if (class_exists(App\Models\Skill::class))
+        <url>
+            <loc>{{ url('skills') }}</loc>
+            <lastmod>{{ App\Models\Skill::published()->max('updated_at') ? Carbon\Carbon::parse(App\Models\Skill::published()->max('updated_at'))->format('Y-m-d') : $date }}</lastmod>
+            <priority>0.9</priority>
+            <changefreq>daily</changefreq>
+        </url>
+
+        @foreach (App\Models\Skill::published()->orderBy('updated_at', 'desc')->get() as $sitemapSkill)
+        <url>
+            <loc>{{ url('skills/' . $sitemapSkill->slug) }}</loc>
+            <lastmod>{{ $sitemapSkill->updated_at ? Carbon\Carbon::parse($sitemapSkill->updated_at)->format('Y-m-d') : $date }}</lastmod>
+            <priority>0.8</priority>
+            <changefreq>weekly</changefreq>
+        </url>
+        @endforeach
+        @endif
+
         @if (class_exists(App\Models\HireSetting::class) && (App\Models\HireSetting::getSettings()->status ?? 'on') == 'on')
         <url>
             <loc>{{ url('hire') }}</loc>

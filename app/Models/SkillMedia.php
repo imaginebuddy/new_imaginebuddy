@@ -1,0 +1,100 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+
+class SkillMedia extends Model
+{
+    use HasFactory;
+
+    protected $table = 'skill_media';
+
+    protected $fillable = [
+        'skill_id',
+        'media_type',
+        'file_path',
+        'thumbnail_path',
+        'title',
+        'width',
+        'height',
+        'aspect_ratio',
+        'sort_order',
+    ];
+
+    protected $casts = [
+        'width' => 'integer',
+        'height' => 'integer',
+        'sort_order' => 'integer',
+    ];
+
+    public function skill()
+    {
+        return $this->belongsTo(Skill::class, 'skill_id');
+    }
+
+    /**
+     * Absolute URL to the media file
+     */
+    public function getUrlAttribute(): string
+    {
+        if (empty($this->file_path)) {
+            return '';
+        }
+
+        if (str_starts_with($this->file_path, 'http://') || str_starts_with($this->file_path, 'https://')) {
+            return $this->file_path;
+        }
+
+        $clean = ltrim($this->file_path, '/');
+        if (str_starts_with($clean, 'public/')) {
+            return url($clean);
+        }
+
+        return url('public/' . $clean);
+    }
+
+    /**
+     * Absolute URL to the thumbnail (or fallback to media url)
+     */
+    public function getThumbnailUrlAttribute(): string
+    {
+        if (!empty($this->thumbnail_path)) {
+            if (str_starts_with($this->thumbnail_path, 'http://') || str_starts_with($this->thumbnail_path, 'https://')) {
+                return $this->thumbnail_path;
+            }
+            $clean = ltrim($this->thumbnail_path, '/');
+            return str_starts_with($clean, 'public/') ? url($clean) : url('public/' . $clean);
+        }
+
+        return $this->url;
+    }
+
+    /**
+     * CSS Aspect Ratio style string
+     */
+    public function getAspectRatioStyleAttribute(): string
+    {
+        if ($this->width && $this->height) {
+            return "aspect-ratio: {$this->width} / {$this->height};";
+        }
+
+        if (!empty($this->aspect_ratio)) {
+            $parts = explode(':', $this->aspect_ratio);
+            if (count($parts) === 2 && is_numeric($parts[0]) && is_numeric($parts[1])) {
+                return "aspect-ratio: {$parts[0]} / {$parts[1]};";
+            }
+        }
+
+        return '';
+    }
+
+    /**
+     * Whether this media item is a video
+     */
+    public function getIsVideoAttribute(): bool
+    {
+        return $this->media_type === 'video';
+    }
+}

@@ -230,7 +230,7 @@ class User extends Authenticatable
     }
 
     $settings = AdminSettings::first();
-    return $settings ? (isset($settings->daily_limit_prompts) ? (int)$settings->daily_limit_prompts : 10) : 10;
+    return $settings ? (isset($settings->daily_limit_prompts) ? (int)$settings->daily_limit_prompts : 5) : 5;
   }
 
   public function remainingDailyPromptCopies()
@@ -529,6 +529,37 @@ class User extends Authenticatable
   public function isTestPro(): bool
   {
     return $this->activeTestSubscription() !== null;
+  }
+
+  public function hasEntitlement(string $entitlement): bool
+  {
+    if ($this->isSuperAdmin() || $this->hasPermission('skills') || $this->hasPermission('full_access')) {
+      return true;
+    }
+
+    if ($entitlement === 'skills_download_access') {
+      $subscription = $this->getSubscription();
+      if (!$subscription) {
+        return false;
+      }
+
+      if ($subscription->ends_at && \Carbon\Carbon::parse($subscription->ends_at)->isPast()) {
+        return false;
+      }
+
+      if ($subscription->stripe_status && !in_array($subscription->stripe_status, ['active', 'trialing'])) {
+        return false;
+      }
+
+      return (bool) ($subscription->plan?->skills_download_access);
+    }
+
+    return false;
+  }
+
+  public function canDownloadSkills(): bool
+  {
+    return $this->hasEntitlement('skills_download_access');
   }
 
   public function oneSignalDevices()

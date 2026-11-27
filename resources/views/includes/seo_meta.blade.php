@@ -2,10 +2,13 @@
     $seoData = seo()->resolve();
 
     // Title priority:
-    // 1. Admin SEO Settings configured title ($seoData['has_custom_title'])
-    // 2. View section title (@yield('title'))
-    // 3. Fallback resolved title ($seoData['title'])
-    if (!empty($seoData['has_custom_title'])) {
+    // 1. Explicit View section title override (@yield('title_override'))
+    // 2. Admin SEO Settings configured title ($seoData['has_custom_title'])
+    // 3. View section title (@yield('title'))
+    // 4. Fallback resolved title ($seoData['title'])
+    if (View::hasSection('title_override')) {
+        $finalTitle = trim(View::yieldContent('title_override'));
+    } elseif (!empty($seoData['has_custom_title'])) {
         $finalTitle = $seoData['title'];
     } elseif (View::hasSection('title')) {
         $finalTitle = trim(View::yieldContent('title'));
@@ -19,10 +22,14 @@
     }
 
     // Description priority:
-    if (!empty($seoData['has_custom_desc'])) {
-        $finalDesc = $seoData['description'];
-    } elseif (View::hasSection('description_override')) {
+    // 1. Explicit View section description override (@yield('description_override'))
+    // 2. Admin SEO Settings configured description ($seoData['has_custom_desc'])
+    // 3. View section description custom (@yield('description_custom'))
+    // 4. Fallback resolved description ($seoData['description'])
+    if (View::hasSection('description_override')) {
         $finalDesc = trim(View::yieldContent('description_override'));
+    } elseif (!empty($seoData['has_custom_desc'])) {
+        $finalDesc = $seoData['description'];
     } elseif (View::hasSection('description_custom')) {
         $finalDesc = trim(View::yieldContent('description_custom'));
     } else {

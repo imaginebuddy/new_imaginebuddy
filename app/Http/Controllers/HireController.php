@@ -36,19 +36,32 @@ class HireController extends Controller
         ->limit(12)
         ->get();
 
-        // Sample showcase images for portfolio grid & hero
-        $showcaseImages = Images::where('status', 'active')
-            ->whereNotNull('photoshoot_id')
-            ->orderBy('id', 'desc')
-            ->limit(12)
-            ->get();
+        // Fetch the latest uploaded complete photoshoot with all its active images dynamically
+        $latestPhotoshoot = Photoshoot::with(['images' => function ($query) {
+            $query->where('status', 'active')
+                ->with('stock')
+                ->orderBy('photoshoot_order', 'asc')
+                ->orderBy('id', 'asc');
+        }, 'category'])
+        ->whereHas('images', function ($query) {
+            $query->where('status', 'active');
+        })
+        ->orderBy('id', 'desc')
+        ->first();
 
-        if ($showcaseImages->isEmpty()) {
-            $showcaseImages = Images::where('status', 'active')
+        $latestPhotoshootImages = $latestPhotoshoot ? $latestPhotoshoot->images : collect();
+
+        // Fallback if no photoshoot found
+        if ($latestPhotoshootImages->isEmpty()) {
+            $latestPhotoshootImages = Images::where('status', 'active')
+                ->with('stock')
                 ->orderBy('id', 'desc')
                 ->limit(12)
                 ->get();
         }
+
+        // Sample showcase images for hero and backwards-compatibility
+        $showcaseImages = $latestPhotoshootImages;
 
         $budgetsUsd = is_array($hireSettings->form_budgets_usd) && count($hireSettings->form_budgets_usd) > 0 ? $hireSettings->form_budgets_usd : [
             'Under $500', '$500–$1,000', '$1,000–$2,500', '$2,500–$5,000', '$5,000+', 'Not sure yet'
@@ -57,7 +70,7 @@ class HireController extends Controller
             'Under ₹40,000', '₹40,000–₹80,000', '₹80,000–₹2,00,000', '₹2,00,000–₹4,00,000', '₹4,00,000+', 'Not sure yet'
         ];
 
-        return view('hire.index', compact('hireSettings', 'isIndia', 'curr', 'portfolioPhotoshoots', 'showcaseImages', 'budgetsUsd', 'budgetsInr'));
+        return view('hire.index', compact('hireSettings', 'isIndia', 'curr', 'portfolioPhotoshoots', 'showcaseImages', 'latestPhotoshoot', 'latestPhotoshootImages', 'budgetsUsd', 'budgetsInr'));
     }
 
     /**

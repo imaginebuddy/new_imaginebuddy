@@ -11,10 +11,20 @@ class Plans extends Model
 
     protected $guarded = [];
 
+    protected $casts = [
+        'skills_download_access' => 'boolean',
+        'popular' => 'boolean',
+    ];
+
     public function user()
     {
   		return $this->belongsTo(User::class)->first();
   	}
+
+    public function hasSkillsAccess(): bool
+    {
+        return (bool) $this->skills_download_access;
+    }
 
     public function getLocalizedPriceAttribute()
     {

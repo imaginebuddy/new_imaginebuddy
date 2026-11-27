@@ -156,6 +156,13 @@ Route::get('members',[HomeController::class, 'members']);
  Route::get('prompts', [\App\Http\Controllers\PromptsDirectoryController::class, 'index'])->name('prompts.index');
  Route::get('prompts/{slug}', [\App\Http\Controllers\PromptsDirectoryController::class, 'show'])->where('slug', '^(?!free$|premium$).*$')->name('prompts.show');
 
+ // AI Skills Library
+ Route::get('skills', [\App\Http\Controllers\SkillsController::class, 'index'])->name('skills.index');
+ Route::post('skills/feedback', [\App\Http\Controllers\SkillsController::class, 'feedback'])->name('skills.feedback');
+ Route::get('skills/ajax/quick-view/{id}', [\App\Http\Controllers\SkillsController::class, 'quickView'])->name('skills.quick_view');
+ Route::get('skills/{slug}/download', [\App\Http\Controllers\SkillsDownloadController::class, 'download'])->name('skills.download');
+ Route::get('skills/{slug}', [\App\Http\Controllers\SkillsController::class, 'show'])->name('skills.show');
+
  // Pricing
  Route::get('pricing',[HomeController::class, 'pricing']);
 
@@ -565,6 +572,28 @@ Route::group(['middleware' => 'role'], function() {
 	Route::post('panel/admin/prompts/remove-prompt', [\App\Http\Controllers\AdminPromptCollectionsController::class, 'removePrompt'])->name('admin.prompts.remove');
 	Route::post('panel/admin/prompts/reorder-prompts', [\App\Http\Controllers\AdminPromptCollectionsController::class, 'reorderPrompts'])->name('admin.prompts.reorder');
 	Route::post('panel/admin/prompts/shot-type', [\App\Http\Controllers\AdminPromptCollectionsController::class, 'updateItemShotType'])->name('admin.prompts.shot_type');
+
+	// AI Skills Library Management
+	Route::get('panel/admin/skills', [\App\Http\Controllers\AdminSkillsController::class, 'index'])->name('admin.skills.index');
+	Route::get('panel/admin/skills/hero-showcase', [\App\Http\Controllers\AdminSkillsHeroController::class, 'index'])->name('admin.skills.hero.index');
+	Route::post('panel/admin/skills/hero-showcase/update', [\App\Http\Controllers\AdminSkillsHeroController::class, 'update'])->name('admin.skills.hero.update');
+	Route::post('panel/admin/skills/hero-showcase/delete/{id}', [\App\Http\Controllers\AdminSkillsHeroController::class, 'destroy'])->name('admin.skills.hero.destroy');
+	Route::post('panel/admin/skills/hero-showcase/seed-defaults', [\App\Http\Controllers\AdminSkillsHeroController::class, 'seedDefaults'])->name('admin.skills.hero.seed_defaults');
+	Route::get('panel/admin/skills/create', [\App\Http\Controllers\AdminSkillsController::class, 'create'])->name('admin.skills.create');
+	Route::post('panel/admin/skills/store', [\App\Http\Controllers\AdminSkillsController::class, 'store'])->name('admin.skills.store');
+	Route::get('panel/admin/skills/edit/{id}', [\App\Http\Controllers\AdminSkillsController::class, 'edit'])->name('admin.skills.edit');
+	Route::post('panel/admin/skills/update/{id}', [\App\Http\Controllers\AdminSkillsController::class, 'update'])->name('admin.skills.update');
+	Route::post('panel/admin/skills/delete/{id}', [\App\Http\Controllers\AdminSkillsController::class, 'destroy'])->name('admin.skills.destroy');
+	Route::post('panel/admin/skills/{skillId}/media/delete/{mediaId}', [\App\Http\Controllers\AdminSkillsController::class, 'deleteMedia'])->name('admin.skills.media.delete');
+	Route::post('panel/admin/skills/toggle-status/{id}', [\App\Http\Controllers\AdminSkillsController::class, 'toggleStatus'])->name('admin.skills.toggle_status');
+	Route::post('panel/admin/skills/toggle-featured/{id}', [\App\Http\Controllers\AdminSkillsController::class, 'toggleFeatured'])->name('admin.skills.toggle_featured');
+	Route::get('panel/admin/skills/analytics', [\App\Http\Controllers\AdminSkillsController::class, 'analytics'])->name('admin.skills.analytics');
+
+	// Skill Categories
+	Route::get('panel/admin/skills/categories', [\App\Http\Controllers\AdminSkillsCategoriesController::class, 'index'])->name('admin.skills.categories.index');
+	Route::post('panel/admin/skills/categories/store', [\App\Http\Controllers\AdminSkillsCategoriesController::class, 'store'])->name('admin.skills.categories.store');
+	Route::post('panel/admin/skills/categories/update/{id}', [\App\Http\Controllers\AdminSkillsCategoriesController::class, 'update'])->name('admin.skills.categories.update');
+	Route::post('panel/admin/skills/categories/delete/{id}', [\App\Http\Controllers\AdminSkillsCategoriesController::class, 'destroy'])->name('admin.skills.categories.destroy');
 
 	// Images
 	Route::get('panel/admin/images',[AdminController::class, 'images'])->name('images');

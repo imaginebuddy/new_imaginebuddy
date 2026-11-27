@@ -124,6 +124,9 @@
                  <a class="text-white text-decoration-none" href="{{ url('photoshoots') }}">Photoshoots</a>
               </li>
               <li>
+                 <a class="text-white text-decoration-none" href="{{ url('skills') }}">AI Skills Library</a>
+              </li>
+              <li>
                  <a class="text-white text-decoration-none" href="{{ url('ai-models') }}">{{ __('misc.ai_models') }}</a>
               </li>
               <li>

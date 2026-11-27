@@ -30,6 +30,17 @@
      :root {
        --color-default: {{ $settings->color_default }};
     }
+    /* Ensure all admin file inputs remain visible, accessible, and clickable */
+    input[type="file"].form-control,
+    input[type="file"].custom-file,
+    .custom-file {
+      opacity: 1 !important;
+      position: static !important;
+      visibility: visible !important;
+      display: block !important;
+      width: 100% !important;
+      cursor: pointer !important;
+    }
      </style>
 
     @yield('css')
@@ -147,6 +158,35 @@
                       <i class="bi-folder2-open me-2"></i> Prompt Collections
                   </a>
               </li><!-- /end list -->
+
+              <li class="nav-item">
+                  <a href="#skillsMenu" data-bs-toggle="collapse" class="nav-link text-truncate dropdown-toggle @if (request()->is('panel/admin/skills*')) active @endif" @if (request()->is('panel/admin/skills*')) aria-expanded="true" @endif>
+                      <i class="bi bi-cpu me-2"></i> AI Skills Library
+                  </a>
+              </li><!-- /end list -->
+
+              <div class="collapse w-100 @if (request()->is('panel/admin/skills*')) show @endif ps-3" id="skillsMenu">
+                <li>
+                  <a class="nav-link text-truncate w-100 @if (request()->is('panel/admin/skills') || request()->is('panel/admin/skills/create') || request()->is('panel/admin/skills/edit*')) text-white @endif" href="{{ route('admin.skills.index') }}">
+                    <i class="bi-chevron-right fs-7 me-1"></i> All Skills
+                  </a>
+                </li>
+                <li>
+                  <a class="nav-link text-truncate @if (request()->is('panel/admin/skills/hero-showcase*')) text-white @endif" href="{{ route('admin.skills.hero.index') }}">
+                    <i class="bi-chevron-right fs-7 me-1"></i> Hero 9-Card Showcase
+                  </a>
+                </li>
+                <li>
+                  <a class="nav-link text-truncate @if (request()->is('panel/admin/skills/categories*')) text-white @endif" href="{{ route('admin.skills.categories.index') }}">
+                    <i class="bi-chevron-right fs-7 me-1"></i> Skill Categories
+                  </a>
+                </li>
+                <li>
+                  <a class="nav-link text-truncate @if (request()->is('panel/admin/skills/analytics*')) text-white @endif" href="{{ route('admin.skills.analytics') }}">
+                    <i class="bi-chevron-right fs-7 me-1"></i> Download Analytics
+                  </a>
+                </li>
+              </div>
               @endif
 
               @if (auth()->user()->hasPermission('hire_service') || auth()->user()->hasPermission('full_access'))

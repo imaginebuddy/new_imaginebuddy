@@ -1,0 +1,208 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Skill;
+use App\Models\SkillCategory;
+use App\Models\SkillHeroCard;
+use App\Models\WebsitePageSetting;
+use App\Helper;
+use Illuminate\Http\Request;
+
+class SkillsController extends Controller
+{
+    /**
+     * Public Skills Directory & Marketplace
+     */
+    public function index(Request $request)
+    {
+        $pageSettings = WebsitePageSetting::getByKey('skills');
+
+        $query = Skill::published()->with(['categoryRel', 'media']);
+
+        // Filter by Primary Category (Image vs Video)
+        if ($request->filled('type') && in_array($request->type, ['image', 'video'])) {
+            $query->where('category', $request->type);
+        }
+
+        // Filter by Thematic Category Slug
+        if ($request->filled('category') && $request->category !== 'all') {
+            $categorySlug = trim($request->category);
+            $query->whereHas('categoryRel', function ($q) use ($categorySlug) {
+                $q->where('slug', $categorySlug);
+            });
+        }
+
+        // Filter by AI Platform
+        if ($request->filled('platform') && $request->platform !== 'all') {
+            $query->where('ai_platform', trim($request->platform));
+        }
+
+        // Filter by Tag
+        if ($request->filled('tag')) {
+            $tag = trim($request->tag);
+            $query->where('tags', 'like', "%{$tag}%");
+        }
+
+        // Search Query
+        if ($request->filled('q')) {
+            $search = trim($request->q);
+            $query->where(function ($q) use ($search) {
+                $q->where('title', 'like', "%{$search}%")
+                  ->orWhere('short_description', 'like', "%{$search}%")
+                  ->orWhere('description', 'like', "%{$search}%")
+                  ->orWhere('tags', 'like', "%{$search}%")
+                  ->orWhere('ai_platform', 'like', "%{$search}%");
+            });
+        }
+
+        // Sorting
+        $sort = $request->get('sort', 'newest');
+        switch ($sort) {
+            case 'popular':
+                $query->orderByDesc('views_count');
+                break;
+            case 'downloads':
+                $query->orderByDesc('downloads_count');
+                break;
+            case 'title_asc':
+                $query->orderBy('title', 'asc');
+                break;
+            case 'featured':
+                $query->orderByDesc('is_featured')->orderBy('sort_order', 'asc')->latest('id');
+                break;
+            case 'newest':
+            default:
+                $query->latest('id');
+                break;
+        }
+
+        $skills = $query->paginate(12)->withQueryString();
+
+        // Check user entitlement and locale
+        $canDownload = auth()->check() ? auth()->user()->canDownloadSkills() : false;
+        $isIndia = Helper::isIndia();
+        $curr = Helper::currentCurrency();
+
+        // AJAX response for live filter search and infinite scroll pagination
+        if ($request->ajax()) {
+            $cardsHtml = '';
+            foreach ($skills as $skill) {
+                $cardsHtml .= view('default.skills.partials.card', compact('skill', 'canDownload'))->render();
+            }
+
+            return response()->json([
+                'html' => view('default.skills.partials.grid', compact('skills', 'canDownload'))->render(),
+                'items_html' => $cardsHtml,
+                'has_more' => $skills->hasMorePages(),
+                'next_page' => $skills->hasMorePages() ? $skills->currentPage() + 1 : null,
+                'current_page' => $skills->currentPage(),
+                'total' => $skills->total(),
+                'pagination' => (string) $skills->links(),
+            ]);
+        }
+
+        $categories = SkillCategory::active()->get();
+        $featuredSkills = Skill::published()->featured()->take(4)->get();
+        $primaryFeaturedSkill = Skill::published()->where('slug', 'festive-commercial-packshot-studio')->first() ?: Skill::published()->first();
+        $platforms = Skill::published()->select('ai_platform')->distinct()->pluck('ai_platform');
+
+        // Retrieve the 9 Showcase Hero Cards
+        $heroCards = SkillHeroCard::active()->orderBy('sort_order', 'asc')->take(9)->get();
+        if ($heroCards->count() < 9) {
+            $defaultDeck = SkillHeroCard::getDefaultDeck();
+            $existingPositions = $heroCards->pluck('position')->toArray();
+            foreach ($defaultDeck as $p => $d) {
+                if (!in_array($p, $existingPositions)) {
+                    $heroCards->push((object)[
+                        'position' => $p,
+                        'title' => $d['title'],
+                        'url' => asset($d['image_path']),
+                        'alt_text' => $d['alt_text'],
+                        'sort_order' => $d['sort_order'],
+                        'custom_url' => null,
+                        'skill' => null,
+                    ]);
+                }
+            }
+            $heroCards = $heroCards->sortBy('sort_order')->values();
+        }
+
+        return view('default.skills.index', compact(
+            'pageSettings',
+            'skills',
+            'categories',
+            'featuredSkills',
+            'primaryFeaturedSkill',
+            'platforms',
+            'canDownload',
+            'isIndia',
+            'curr',
+            'heroCards'
+        ));
+    }
+
+    /**
+     * Submit Creator Feedback & Reviews
+     */
+    public function feedback(Request $request)
+    {
+        $request->validate([
+            'name' => 'required|string|max:100',
+            'email' => 'required|email|max:150',
+            'skill_id' => 'nullable|string|max:255',
+            'rating' => 'required|integer|min:1|max:5',
+            'feedback' => 'required|string|max:2000',
+        ]);
+
+        \Log::info('AI Skill Creator Feedback:', $request->only(['name', 'email', 'skill_id', 'rating', 'feedback']));
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Thank you for your review! Our art direction team reviews every submission to continuously improve our AI skills.',
+        ]);
+    }
+
+    /**
+     * Dedicated Skill Detail Page
+     */
+    public function show($slug)
+    {
+        $skill = Skill::published()->where('slug', $slug)->with(['categoryRel', 'media'])->firstOrFail();
+
+        // Increment view count quietly
+        $skill->increment('views_count');
+
+        $relatedSkills = Skill::published()
+            ->where('id', '!=', $skill->id)
+            ->where('category', $skill->category)
+            ->with(['categoryRel', 'media'])
+            ->take(3)
+            ->get();
+
+        $canDownload = auth()->check() ? auth()->user()->canDownloadSkills() : false;
+        $isIndia = Helper::isIndia();
+        $curr = Helper::currentCurrency();
+
+        return view('default.skills.show', compact(
+            'skill',
+            'relatedSkills',
+            'canDownload',
+            'isIndia',
+            'curr'
+        ));
+    }
+
+    /**
+     * Quick View Modal Content
+     */
+    public function quickView($id)
+    {
+        $skill = Skill::published()->with(['categoryRel', 'media'])->findOrFail($id);
+        $canDownload = auth()->check() ? auth()->user()->canDownloadSkills() : false;
+        $isIndia = Helper::isIndia();
+        $curr = Helper::currentCurrency();
+
+        return view('default.skills.partials.quick_view_modal', compact('skill', 'canDownload', 'isIndia', 'curr'));
+    }
+}

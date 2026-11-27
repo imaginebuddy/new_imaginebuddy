@@ -273,91 +273,70 @@
 }
 
 /* ==========================================================================
-   PORTFOLIO GALLERY
+   PORTFOLIO GALLERY - RESPONSIVE 4-COLUMN GRID
+   Preserving Native Aspect Ratios: Portrait, Landscape & Square
    ========================================================================== */
-.hire-filter-bar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  justify-content: center;
-  margin-bottom: 36px;
+.hire-masonry-grid {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 1.25rem !important;
+  width: 100% !important;
 }
 
-.hire-filter-btn {
-  background: var(--hire-bg-surface);
-  border: 1px solid var(--hire-border);
-  color: var(--hire-text-body);
-  font-size: 0.88rem;
-  font-weight: 600;
-  padding: 8px 20px;
-  border-radius: 9999px;
-  cursor: pointer;
-  transition: all 0.2s ease;
+@media (max-width: 991px) {
+  .hire-masonry-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 1rem !important;
+  }
 }
 
-.hire-filter-btn:hover {
-  border-color: var(--hire-text-title);
-  color: var(--hire-text-title);
+@media (max-width: 575px) {
+  .hire-masonry-grid {
+    grid-template-columns: 1fr !important;
+    gap: 0.85rem !important;
+  }
 }
 
-.hire-filter-btn.active {
-  background: var(--hire-text-title);
-  border-color: var(--hire-text-title);
-  color: var(--hire-bg-body) !important;
+.hire-masonry-item {
+  display: block !important;
+  width: 100% !important;
+  margin-bottom: 0 !important;
 }
 
 .hire-gallery-card {
   position: relative;
   border-radius: 18px;
   overflow: hidden;
-  background: #0f172a;
-  aspect-ratio: 1 / 1;
+  background: #f8fafc;
+  border: 1px solid rgba(0, 0, 0, 0.06);
   box-shadow: var(--hire-shadow-sm);
-  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.3s ease;
+  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.3s ease, border-color 0.3s ease;
+  width: 100%;
+}
+
+[data-bs-theme="dark"] .hire-gallery-card,
+[data-theme="dark"] .hire-gallery-card,
+body.dark-mode .hire-gallery-card {
+  background: #0f172a;
+  border-color: rgba(255, 255, 255, 0.08);
 }
 
 .hire-gallery-card:hover {
   transform: translateY(-4px);
   box-shadow: var(--hire-shadow-lg);
+  border-color: rgba(0, 214, 144, 0.4);
 }
 
 .hire-gallery-card img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
+  display: block;
   transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .hire-gallery-card:hover img {
-  transform: scale(1.06);
-}
-
-.hire-gallery-overlay {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, transparent 60%, rgba(15, 23, 42, 0.65) 100%);
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  padding: 14px;
-  color: #ffffff;
-  pointer-events: none;
-}
-
-.hire-gallery-tag {
-  font-size: 0.72rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  background: rgba(15, 23, 42, 0.65);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  color: #ffffff;
-  padding: 5px 12px;
-  border-radius: 9999px;
-  align-self: flex-start;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+  transform: scale(1.03);
 }
 
 /* Hide GLightbox slide description bar */
@@ -961,53 +940,105 @@ th.hire-matrix-highlight-col {
     <div class="hire-container">
       <div class="hire-section-header">
         <span class="hire-eyebrow-badge">
-          <i class="bi bi-grid-3x3-gap me-1"></i> Creative Portfolio
+          <i class="bi bi-camera-fill me-1 text-color-default"></i> 
+          @if ($latestPhotoshoot)
+            Featured Studio Photoshoot
+          @else
+            Creative Portfolio
+          @endif
         </span>
-        <h2 class="hire-title-md mb-3">Your Product Can Tell a Bigger Visual Story.</h2>
+        <h2 class="hire-title-md mb-3">
+          @if ($latestPhotoshoot)
+            {{ $latestPhotoshoot->title }}
+          @else
+            Your Product Can Tell a Bigger Visual Story.
+          @endif
+        </h2>
         <p class="hire-lead mb-0">
-          From clean studio packshots to expressive campaign concepts, explore the kinds of creative directions we can develop for your product.
+          @if ($latestPhotoshoot && !empty($latestPhotoshoot->description))
+            {{ Str::limit(strip_tags($latestPhotoshoot->description), 180) }}
+          @else
+            From clean studio packshots to expressive campaign concepts, explore all visual angles from our latest studio commercial photoshoot.
+          @endif
         </p>
+
+        @if ($latestPhotoshoot)
+          <div class="d-flex flex-wrap align-items-center justify-content-center gap-2 mt-3">
+            <span class="badge rounded-pill px-3 py-1.5 fw-semibold" style="background: rgba(0, 214, 144, 0.12); color: #00d690; border: 1px solid rgba(0, 214, 144, 0.3);">
+              <i class="bi bi-images me-1"></i> {{ $latestPhotoshootImages->count() }} Complete Angles
+            </span>
+            @if ($latestPhotoshoot->category)
+              <span class="badge rounded-pill px-3 py-1.5 fw-semibold bg-secondary bg-opacity-10 text-secondary border">
+                <i class="bi bi-folder2 me-1"></i> {{ $latestPhotoshoot->category->name }}
+              </span>
+            @endif
+            @if ($latestPhotoshoot->ai_model)
+              <span class="badge rounded-pill px-3 py-1.5 fw-semibold bg-secondary bg-opacity-10 text-secondary border">
+                <i class="bi bi-cpu me-1"></i> {{ $latestPhotoshoot->ai_model }}
+              </span>
+            @endif
+          </div>
+        @endif
       </div>
 
-      <div class="hire-filter-bar" role="tablist" aria-label="Portfolio filters">
-        <button type="button" class="hire-filter-btn active" data-filter="all">All Styles</button>
-        <button type="button" class="hire-filter-btn" data-filter="studio">Clean Studio</button>
-        <button type="button" class="hire-filter-btn" data-filter="luxury">Luxury Editorial</button>
-        <button type="button" class="hire-filter-btn" data-filter="lifestyle">Lifestyle & Nature</button>
-        <button type="button" class="hire-filter-btn" data-filter="bold">Bold & Colorful</button>
-      </div>
-
-      <div class="row g-4" id="portfolioGrid">
-        @forelse($showcaseImages->take(8) as $index => $item)
+      <div class="hire-masonry-grid" id="portfolioGrid">
+        @forelse($latestPhotoshootImages as $index => $item)
           @php
-            $styles = ['studio', 'luxury', 'lifestyle', 'bold'];
-            $styleCategory = $styles[$index % 4];
-            $styleName = match($styleCategory) {
-              'studio' => 'Clean Studio',
-              'luxury' => 'Luxury Editorial',
-              'lifestyle' => 'Natural Lifestyle',
-              default => 'Bold & Vibrant'
-            };
             $previewUrl = Storage::url(config('path.preview') . $item->preview);
+
+            // Calculate native image dimensions to preserve exact aspect ratio and eliminate layout shifts
+            $cardWidth = (int) ($item->width ?? 0);
+            $cardHeight = (int) ($item->height ?? 0);
+
+            if (!$cardWidth || !$cardHeight) {
+                $stock = $item->stock ? ($item->stock->where('type', 'small')->first() ?: ($item->stock->where('type', 'medium')->first() ?: $item->stock->first())) : null;
+                if ($stock && !empty($stock->resolution)) {
+                    $parts = explode('x', $stock->resolution);
+                    if (!empty($parts[0]) && !empty($parts[1])) {
+                        $cardWidth = (int) $parts[0];
+                        $cardHeight = (int) $parts[1];
+                    }
+                }
+            }
+
+            if (!$cardWidth || !$cardHeight) {
+                $localPath = public_path('uploads/preview/' . $item->preview);
+                if (file_exists($localPath)) {
+                    $sz = @getimagesize($localPath);
+                    if ($sz && !empty($sz[0]) && !empty($sz[1])) {
+                        $cardWidth = (int) $sz[0];
+                        $cardHeight = (int) $sz[1];
+                    }
+                }
+            }
+
+            $aspectCss = ($cardWidth && $cardHeight) ? ($cardWidth . ' / ' . $cardHeight) : null;
           @endphp
-          <div class="col-6 col-md-4 col-lg-3 portfolio-item" data-category="{{ $styleCategory }}">
-            <div class="hire-gallery-card">
-              <a href="{{ $previewUrl }}" class="glightbox" data-gallery="hire-gallery">
-                <img src="{{ $previewUrl }}" alt="{{ $item->title }} - {{ $styleName }}" loading="lazy">
-                <div class="hire-gallery-overlay">
-                  <span class="hire-gallery-tag">{{ $styleName }}</span>
-                </div>
+          <div class="hire-masonry-item">
+            <div class="hire-gallery-card" @if($aspectCss) style="aspect-ratio: {{ $aspectCss }};" @endif>
+              <a href="{{ $previewUrl }}" class="glightbox d-block w-100 h-100 position-relative text-decoration-none" style="cursor: zoom-in;" data-gallery="hire-photoshoot">
+                <img src="{{ $previewUrl }}" 
+                     alt="{{ $item->title }} - {{ $latestPhotoshoot->title ?? 'Commercial Photoshoot' }}" 
+                     title="{{ $item->title }}"
+                     loading="lazy"
+                     class="w-100 h-100 d-block object-fit-contain"
+                     onload="if(!this.parentElement.parentElement.style.aspectRatio && this.naturalWidth && this.naturalHeight) { this.parentElement.parentElement.style.aspectRatio = this.naturalWidth + ' / ' + this.naturalHeight; }">
               </a>
             </div>
           </div>
         @empty
-          <div class="col-12 text-center py-5 text-muted">
+          <div class="w-100 text-center py-5 text-muted">
             <p>Portfolio examples are loading.</p>
           </div>
         @endforelse
       </div>
 
-      <div class="text-center mt-5">
+      <div class="text-center mt-5 d-flex flex-wrap align-items-center justify-content-center gap-3">
+        @if ($latestPhotoshoot)
+          <a href="{{ url('photoshoots/' . $latestPhotoshoot->slug) }}" class="hire-btn-primary">
+            <span>Explore Complete Photoshoot Formula &rarr;</span>
+          </a>
+        @endif
         <a href="{{ url('photoshoots') }}" class="hire-btn-secondary">
           <span>Explore All Studio Photoshoots</span>
           <i class="bi bi-arrow-right"></i>
@@ -1823,27 +1854,7 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    // 2. Portfolio Category Filter
-    const filterBtns = document.querySelectorAll('.hire-filter-btn');
-    const portfolioCards = document.querySelectorAll('.portfolio-item');
-
-    filterBtns.forEach(btn => {
-        btn.addEventListener('click', function () {
-            filterBtns.forEach(b => b.classList.remove('active'));
-            this.classList.add('active');
-
-            const filterValue = this.getAttribute('data-filter');
-            portfolioCards.forEach(card => {
-                if (filterValue === 'all' || card.getAttribute('data-category') === filterValue) {
-                    card.style.display = 'block';
-                } else {
-                    card.style.display = 'none';
-                }
-            });
-        });
-    });
-
-    // 3. Dynamic Currency System (USD vs INR)
+    // 2. Dynamic Currency System (USD vs INR)
     const budgetsUsdList = @json($budgetsUsd);
     const budgetsInrList = @json($budgetsInr);
     
