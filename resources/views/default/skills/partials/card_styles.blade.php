@@ -40,6 +40,7 @@ html[data-bs-theme="dark"] .skill-card-wrapper:hover {
 /* ==========================================================================
    SKILLS DYNAMIC MASONRY GRID (Consistent with Homepage .flex-images)
    ========================================================================== */
+#skillsFlexGrid,
 .skills-masonry-grid {
   display: block !important;
   column-count: 3 !important;
@@ -52,6 +53,8 @@ html[data-bs-theme="dark"] .skill-card-wrapper:hover {
   width: 100% !important;
 }
 
+#skillsFlexGrid .item,
+#skillsFlexGrid .skill-card-masonry-item,
 .skills-masonry-grid .skill-card-masonry-item {
   width: 100% !important;
   max-width: 100% !important;
@@ -72,21 +75,36 @@ html[data-bs-theme="dark"] .skill-card-wrapper:hover {
   vertical-align: top !important;
 }
 
+#skillsFlexGrid .skill-card-wrapper,
+.skills-masonry-grid .skill-card-wrapper {
+  width: 100% !important;
+  height: auto !important;
+  display: flex !important;
+  flex-direction: column !important;
+  margin: 0 !important;
+}
+
 @media (max-width: 991px) {
+  #skillsFlexGrid,
   .skills-masonry-grid {
     column-count: 2 !important;
     column-gap: 1.25rem !important;
   }
+  #skillsFlexGrid .item,
+  #skillsFlexGrid .skill-card-masonry-item,
   .skills-masonry-grid .skill-card-masonry-item {
     padding: 0 0 1.25rem 0 !important;
   }
 }
 
 @media (max-width: 575px) {
+  #skillsFlexGrid,
   .skills-masonry-grid {
     column-count: 1 !important;
     column-gap: 0 !important;
   }
+  #skillsFlexGrid .item,
+  #skillsFlexGrid .skill-card-masonry-item,
   .skills-masonry-grid .skill-card-masonry-item {
     padding: 0 0 1rem 0 !important;
   }

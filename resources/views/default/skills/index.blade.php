@@ -568,6 +568,79 @@ html[data-bs-theme="light"] .imaginebuddy-body-text,
 }
 
 /* ==========================================================================
+   SKILLS DYNAMIC MASONRY GRID (Consistent with Homepage .flex-images)
+   ========================================================================== */
+#skillsFlexGrid,
+.skills-masonry-grid {
+  display: block !important;
+  column-count: 3 !important;
+  column-gap: 1.25rem !important;
+  overflow: visible !important;
+  height: auto !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  box-sizing: border-box !important;
+  width: 100% !important;
+}
+
+#skillsFlexGrid .item,
+#skillsFlexGrid .skill-card-masonry-item,
+.skills-masonry-grid .skill-card-masonry-item {
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  display: inline-block !important;
+  break-inside: avoid !important;
+  page-break-inside: avoid !important;
+  -webkit-column-break-inside: avoid !important;
+  margin: 0 !important;
+  padding: 0 0 1.25rem 0 !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  float: none !important;
+  box-sizing: border-box !important;
+  height: auto !important;
+  vertical-align: top !important;
+}
+
+#skillsFlexGrid .skill-card-wrapper,
+.skills-masonry-grid .skill-card-wrapper {
+  width: 100% !important;
+  height: auto !important;
+  display: flex !important;
+  flex-direction: column !important;
+  margin: 0 !important;
+}
+
+@media (max-width: 991px) {
+  #skillsFlexGrid,
+  .skills-masonry-grid {
+    column-count: 2 !important;
+    column-gap: 1.25rem !important;
+  }
+  #skillsFlexGrid .item,
+  #skillsFlexGrid .skill-card-masonry-item,
+  .skills-masonry-grid .skill-card-masonry-item {
+    padding: 0 0 1.25rem 0 !important;
+  }
+}
+
+@media (max-width: 575px) {
+  #skillsFlexGrid,
+  .skills-masonry-grid {
+    column-count: 1 !important;
+    column-gap: 0 !important;
+  }
+  #skillsFlexGrid .item,
+  #skillsFlexGrid .skill-card-masonry-item,
+  .skills-masonry-grid .skill-card-masonry-item {
+    padding: 0 0 1rem 0 !important;
+  }
+}
+
+/* ==========================================================================
    SKILL CARD - REFERENCE IMAGE MATCHING DESIGN (Mode: Card)
    ========================================================================== */
 .skill-card-wrapper {
@@ -600,14 +673,14 @@ html[data-bs-theme="dark"] .skill-card-wrapper:hover {
   box-shadow: 0 16px 36px rgba(0, 0, 0, 0.5);
 }
 
-/* Media Slider Container inside card */
+/* Media Slider Container inside card - Dynamic Natural Aspect Ratio */
 .skill-card-media-box {
   border-radius: 18px;
   overflow: hidden;
   position: relative;
   background-color: #0b0f17;
-  aspect-ratio: 3 / 4;
   width: 100%;
+  transition: aspect-ratio 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .skill-card-media-box .prompt-carousel-track,

@@ -273,34 +273,67 @@
 }
 
 /* ==========================================================================
-   PORTFOLIO GALLERY - RESPONSIVE 4-COLUMN GRID
+   PORTFOLIO GALLERY - DYNAMIC MASONRY GRID (Consistent with Homepage)
    Preserving Native Aspect Ratios: Portrait, Landscape & Square
    ========================================================================== */
 .hire-masonry-grid {
-  display: grid !important;
-  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-  gap: 1.25rem !important;
+  display: block !important;
+  column-count: 3 !important;
+  column-gap: 1.25rem !important;
+  overflow: visible !important;
+  height: auto !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  box-sizing: border-box !important;
   width: 100% !important;
+}
+
+@media (min-width: 1400px) {
+  .hire-masonry-grid {
+    column-count: 4 !important;
+  }
 }
 
 @media (max-width: 991px) {
   .hire-masonry-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    gap: 1rem !important;
+    column-count: 2 !important;
+    column-gap: 1rem !important;
   }
 }
 
 @media (max-width: 575px) {
   .hire-masonry-grid {
-    grid-template-columns: 1fr !important;
-    gap: 0.85rem !important;
+    column-count: 1 !important;
+    column-gap: 0 !important;
   }
 }
 
 .hire-masonry-item {
-  display: block !important;
   width: 100% !important;
-  margin-bottom: 0 !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  display: inline-block !important;
+  break-inside: avoid !important;
+  page-break-inside: avoid !important;
+  -webkit-column-break-inside: avoid !important;
+  margin: 0 !important;
+  padding: 0 0 1.25rem 0 !important;
+  background: transparent !important;
+  box-sizing: border-box !important;
+  height: auto !important;
+  vertical-align: top !important;
+}
+
+@media (max-width: 991px) {
+  .hire-masonry-item {
+    padding: 0 0 1rem 0 !important;
+  }
+}
+
+@media (max-width: 575px) {
+  .hire-masonry-item {
+    padding: 0 0 0.85rem 0 !important;
+  }
 }
 
 .hire-gallery-card {
@@ -330,7 +363,7 @@ body.dark-mode .hire-gallery-card {
 .hire-gallery-card img {
   width: 100%;
   height: 100%;
-  object-fit: contain;
+  object-fit: cover;
   display: block;
   transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -1021,7 +1054,7 @@ th.hire-matrix-highlight-col {
                      alt="{{ $item->title }} - {{ $latestPhotoshoot->title ?? 'Commercial Photoshoot' }}" 
                      title="{{ $item->title }}"
                      loading="lazy"
-                     class="w-100 h-100 d-block object-fit-contain"
+                     class="w-100 h-100 d-block object-fit-cover"
                      onload="if(!this.parentElement.parentElement.style.aspectRatio && this.naturalWidth && this.naturalHeight) { this.parentElement.parentElement.style.aspectRatio = this.naturalWidth + ' / ' + this.naturalHeight; }">
               </a>
             </div>

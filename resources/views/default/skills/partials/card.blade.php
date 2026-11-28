@@ -2,7 +2,7 @@
     $wrapperClass = $wrapperClass ?? 'item position-relative d-block text-decoration-none skill-card-masonry-item';
 @endphp
 <div class="{{ $wrapperClass }}" data-skill-id="{{ $skill->id }}">
-    <div class="card skill-card-wrapper border h-100">
+    <div class="card skill-card-wrapper border">
         <!-- Media Gallery Slider Component (Mode: Card) -->
         @include('default.skills.partials.media_gallery', ['skill' => $skill, 'mode' => 'card'])
 
