@@ -147,7 +147,7 @@ input[type="file"].custom-file:focus,
                                                 <!-- Media Thumbnail Container -->
                                                 <div class="position-relative bg-dark d-flex align-items-center justify-content-center" style="height: 140px; overflow: hidden;">
                                                     @if ($isVid)
-                                                        <video src="{{ $m->url }}" poster="{{ $thumb }}" preload="metadata" style="max-height: 100%; max-width: 100%; object-fit: contain;"></video>
+                                                        <video src="{{ $m->url }}#t=0.001" @if($m->has_image_thumbnail) poster="{{ $m->thumbnail_url }}" @endif preload="metadata" style="max-height: 100%; max-width: 100%; object-fit: contain;"></video>
                                                         <span class="badge bg-danger position-absolute top-0 start-0 m-2 shadow-sm">
                                                             <i class="bi bi-camera-reels me-1"></i> Video
                                                         </span>

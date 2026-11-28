@@ -56,19 +56,37 @@ class SkillMedia extends Model
     }
 
     /**
-     * Absolute URL to the thumbnail (or fallback to media url)
+     * Absolute URL to the thumbnail (or null if none)
      */
-    public function getThumbnailUrlAttribute(): string
+    public function getThumbnailUrlAttribute(): ?string
     {
         if (!empty($this->thumbnail_path)) {
-            if (str_starts_with($this->thumbnail_path, 'http://') || str_starts_with($this->thumbnail_path, 'https://')) {
-                return $this->thumbnail_path;
+            $pathOnly = parse_url($this->thumbnail_path, PHP_URL_PATH) ?: $this->thumbnail_path;
+            $ext = strtolower(pathinfo($pathOnly, PATHINFO_EXTENSION));
+            if (in_array($ext, ['jpg', 'jpeg', 'png', 'webp', 'gif', 'svg', 'avif'])) {
+                if (str_starts_with($this->thumbnail_path, 'http://') || str_starts_with($this->thumbnail_path, 'https://')) {
+                    return $this->thumbnail_path;
+                }
+                $clean = ltrim($this->thumbnail_path, '/');
+                return str_starts_with($clean, 'public/') ? url($clean) : url('public/' . $clean);
             }
-            $clean = ltrim($this->thumbnail_path, '/');
-            return str_starts_with($clean, 'public/') ? url($clean) : url('public/' . $clean);
         }
 
-        return $this->url;
+        return null;
+    }
+
+    /**
+     * Whether this media item has a genuine image thumbnail (not a video URL)
+     */
+    public function getHasImageThumbnailAttribute(): bool
+    {
+        $thumb = $this->thumbnail_url;
+        if (empty($thumb)) {
+            return false;
+        }
+        $pathOnly = parse_url($thumb, PHP_URL_PATH) ?: $thumb;
+        $ext = strtolower(pathinfo($pathOnly, PATHINFO_EXTENSION));
+        return in_array($ext, ['jpg', 'jpeg', 'png', 'webp', 'gif', 'svg', 'avif']);
     }
 
     /**
@@ -95,6 +113,14 @@ class SkillMedia extends Model
      */
     public function getIsVideoAttribute(): bool
     {
-        return $this->media_type === 'video';
+        if ($this->media_type === 'video') {
+            return true;
+        }
+        if (!empty($this->file_path)) {
+            $pathOnly = parse_url($this->file_path, PHP_URL_PATH) ?: $this->file_path;
+            $ext = strtolower(pathinfo($pathOnly, PATHINFO_EXTENSION));
+            return in_array($ext, ['mp4', 'webm', 'mov', 'm4v', 'ogg', 'mkv', 'avi']);
+        }
+        return false;
     }
 }

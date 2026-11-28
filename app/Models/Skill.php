@@ -171,17 +171,23 @@ class Skill extends Model
                     return ($m->file_path === $this->preview_video_url) || ($m->url === $this->preview_video_url);
                 });
                 if (!$alreadyHasVideo) {
-                    $items->push((object)[
+                    $videoObj = (object)[
                         'id' => 'video-' . $this->id,
                         'media_type' => 'video',
                         'file_path' => $this->preview_video_url,
                         'url' => $this->preview_video_url,
                         'thumbnail_url' => $this->cover_image_url ?: ($items->first()?->thumbnail_url ?: $items->first()?->url),
+                        'has_image_thumbnail' => !empty($this->cover_image),
                         'title' => $this->title . ' - Motion Video Preview',
                         'is_video' => true,
                         'aspect_ratio_style' => 'aspect-ratio: 16 / 9;',
-                        'sort_order' => $items->count(),
-                    ]);
+                        'sort_order' => $this->category === 'video' ? -1 : $items->count(),
+                    ];
+                    if ($this->category === 'video') {
+                        $items->prepend($videoObj);
+                    } else {
+                        $items->push($videoObj);
+                    }
                 }
             }
             return $items;
@@ -191,6 +197,21 @@ class Skill extends Model
         $items = collect();
         $idx = 0;
 
+        if ($this->category === 'video' && !empty($this->preview_video_url)) {
+            $items->push((object)[
+                'id' => 'video-' . $this->id,
+                'media_type' => 'video',
+                'file_path' => $this->preview_video_url,
+                'url' => $this->preview_video_url,
+                'thumbnail_url' => $this->cover_image_url,
+                'has_image_thumbnail' => !empty($this->cover_image),
+                'title' => $this->title . ' - Motion Video Preview',
+                'is_video' => true,
+                'aspect_ratio_style' => 'aspect-ratio: 16 / 9;',
+                'sort_order' => $idx++,
+            ]);
+        }
+
         if (!empty($this->cover_image)) {
             $items->push((object)[
                 'id' => 'cover-' . $this->id,
@@ -198,6 +219,7 @@ class Skill extends Model
                 'file_path' => $this->cover_image_url,
                 'url' => $this->cover_image_url,
                 'thumbnail_url' => $this->cover_image_url,
+                'has_image_thumbnail' => true,
                 'title' => $this->title . ' - Primary Cover',
                 'is_video' => false,
                 'aspect_ratio_style' => '',
@@ -212,6 +234,7 @@ class Skill extends Model
                 'file_path' => $prevUrl,
                 'url' => $prevUrl,
                 'thumbnail_url' => $prevUrl,
+                'has_image_thumbnail' => true,
                 'title' => $this->title . ' - Example ' . $idx,
                 'is_video' => false,
                 'aspect_ratio_style' => '',
@@ -219,13 +242,14 @@ class Skill extends Model
             ]);
         }
 
-        if (!empty($this->preview_video_url)) {
+        if ($this->category !== 'video' && !empty($this->preview_video_url)) {
             $items->push((object)[
                 'id' => 'video-' . $this->id,
                 'media_type' => 'video',
                 'file_path' => $this->preview_video_url,
                 'url' => $this->preview_video_url,
                 'thumbnail_url' => $this->cover_image_url,
+                'has_image_thumbnail' => !empty($this->cover_image),
                 'title' => $this->title . ' - Motion Video Preview',
                 'is_video' => true,
                 'aspect_ratio_style' => 'aspect-ratio: 16 / 9;',

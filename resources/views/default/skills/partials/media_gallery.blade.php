@@ -103,9 +103,25 @@
             @forelse ($gallery as $idx => $item)
                 @php
                     $isVid = !empty($item->is_video) || ($item->media_type ?? '') === 'video';
+                    if (!$isVid && !empty($item->file_path)) {
+                        $rawExt = strtolower(pathinfo(parse_url($item->file_path, PHP_URL_PATH) ?: $item->file_path, PATHINFO_EXTENSION));
+                        $isVid = in_array($rawExt, ['mp4', 'webm', 'mov', 'm4v', 'ogg']);
+                    }
                     $src = $item->url ?? $item->file_path;
-                    $thumb = !empty($item->thumbnail_url) ? $item->thumbnail_url : $src;
+                    $thumb = !empty($item->thumbnail_url) ? $item->thumbnail_url : null;
                     
+                    // Check if $thumb is a genuine image
+                    $hasImageThumb = false;
+                    if (!empty($thumb)) {
+                        $thumbPathOnly = parse_url($thumb, PHP_URL_PATH) ?: $thumb;
+                        $thumbExt = strtolower(pathinfo($thumbPathOnly, PATHINFO_EXTENSION));
+                        $hasImageThumb = in_array($thumbExt, ['jpg', 'jpeg', 'png', 'webp', 'gif', 'svg', 'avif']);
+                    }
+
+                    // For video items, ONLY use poster if this item has its own valid image thumbnail
+                    $posterImage = ($isVid && $hasImageThumb) ? $thumb : '';
+                    $hasValidPoster = !empty($posterImage);
+
                     // Slide aspect ratio
                     $itemW = $item->width ?? null;
                     $itemH = $item->height ?? null;
@@ -163,22 +179,35 @@
                      data-orientation="{{ $slideOrientation }}"
                      aria-hidden="{{ $idx === 0 ? 'false' : 'true' }}"
                      style="height: 100%; width: 100%;">
-                    <a href="{{ url('skills/' . $skill->slug) }}" class="d-block w-100 h-100 text-decoration-none position-relative overflow-hidden" style="display: flex; align-items: center; justify-content: center; background-color: transparent;">
-                        <img src="{{ $thumb }}" 
-                             alt="{{ $item->title ?? $skill->title }} - Angle {{ $idx + 1 }}" 
-                             class="w-100 h-100 d-block skill-gallery-img" 
-                             style="object-fit: contain;" 
-                             onload="if(window.detectSkillCardAspect) window.detectSkillCardAspect(this);"
-                             onerror="this.onerror=null; this.src='{{ $gallery[0]->thumbnail_url ?? ($gallery[0]->url ?? $skill->cover_image_url) }}';"
-                             loading="{{ $idx === 0 ? 'eager' : 'lazy' }}">
-                        
+                    <a href="{{ url('skills/' . $skill->slug) }}" class="d-block w-100 h-100 text-decoration-none position-relative overflow-hidden skill-card-media-link" style="display: flex; align-items: center; justify-content: center; background-color: transparent;">
                         @if ($isVid)
-                            <div class="position-absolute top-50 start-50 translate-middle rounded-circle bg-dark bg-opacity-75 text-white d-flex align-items-center justify-content-center shadow-lg" style="width: 46px; height: 46px; pointer-events: none; border: 2px solid rgba(255, 255, 255, 0.4);">
-                                <i class="bi bi-play-fill fs-4" style="margin-left: 2px;"></i>
+                            <video src="{{ $src }}#t=0.001" 
+                                   @if ($hasValidPoster) poster="{{ $posterImage }}" @endif
+                                   preload="metadata" 
+                                   muted 
+                                   playsinline 
+                                   loop
+                                   class="w-100 h-100 d-block skill-gallery-video skill-card-video" 
+                                   style="object-fit: contain; pointer-events: none;" 
+                                   onloadedmetadata="if(window.detectSkillVideoAspect) window.detectSkillVideoAspect(this);">
+                            </video>
+                            
+                            <div class="skill-video-play-badge position-absolute top-50 start-50 translate-middle rounded-circle d-flex align-items-center justify-content-center shadow-lg" 
+                                 style="width: 46px; height: 46px; pointer-events: none; border: 2px solid rgba(255, 255, 255, 0.4); background: rgba(15, 23, 42, 0.75); backdrop-filter: blur(8px); transition: transform 0.2s ease, opacity 0.2s ease;">
+                                <i class="bi bi-play-fill fs-4 text-white" style="margin-left: 2px;"></i>
                             </div>
-                            <span class="badge bg-danger bg-opacity-85 text-white position-absolute px-2.5 py-1 small rounded-pill" style="z-index: 12; bottom: 12px; left: 14px;">
-                                <i class="bi bi-camera-video-fill me-1"></i> Motion
+                            <span class="badge position-absolute px-2.5 py-1 small rounded-pill d-inline-flex align-items-center gap-1 shadow-sm" 
+                                  style="z-index: 12; bottom: 12px; left: 14px; background: rgba(220, 38, 38, 0.9); backdrop-filter: blur(6px); color: #ffffff; font-size: 0.7rem; font-weight: 700; border: 1px solid rgba(255, 255, 255, 0.25);">
+                                <i class="bi bi-camera-video-fill"></i> Motion
                             </span>
+                        @else
+                            <img src="{{ $hasValidPoster ? $posterImage : $skill->cover_image_url }}" 
+                                 alt="{{ $item->title ?? $skill->title }} - Angle {{ $idx + 1 }}" 
+                                 class="w-100 h-100 d-block skill-gallery-img" 
+                                 style="object-fit: contain;" 
+                                 onload="if(window.detectSkillCardAspect) window.detectSkillCardAspect(this);"
+                                 onerror="this.onerror=null; this.src='{{ $skill->cover_image_url }}';"
+                                 loading="{{ $idx === 0 ? 'eager' : 'lazy' }}">
                         @endif
                     </a>
                 </div>
@@ -229,8 +258,23 @@
                 @foreach ($gallery as $idx => $item)
                     @php
                         $isVid = !empty($item->is_video) || ($item->media_type ?? '') === 'video';
+                        if (!$isVid && !empty($item->file_path)) {
+                            $rawExt = strtolower(pathinfo(parse_url($item->file_path, PHP_URL_PATH) ?: $item->file_path, PATHINFO_EXTENSION));
+                            $isVid = in_array($rawExt, ['mp4', 'webm', 'mov', 'm4v', 'ogg']);
+                        }
                         $src = $item->url ?? $item->file_path;
-                        $thumb = !empty($item->thumbnail_url) ? $item->thumbnail_url : $src;
+                        $thumb = !empty($item->thumbnail_url) ? $item->thumbnail_url : null;
+
+                        // Check if $thumb is a genuine image URL
+                        $hasImageThumb = false;
+                        if (!empty($thumb)) {
+                            $thumbPathOnly = parse_url($thumb, PHP_URL_PATH) ?: $thumb;
+                            $thumbExt = strtolower(pathinfo($thumbPathOnly, PATHINFO_EXTENSION));
+                            $hasImageThumb = in_array($thumbExt, ['jpg', 'jpeg', 'png', 'webp', 'gif', 'svg', 'avif']);
+                        }
+
+                        $posterImage = ($isVid && $hasImageThumb) ? $thumb : '';
+                        $hasValidPoster = !empty($posterImage);
 
                         // Server-side aspect ratio detection
                         $itemW = $item->width ?? null;
@@ -288,21 +332,25 @@
                         <div class="skill-modal-stage d-flex align-items-center justify-content-center position-relative overflow-hidden aspect-{{ $orientation }}" 
                              data-slide-stage="{{ $idx }}"
                              data-orientation="{{ $orientation }}"
-                             @if($aspectCss) style="aspect-ratio: {{ $aspectCss }}; background: #ffffff;" @else style="background: #ffffff;" @endif>
+                             @if($aspectCss) style="aspect-ratio: {{ $aspectCss }}; background: #0b0f17;" @else style="background: #0b0f17;" @endif>
                             @if ($isVid)
-                                @if (!empty($thumb))
+                                @if ($hasValidPoster)
                                     <div class="position-absolute top-0 start-0 w-100 h-100 overflow-hidden pointer-events-none" style="z-index: 1;">
-                                        <img src="{{ $thumb }}" alt="" class="w-100 h-100 object-fit-cover" style="filter: blur(35px) brightness(0.65) saturate(1.2); transform: scale(1.2); opacity: 0.8;" aria-hidden="true">
+                                        <img src="{{ $posterImage }}" alt="" class="w-100 h-100 object-fit-cover" style="filter: blur(35px) brightness(0.65) saturate(1.2); transform: scale(1.2); opacity: 0.8;" aria-hidden="true">
                                         <div class="position-absolute top-0 start-0 w-100 h-100" style="background: rgba(0,0,0,0.3);"></div>
                                     </div>
+                                @else
+                                    <div class="position-absolute top-0 start-0 w-100 h-100 overflow-hidden pointer-events-none" style="z-index: 1; background: radial-gradient(circle at center, #1e293b 0%, #0b0f17 100%);"></div>
                                 @endif
                                 <video src="{{ $src }}" 
-                                       poster="{{ $thumb }}" 
+                                       @if ($hasValidPoster) poster="{{ $posterImage }}" @endif
                                        controls 
                                        playsinline 
                                        preload="metadata" 
-                                       class="position-relative w-100 h-100 object-fit-contain" 
-                                       style="max-height: 440px; z-index: 2;">
+                                       class="position-relative w-100 h-100 object-fit-contain skill-main-video" 
+                                       style="max-height: 440px; z-index: 2;"
+                                       onloadedmetadata="if(window.detectSkillVideoAspect) window.detectSkillVideoAspect(this);">
+                                    <source src="{{ $src }}" type="video/mp4">
                                     Your browser does not support HTML5 video.
                                 </video>
                             @else
@@ -315,7 +363,7 @@
                                      class="skill-modal-main-img position-relative w-100 h-100 d-block object-fit-contain mx-auto shadow-sm" 
                                      style="max-width: 100%; max-height: 440px; z-index: 2;"
                                      onload="if(window.detectSkillMediaAspect) window.detectSkillMediaAspect(this);"
-                                     onerror="this.onerror=null; this.src='{{ $gallery[0]->thumbnail_url ?? ($gallery[0]->url ?? $skill->cover_image_url) }}';"
+                                     onerror="this.onerror=null; this.src='{{ $skill->cover_image_url }}';"
                                      loading="{{ $idx === 0 ? 'eager' : 'lazy' }}">
                             @endif
                         </div>
@@ -347,7 +395,22 @@
                 @foreach ($gallery as $idx => $item)
                     @php
                         $isVid = !empty($item->is_video) || ($item->media_type ?? '') === 'video';
+                        if (!$isVid && !empty($item->file_path)) {
+                            $rawExt = strtolower(pathinfo(parse_url($item->file_path, PHP_URL_PATH) ?: $item->file_path, PATHINFO_EXTENSION));
+                            $isVid = in_array($rawExt, ['mp4', 'webm', 'mov', 'm4v', 'ogg']);
+                        }
+                        $src = $item->url ?? $item->file_path;
                         $thumb = !empty($item->thumbnail_url) ? $item->thumbnail_url : ($item->url ?? $item->file_path);
+
+                        // Check if $thumb is a genuine image URL
+                        $thumbPathOnly = parse_url($thumb, PHP_URL_PATH) ?: $thumb;
+                        $thumbExt = strtolower(pathinfo($thumbPathOnly, PATHINFO_EXTENSION));
+                        $hasImageThumb = in_array($thumbExt, ['jpg', 'jpeg', 'png', 'webp', 'gif', 'svg', 'avif']);
+
+                        $posterImage = $hasImageThumb ? $thumb : ($skill->cover_image_url ?? '');
+                        $posterPathOnly = parse_url($posterImage, PHP_URL_PATH) ?: $posterImage;
+                        $posterExt = strtolower(pathinfo($posterPathOnly, PATHINFO_EXTENSION));
+                        $hasValidPoster = in_array($posterExt, ['jpg', 'jpeg', 'png', 'webp', 'gif', 'svg', 'avif']);
 
                         // Thumb aspect ratio
                         $thumbW = $item->width ?? null;
@@ -404,16 +467,28 @@
                          data-target-index="{{ $idx }}"
                          data-is-video="{{ $isVid ? 'true' : 'false' }}"
                          data-orientation="{{ $thumbOrientation }}"
-                         style="{{ $thumbAspectCss ? 'aspect-ratio: ' . $thumbAspectCss . ';' : '' }} height: 64px; width: auto; flex-shrink: 0; cursor: pointer; background: #ffffff; border: 2.5px solid #ffffff; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1), 0 0 0 1px rgba(0, 0, 0, 0.08);">
-                        <img src="{{ $thumb }}" 
-                             alt="{{ $item->title ?? 'Thumbnail ' . ($idx + 1) }}" 
-                             class="w-100 h-100 d-block" 
-                             style="object-fit: contain;" 
-                             onload="if(window.onSkillModalThumbLoad) window.onSkillModalThumbLoad(this);" 
-                             onerror="this.onerror=null; this.src='{{ $gallery[0]->thumbnail_url ?? ($gallery[0]->url ?? $skill->cover_image_url) }}';">
+                         style="{{ $thumbAspectCss ? 'aspect-ratio: ' . $thumbAspectCss . ';' : '' }} height: 64px; width: auto; flex-shrink: 0; cursor: pointer; background: #0b0f17; border: 2.5px solid #ffffff; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1), 0 0 0 1px rgba(0, 0, 0, 0.08);">
+                        @if ($isVid && !$hasValidPoster)
+                            <video src="{{ $src }}#t=0.001" 
+                                   preload="metadata" 
+                                   muted 
+                                   playsinline 
+                                   class="w-100 h-100 d-block object-fit-cover pointer-events-none skill-thumb-video" 
+                                   style="object-fit: cover;">
+                            </video>
+                        @else
+                            <img src="{{ $hasValidPoster ? $posterImage : $skill->cover_image_url }}" 
+                                 alt="{{ $item->title ?? 'Thumbnail ' . ($idx + 1) }}" 
+                                 class="w-100 h-100 d-block" 
+                                 style="object-fit: contain;" 
+                                 onload="if(window.onSkillModalThumbLoad) window.onSkillModalThumbLoad(this);" 
+                                 onerror="this.onerror=null; this.src='{{ $skill->cover_image_url }}';">
+                        @endif
                         @if ($isVid)
-                            <div class="position-absolute top-50 start-50 translate-middle text-white small" style="pointer-events: none;">
-                                <i class="bi bi-play-circle-fill"></i>
+                            <div class="position-absolute top-50 start-50 translate-middle text-white small pointer-events-none shadow" style="z-index: 3;">
+                                <div class="rounded-circle bg-danger bg-opacity-90 d-flex align-items-center justify-content-center" style="width: 24px; height: 24px;">
+                                    <i class="bi bi-play-fill text-white fs-6" style="margin-left: 1px;"></i>
+                                </div>
                             </div>
                         @endif
                     </div>
@@ -444,8 +519,23 @@
                 @forelse ($gallery as $idx => $item)
                     @php
                         $isVid = !empty($item->is_video) || ($item->media_type ?? '') === 'video';
+                        if (!$isVid && !empty($item->file_path)) {
+                            $rawExt = strtolower(pathinfo(parse_url($item->file_path, PHP_URL_PATH) ?: $item->file_path, PATHINFO_EXTENSION));
+                            $isVid = in_array($rawExt, ['mp4', 'webm', 'mov', 'm4v', 'ogg']);
+                        }
                         $src = $item->url ?? $item->file_path;
-                        $thumb = !empty($item->thumbnail_url) ? $item->thumbnail_url : $src;
+                        $thumb = !empty($item->thumbnail_url) ? $item->thumbnail_url : null;
+
+                        // Check if $thumb is a genuine image URL
+                        $hasImageThumb = false;
+                        if (!empty($thumb)) {
+                            $thumbPathOnly = parse_url($thumb, PHP_URL_PATH) ?: $thumb;
+                            $thumbExt = strtolower(pathinfo($thumbPathOnly, PATHINFO_EXTENSION));
+                            $hasImageThumb = in_array($thumbExt, ['jpg', 'jpeg', 'png', 'webp', 'gif', 'svg', 'avif']);
+                        }
+
+                        $posterImage = ($isVid && $hasImageThumb) ? $thumb : '';
+                        $hasValidPoster = !empty($posterImage);
 
                         // Server-side aspect ratio detection for detail slide
                         $itemW = $item->width ?? null;
@@ -504,15 +594,17 @@
                          data-orientation="{{ $orientation }}">
                         
                         <div class="skill-detail-stage position-relative w-100 overflow-hidden d-flex align-items-center justify-content-center mx-auto aspect-{{ $orientation }}" 
-                             @if($aspectCss) style="aspect-ratio: {{ $aspectCss }};" @endif>
+                             @if($aspectCss) style="aspect-ratio: {{ $aspectCss }}; background: #0b0f17;" @else style="background: #0b0f17;" @endif>
                             @if ($isVid)
+                                <div class="position-absolute top-0 start-0 w-100 h-100 overflow-hidden pointer-events-none" style="z-index: 1; background: radial-gradient(circle at center, #1e293b 0%, #0b0f17 100%);"></div>
                                 <video src="{{ $src }}" 
-                                       @if (!empty($thumb)) poster="{{ $thumb }}" @endif
+                                       @if ($hasValidPoster) poster="{{ $posterImage }}" @endif
                                        controls 
                                        playsinline 
                                        preload="auto" 
-                                       class="w-100 h-100 object-fit-contain d-block mx-auto position-relative" 
-                                       style="max-height: 480px; z-index: 2;">
+                                       class="w-100 h-100 object-fit-contain d-block mx-auto position-relative skill-main-video" 
+                                       style="max-height: 480px; z-index: 2;"
+                                       onloadedmetadata="if(window.detectSkillVideoAspect) window.detectSkillVideoAspect(this);">
                                     <source src="{{ $src }}" type="video/mp4">
                                     Your browser does not support HTML5 video.
                                 </video>
@@ -588,7 +680,22 @@
                     @foreach ($gallery as $idx => $item)
                         @php
                             $isVid = !empty($item->is_video) || ($item->media_type ?? '') === 'video';
+                            if (!$isVid && !empty($item->file_path)) {
+                                $rawExt = strtolower(pathinfo(parse_url($item->file_path, PHP_URL_PATH) ?: $item->file_path, PATHINFO_EXTENSION));
+                                $isVid = in_array($rawExt, ['mp4', 'webm', 'mov', 'm4v', 'ogg']);
+                            }
+                            $src = $item->url ?? $item->file_path;
                             $thumb = !empty($item->thumbnail_url) ? $item->thumbnail_url : ($item->url ?? $item->file_path);
+
+                            // Check if $thumb is a genuine image URL
+                            $thumbPathOnly = parse_url($thumb, PHP_URL_PATH) ?: $thumb;
+                            $thumbExt = strtolower(pathinfo($thumbPathOnly, PATHINFO_EXTENSION));
+                            $hasImageThumb = in_array($thumbExt, ['jpg', 'jpeg', 'png', 'webp', 'gif', 'svg', 'avif']);
+
+                            $posterImage = $hasImageThumb ? $thumb : ($skill->cover_image_url ?? '');
+                            $posterPathOnly = parse_url($posterImage, PHP_URL_PATH) ?: $posterImage;
+                            $posterExt = strtolower(pathinfo($posterPathOnly, PATHINFO_EXTENSION));
+                            $hasValidPoster = in_array($posterExt, ['jpg', 'jpeg', 'png', 'webp', 'gif', 'svg', 'avif']);
 
                             // Thumb aspect ratio
                             $thumbW = $item->width ?? null;
@@ -646,19 +753,29 @@
                              data-is-video="{{ $isVid ? 'true' : 'false' }}"
                              data-orientation="{{ $thumbOrientation }}"
                              title="{{ $isVid ? 'Click to Play Video Demonstration' : 'Variation ' . ($idx + 1) }}"
-                             style="{{ $thumbAspectCss ? 'aspect-ratio: ' . $thumbAspectCss . ';' : '' }}">
-                            <img src="{{ $thumb }}" 
-                                 alt="{{ $isVid ? 'Video Preview' : 'Variation ' . ($idx + 1) }}" 
-                                 class="w-100 h-100 d-block" 
-                                 style="object-fit: contain;"
-                                 onload="if(window.onSkillDetailThumbLoad) window.onSkillDetailThumbLoad(this);"
-                                 onerror="this.onerror=null; this.src='{{ $gallery[0]->thumbnail_url ?? ($gallery[0]->url ?? $skill->cover_image_url) }}';">
+                             style="{{ $thumbAspectCss ? 'aspect-ratio: ' . $thumbAspectCss . ';' : '' }} height: 64px; width: auto; min-width: 48px; background: #0b0f17;">
+                            @if ($isVid && !$hasValidPoster)
+                                <video src="{{ $src }}#t=0.001" 
+                                       preload="metadata" 
+                                       muted 
+                                       playsinline 
+                                       class="w-100 h-100 d-block object-fit-cover pointer-events-none skill-thumb-video" 
+                                       style="object-fit: cover;">
+                                </video>
+                            @else
+                                <img src="{{ $hasValidPoster ? $posterImage : $skill->cover_image_url }}" 
+                                     alt="{{ $isVid ? 'Video Preview' : 'Variation ' . ($idx + 1) }}" 
+                                     class="w-100 h-100 d-block" 
+                                     style="object-fit: contain;"
+                                     onload="if(window.onSkillDetailThumbLoad) window.onSkillDetailThumbLoad(this);"
+                                     onerror="this.onerror=null; this.src='{{ $skill->cover_image_url }}';">
+                            @endif
                             @if ($isVid)
-                                <div class="position-absolute top-0 start-0 w-100 h-100 d-flex flex-column align-items-center justify-content-center" style="background: rgba(0, 0, 0, 0.45); pointer-events: none;">
-                                    <div class="rounded-circle bg-danger text-white d-flex align-items-center justify-content-center shadow" style="width: 28px; height: 28px;">
+                                <div class="position-absolute top-0 start-0 w-100 h-100 d-flex flex-column align-items-center justify-content-center pointer-events-none" style="background: rgba(0, 0, 0, 0.4); z-index: 3;">
+                                    <div class="rounded-circle bg-danger text-white d-flex align-items-center justify-content-center shadow" style="width: 26px; height: 26px;">
                                         <i class="bi bi-play-fill fs-5" style="margin-left: 2px;"></i>
                                     </div>
-                                    <span class="badge bg-dark bg-opacity-75 text-white mt-1 px-1.5 py-0.5" style="font-size: 0.62rem; letter-spacing: 0.3px;">VIDEO</span>
+                                    <span class="badge bg-dark bg-opacity-75 text-white mt-1 px-1.5 py-0.5" style="font-size: 0.6rem; letter-spacing: 0.3px;">VIDEO</span>
                                 </div>
                             @endif
                         </div>

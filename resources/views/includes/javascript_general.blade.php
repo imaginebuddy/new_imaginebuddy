@@ -512,6 +512,11 @@ $(document).on('click', '.prompt-carousel-arrow', function(e) {
   slides.removeClass('active').attr('aria-hidden', 'true');
   targetSlide.addClass('active').attr('aria-hidden', 'false');
 
+  // Pause videos on inactive slides and manage target video
+  carousel.find('.prompt-carousel-slide video').each(function() {
+    this.pause();
+  });
+
   // Adapt aspect ratio on card media slider when navigating slides
   if (carousel.hasClass('skill-card-media-box')) {
     var ratioStr = targetSlide.attr('data-aspect-ratio');
@@ -521,7 +526,26 @@ $(document).on('click', '.prompt-carousel-arrow', function(e) {
       var activeImg = targetSlide.find('img').get(0);
       if (activeImg && activeImg.naturalWidth && activeImg.naturalHeight) {
         carousel.css('aspect-ratio', activeImg.naturalWidth + ' / ' + activeImg.naturalHeight);
+      } else {
+        var activeVid = targetSlide.find('video').get(0);
+        if (activeVid && activeVid.videoWidth && activeVid.videoHeight) {
+          carousel.css('aspect-ratio', activeVid.videoWidth + ' / ' + activeVid.videoHeight);
+        }
       }
+    }
+
+    // If card is currently hovered and target slide has a video, play it automatically
+    var cardWrapper = carousel.closest('.skill-card-wrapper');
+    var targetVideo = targetSlide.find('video.skill-card-video').get(0);
+    if (cardWrapper.length && cardWrapper.is(':hover') && targetVideo) {
+      targetVideo.muted = true;
+      var playP = targetVideo.play();
+      if (playP !== undefined) {
+        playP.catch(function() {});
+      }
+      targetSlide.find('.skill-video-play-badge').css('opacity', '0');
+    } else if (targetVideo) {
+      targetSlide.find('.skill-video-play-badge').css('opacity', '1');
     }
   }
 
@@ -559,6 +583,11 @@ $(document).on('click', '.prompt-carousel-dot', function(e) {
   slides.removeClass('active').attr('aria-hidden', 'true');
   targetSlide.addClass('active').attr('aria-hidden', 'false');
 
+  // Pause videos on inactive slides
+  carousel.find('.prompt-carousel-slide video').each(function() {
+    this.pause();
+  });
+
   // Adapt aspect ratio on card media slider when clicking dots
   if (carousel.hasClass('skill-card-media-box')) {
     var ratioStr = targetSlide.attr('data-aspect-ratio');
@@ -568,7 +597,25 @@ $(document).on('click', '.prompt-carousel-dot', function(e) {
       var activeImg = targetSlide.find('img').get(0);
       if (activeImg && activeImg.naturalWidth && activeImg.naturalHeight) {
         carousel.css('aspect-ratio', activeImg.naturalWidth + ' / ' + activeImg.naturalHeight);
+      } else {
+        var activeVid = targetSlide.find('video').get(0);
+        if (activeVid && activeVid.videoWidth && activeVid.videoHeight) {
+          carousel.css('aspect-ratio', activeVid.videoWidth + ' / ' + activeVid.videoHeight);
+        }
       }
+    }
+
+    var cardWrapper = carousel.closest('.skill-card-wrapper');
+    var targetVideo = targetSlide.find('video.skill-card-video').get(0);
+    if (cardWrapper.length && cardWrapper.is(':hover') && targetVideo) {
+      targetVideo.muted = true;
+      var playP = targetVideo.play();
+      if (playP !== undefined) {
+        playP.catch(function() {});
+      }
+      targetSlide.find('.skill-video-play-badge').css('opacity', '0');
+    } else if (targetVideo) {
+      targetSlide.find('.skill-video-play-badge').css('opacity', '1');
     }
   }
 
@@ -675,10 +722,10 @@ $(document).on('click', '.skill-gallery-thumb-item', function(e) {
 
   // Handle video playback
   var activeSlide = carousel.find('.prompt-carousel-slide').eq(targetIdx);
-  var targetVideo = activeSlide.find('video');
+  var targetVideo = activeSlide.find('video.skill-main-video, video:not(.skill-thumb-video)');
 
-  // Pause all other videos in the container
-  galleryContainer.find('video').not(targetVideo).each(function() {
+  // Pause all other slide videos in the container
+  galleryContainer.find('.prompt-carousel-slide video').not(targetVideo).each(function() {
     this.pause();
   });
 
@@ -718,15 +765,96 @@ $(document).on('click', '.prompt-carousel-arrow, .prompt-carousel-dot', function
       if (detailImg && window.detectSkillDetailAspect) {
         window.detectSkillDetailAspect(detailImg);
       }
+      var detailVid = currentSlide.find('video.skill-main-video').get(0);
+      if (detailVid && window.detectSkillVideoAspect) {
+        window.detectSkillVideoAspect(detailVid);
+      }
     }
 
-    // Pause videos when navigating away from video slide
+    // Pause slide videos when navigating away from video slide
     var currentSlide = carousel.find('.prompt-carousel-slide').eq(currentIdx);
-    var currentVideo = currentSlide.find('video');
-    container.find('video').not(currentVideo).each(function() {
+    var currentVideo = currentSlide.find('video.skill-main-video, video:not(.skill-thumb-video)');
+    container.find('.prompt-carousel-slide video').not(currentVideo).each(function() {
       this.pause();
     });
   }
+});
+
+// Universal Video Aspect Ratio Detector for Skills (Card, Modal, Detail)
+window.detectSkillVideoAspect = function(video) {
+  if (!video || !video.videoWidth || !video.videoHeight) return;
+  var vw = video.videoWidth;
+  var vh = video.videoHeight;
+  var ratio = vw / vh;
+  var ratioStr = vw + ' / ' + vh;
+
+  var stage = video.closest('.skill-modal-stage, .skill-detail-stage');
+  if (stage) {
+    stage.style.aspectRatio = ratioStr;
+    stage.setAttribute('data-aspect-ratio', ratio.toFixed(4));
+    stage.setAttribute('data-natural-width', vw);
+    stage.setAttribute('data-natural-height', vh);
+
+    stage.classList.remove('aspect-square', 'aspect-portrait', 'aspect-landscape');
+    if (ratio >= 0.92 && ratio <= 1.08) {
+      stage.classList.add('aspect-square');
+    } else if (ratio < 0.92) {
+      stage.classList.add('aspect-portrait');
+    } else {
+      stage.classList.add('aspect-landscape');
+    }
+  }
+
+  var slide = video.closest('.prompt-carousel-slide');
+  if (slide) {
+    slide.setAttribute('data-aspect-ratio', ratioStr);
+    slide.setAttribute('data-natural-width', vw);
+    slide.setAttribute('data-natural-height', vh);
+
+    var carousel = slide.closest('.skill-card-media-box');
+    if (carousel && (slide.classList.contains('active') || carousel.querySelectorAll('.prompt-carousel-slide').length === 1)) {
+      carousel.style.aspectRatio = ratioStr;
+      carousel.setAttribute('data-aspect-ratio', ratio.toFixed(4));
+      carousel.classList.remove('aspect-square', 'aspect-portrait', 'aspect-landscape');
+      if (ratio >= 0.92 && ratio <= 1.08) {
+        carousel.classList.add('aspect-square');
+      } else if (ratio < 0.92) {
+        carousel.classList.add('aspect-portrait');
+      } else {
+        carousel.classList.add('aspect-landscape');
+      }
+    }
+  }
+};
+
+// Skill Card Hover Video Playback & Pause on Leave
+$(document).on('mouseenter', '.skill-card-wrapper', function() {
+  var activeSlide = $(this).find('.prompt-carousel-slide.active');
+  var vid = activeSlide.find('video.skill-card-video').get(0);
+  if (vid) {
+    vid.muted = true;
+    var playPromise = vid.play();
+    if (playPromise !== undefined) {
+      playPromise.catch(function() {});
+    }
+    $(this).find('.skill-video-play-badge').css('opacity', '0');
+  }
+});
+
+$(document).on('mouseleave', '.skill-card-wrapper', function() {
+  $(this).find('video.skill-card-video').each(function() {
+    this.pause();
+    this.currentTime = 0;
+  });
+  $(this).find('.skill-video-play-badge').css('opacity', '1');
+});
+
+// Pause videos upon closing Quick View modal
+$(document).on('hidden.bs.modal', '#quickViewModal', function() {
+  $(this).find('video').each(function() {
+    this.pause();
+    this.currentTime = 0;
+  });
 });
 
 // Quick View Modal Media Aspect Ratio Auto-Detection & Preservation
@@ -806,6 +934,17 @@ window.initQuickViewMedia = function(container) {
       }
     }
   });
+
+  var vids = root.querySelectorAll('.skill-modal-stage video.skill-main-video');
+  vids.forEach(function(vid) {
+    if (vid.readyState >= 1 && vid.videoWidth) {
+      window.detectSkillVideoAspect(vid);
+    } else {
+      vid.addEventListener('loadedmetadata', function() {
+        window.detectSkillVideoAspect(this);
+      }, { once: true });
+    }
+  });
 };
 
 // Skill Card Media Slider (Mode: Card) Dynamic Aspect Ratio Detector
@@ -844,6 +983,17 @@ window.initSkillCardAspects = function(container) {
   imgs.forEach(function(img) {
     if (img.complete && img.naturalWidth) {
       window.detectSkillCardAspect(img);
+    }
+  });
+
+  var vids = root.querySelectorAll('.skill-card-media-box video.skill-card-video');
+  vids.forEach(function(vid) {
+    if (vid.readyState >= 1 && vid.videoWidth) {
+      window.detectSkillVideoAspect(vid);
+    } else {
+      vid.addEventListener('loadedmetadata', function() {
+        window.detectSkillVideoAspect(this);
+      }, { once: true });
     }
   });
 };
@@ -924,6 +1074,17 @@ window.initSkillDetailMedia = function(container) {
       } else {
         window.onSkillDetailThumbLoad(img);
       }
+    }
+  });
+
+  var vids = root.querySelectorAll('.skill-detail-stage video.skill-main-video');
+  vids.forEach(function(vid) {
+    if (vid.readyState >= 1 && vid.videoWidth) {
+      window.detectSkillVideoAspect(vid);
+    } else {
+      vid.addEventListener('loadedmetadata', function() {
+        window.detectSkillVideoAspect(this);
+      }, { once: true });
     }
   });
 };

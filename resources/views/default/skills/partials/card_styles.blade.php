@@ -166,8 +166,23 @@ body.dark-mode .skill-card-media-box {
   transition: transform 0.3s ease;
 }
 
+.skill-card-media-box video.skill-card-video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  margin: 0 auto;
+  pointer-events: none;
+  background-color: #0b0f17;
+}
+
 .skill-card-wrapper:hover .skill-card-media-box img.skill-gallery-img {
   transform: scale(1.02);
+}
+
+.skill-card-wrapper:hover .skill-card-media-box .skill-video-play-badge {
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.85);
 }
 
 /* Badges */
@@ -962,6 +977,17 @@ body.dark-mode .skill-modal-gallery .prompt-card-carousel {
   transform: none !important;
 }
 
+.skill-modal-gallery .skill-gallery-thumb-item video.skill-thumb-video {
+  width: 100% !important;
+  height: 100% !important;
+  max-width: 100% !important;
+  max-height: 100% !important;
+  object-fit: cover !important;
+  display: block !important;
+  border-radius: 6px !important;
+  pointer-events: none !important;
+}
+
 .skill-modal-gallery .skill-gallery-thumb-item:hover img {
   transform: none !important;
 }
@@ -1171,5 +1197,16 @@ body.dark-mode .skill-detail-gallery .skill-gallery-thumb-item {
   border-radius: 8px !important;
   transition: none !important;
   transform: none !important;
+}
+
+.skill-detail-gallery .skill-gallery-thumb-item video.skill-thumb-video {
+  width: 100% !important;
+  height: 100% !important;
+  max-width: 100% !important;
+  max-height: 100% !important;
+  object-fit: cover !important;
+  display: block !important;
+  border-radius: 8px !important;
+  pointer-events: none !important;
 }
 </style>

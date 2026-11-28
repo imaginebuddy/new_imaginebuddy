@@ -277,7 +277,7 @@ class SkillsDemoSeeder extends Seeder
                     'skill_id' => $skillId,
                     'media_type' => $isVid ? 'video' : 'image',
                     'file_path' => $mediaPath,
-                    'thumbnail_path' => $mediaPath,
+                    'thumbnail_path' => $isVid ? null : $mediaPath,
                     'title' => $item['title'] . ' - Angle #' . ($sortIdx + 1),
                     'sort_order' => $sortIdx,
                     'created_at' => $now,
