@@ -327,20 +327,10 @@ body.dark-mode a.badge.bg-body-tertiary:hover {
                     {{ $skill->short_description }}
                 </p>
 
-                <!-- GEO Section 1: Direct Problem Answer Block -->
-                <div class="card border-0 shadow-sm rounded-4 p-4 p-md-5 mb-4 bg-body border-start border-4 border-primary">
-                    <h2 class="h4 fw-bold mb-3 title-custom">
-                        <i class="bi bi-patch-question-fill me-2 text-primary"></i>What Problem Does the {{ $skill->title }} AI Skill Solve?
-                    </h2>
-                    <p class="mb-0 text-body" style="line-height: 1.8; font-size: 1.05rem;">
-                        Generic AI image prompts frequently hallucinate packaging typography, warp delicate logo geometry, and produce noisy or cartoonish lighting reflections. The <strong>{{ $skill->title }} AI Skill</strong> provides a calibrated, multi-stage art direction framework for <strong>{{ $platformName }}</strong> that strictly locks your product's real-world geometry, focal plane, and specular highlights. D2C brands, Amazon sellers, and agencies can now bypass ₹2,50,000+ commercial physical studio shoots and generate consistent, broadcast-ready product campaigns in under 2 minutes.
-                    </p>
-                </div>
-
                 <!-- GEO Section 2: Art Direction & Visual Blueprint (Clean Markdown Render) -->
                 <div class="card border-0 shadow-sm rounded-4 p-4 p-md-5 mb-4 bg-body">
                     <h2 class="h4 fw-bold mb-3 title-custom">
-                        <i class="bi bi-palette me-2 text-primary"></i>Art Direction &amp; Visual Blueprint
+                        <i class="bi bi-palette me-2 text-primary"></i>What Problem Does the {{ $skill->title }} AI Skill Solve?
                     </h2>
                     <div class="text-body prose-skill" style="line-height: 1.8; font-size: 1.02rem;">
                         {!! \Illuminate\Support\Str::markdown($skill->description) !!}
@@ -370,51 +360,6 @@ body.dark-mode a.badge.bg-body-tertiary:hover {
                     </div>
                 </div>
 
-                <!-- GEO Section 5: Comparison Table -->
-                <div class="card border-0 shadow-sm rounded-4 p-4 p-md-5 mb-4 bg-body">
-                    <h2 class="h4 fw-bold mb-3 title-custom">
-                        <i class="bi bi-bar-chart-steps me-2 text-primary"></i>Comparison: Physical Studio vs. Generic Prompts vs. ImagineBuddy Skill
-                    </h2>
-                    <div class="table-responsive">
-                        <table class="table table-bordered table-comparison mb-0 text-start align-middle">
-                            <thead class="table-light">
-                                <tr>
-                                    <th scope="col" style="width: 25%;">Evaluation Metric</th>
-                                    <th scope="col" style="width: 25%;">Physical Studio Shoot</th>
-                                    <th scope="col" style="width: 25%;">Generic Web Prompts</th>
-                                    <th scope="col" style="width: 25%;" class="table-success text-success fw-bold">ImagineBuddy AI Skill</th>
-                                </tr>
-                            </thead>
-                            <tbody class="small">
-                                <tr>
-                                    <td class="fw-bold">Cost per Campaign</td>
-                                    <td class="text-muted">₹2,50,000+ (Equipment, studio space &amp; crew)</td>
-                                    <td class="text-muted">$20/mo generic AI subscription</td>
-                                    <td class="table-success fw-bold text-success">₹399/mo (All Skills Included)</td>
-                                </tr>
-                                <tr>
-                                    <td class="fw-bold">Turnaround Time</td>
-                                    <td class="text-muted">2 to 3 weeks scheduling &amp; editing</td>
-                                    <td class="text-muted">15–30 mins trial &amp; error</td>
-                                    <td class="table-success fw-bold text-success">2 Minutes Instant Render</td>
-                                </tr>
-                                <tr>
-                                    <td class="fw-bold">SKU &amp; Label Consistency</td>
-                                    <td class="text-muted">High (Requires reshoots for new SKUs)</td>
-                                    <td class="text-muted">Poor (Melted text &amp; warped geometry)</td>
-                                    <td class="table-success fw-bold text-success">100% Geometry &amp; Label Lock</td>
-                                </tr>
-                                <tr>
-                                    <td class="fw-bold">Commercial Ad Readiness</td>
-                                    <td class="text-muted">High (Limited output variations)</td>
-                                    <td class="text-muted">Low (Artifacts unsuited for ads)</td>
-                                    <td class="table-success fw-bold text-success">100% Commercial Ad Ready</td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-
                 <!-- GEO Section 6: Problem-Specific FAQ Accordion -->
                 <div class="card border-0 shadow-sm rounded-4 p-4 p-md-5 mb-4 bg-body">
                     <h2 class="h4 fw-bold mb-4 title-custom">
@@ -429,7 +374,7 @@ body.dark-mode a.badge.bg-body-tertiary:hover {
                             </h3>
                             <div id="faqCollapseOne" class="accordion-collapse collapse" aria-labelledby="faqHeadingOne" data-bs-parent="#skillFaqAccordion">
                                 <div class="accordion-body text-muted small" style="line-height: 1.7;">
-                                    Yes! The {{ $skill->title }} AI Skill is specifically calibrated to take ordinary smartphone photos taken against simple backgrounds and apply studio lighting recipes, camera depth, and calibrated reflections while locking your packaging geometry.
+                                    Yes! The {{ $skill->title }} AI Skill is specifically designed to take ordinary smartphone photos taken against simple backgrounds and apply studio lighting recipes, camera depth, and calibrated reflections while locking your packaging geometry.
                                 </div>
                             </div>
                         </div>
@@ -442,7 +387,7 @@ body.dark-mode a.badge.bg-body-tertiary:hover {
                             </h3>
                             <div id="faqCollapseTwo" class="accordion-collapse collapse" aria-labelledby="faqHeadingTwo" data-bs-parent="#skillFaqAccordion">
                                 <div class="accordion-body text-muted small" style="line-height: 1.7;">
-                                    No. ImagineBuddy never sells individual skills a-la-carte. Under the Pro Photography + AI Skills Access plan ({{ $isIndia ? '₹399/mo' : '$9/mo' }}), you receive unlimited on-demand access to download any problem-specific AI Skill ZIP in our library.
+                                    No. ImagineBuddy never sells individual skills. Under the Pro Photography + AI Skills Access plan ({{ $isIndia ? '₹399/mo' : '$9/mo' }}), you receive unlimited on-demand access to download any problem-specific AI Skill ZIP in our library.
                                 </div>
                             </div>
                         </div>
@@ -455,7 +400,7 @@ body.dark-mode a.badge.bg-body-tertiary:hover {
                             </h3>
                             <div id="faqCollapseThree" class="accordion-collapse collapse" aria-labelledby="faqHeadingThree" data-bs-parent="#skillFaqAccordion">
                                 <div class="accordion-body text-muted small" style="line-height: 1.7;">
-                                    Yes. 100% royalty-free commercial rights are included with your active ImagineBuddy subscription for use in client campaigns, social media ads, Shopify storefronts, print packaging, and Amazon A+ listings.
+                                    Yes, full commercial rights for both your own brand and paid client advertising projects are included under the {{ $skill->title }} skill license (Imagine Buddy Skills Pack · by Ingenious Buddy Digital Solutions LLP.). You can freely use all prompts, ad copy, and campaign layouts generated by the skill for client work, provided you do not redistribute or resell the skill files themselves and you retain any required third-party font or AI model attributions. Keep in mind that commercial usage rights for the final rendered images also depend on the separate terms of whichever external AI image generator (such as Nano Banana Pro, GPT Image, Flux, or Midjourney) you use to create the visuals.
                                 </div>
                             </div>
                         </div>
@@ -468,7 +413,7 @@ body.dark-mode a.badge.bg-body-tertiary:hover {
                             </h3>
                             <div id="faqCollapseFour" class="accordion-collapse collapse" aria-labelledby="faqHeadingFour" data-bs-parent="#skillFaqAccordion">
                                 <div class="accordion-body text-muted small" style="line-height: 1.7;">
-                                    This skill is engineered for {{ $platformName }}. The downloaded ZIP archive provides verified instructions that you can paste into Claude Projects, Custom GPTs, Gemini, or Midjourney parameter strings.
+                                    This {{ $skill->title }} skill is engineered for {{ $platformName }}. The downloaded ZIP archive provides verified instructions that you can paste into Claude Projects, Custom GPTs, or Google Gemini.
                                 </div>
                             </div>
                         </div>
