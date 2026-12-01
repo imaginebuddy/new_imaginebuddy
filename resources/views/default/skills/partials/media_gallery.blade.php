@@ -175,6 +175,7 @@
                 <div class="prompt-carousel-slide {{ $idx === 0 ? 'active' : '' }} aspect-{{ $slideOrientation }}" 
                      data-slide-index="{{ $idx }}" 
                      data-media-type="{{ $isVid ? 'video' : 'image' }}"
+                     @if (!$isVid) data-img-src="{{ !empty($src) ? $src : $skill->cover_image_url }}" @endif
                      data-aspect-ratio="{{ $slideAspectCss }}"
                      data-orientation="{{ $slideOrientation }}"
                      aria-hidden="{{ $idx === 0 ? 'false' : 'true' }}"
@@ -201,7 +202,7 @@
                                 <i class="bi bi-camera-video-fill"></i> Motion
                             </span>
                         @else
-                            <img src="{{ $hasValidPoster ? $posterImage : $skill->cover_image_url }}" 
+                            <img src="{{ !empty($src) ? $src : $skill->cover_image_url }}" 
                                  alt="{{ $item->title ?? $skill->title }} - Angle {{ $idx + 1 }}" 
                                  class="w-100 h-100 d-block skill-gallery-img" 
                                  style="object-fit: contain;" 
