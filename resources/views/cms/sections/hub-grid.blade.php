@@ -12,50 +12,46 @@
       </div>
     @endif
 
-    <div class="row g-4">
-      @forelse ($items as $index => $item)
-        @php
-          $itemUrl = $item->public_url ?? url(($prefix ?? 'solution') . '/' . $item->slug);
-          $itemIndex = str_pad($index + 1, 2, '0', STR_PAD_LEFT);
-        @endphp
-        <div class="col-lg-4 col-md-6">
-          <a href="{{ $itemUrl }}" class="cms-hub-card">
-            <div class="cms-hub-card-header">
-              <span class="cms-hub-card-tag">
-                @if (!empty($item->icon))
-                  <span class="me-1">{{ $item->icon }}</span>
-                @else
-                  <i class="bi bi-folder-fill me-1"></i>
-                @endif
-                {{ $item->header_badge ?: ($verticalName ?? 'SOLUTION') }}
-              </span>
-              <span class="cms-hub-card-index">{{ $itemIndex }}</span>
-            </div>
-
-            <h3 class="cms-hub-card-title">
-              {{ $item->title }}
-            </h3>
-
-            <p class="cms-hub-card-desc">
-              {{ $item->excerpt ?: Str::limit(strip_tags($item->meta_description ?? ''), 120) }}
-            </p>
-
-            <span class="cms-hub-card-link">
-              Learn more <i class="bi bi-arrow-right"></i>
-            </span>
-          </a>
-        </div>
-      @empty
-        <div class="col-12 text-center py-5">
-          <div class="text-muted">No solutions published in this directory yet.</div>
-        </div>
-      @endforelse
+    <div class="row g-4" id="cmsHubGridContainer">
+      @include('cms.sections.hub-grid-items', ['items' => $items, 'prefix' => $prefix ?? null, 'verticalName' => $verticalName ?? null])
     </div>
 
-    @if (isset($items) && method_exists($items, 'links') && $items->hasPages())
-      <div class="d-flex justify-content-center mt-5">
-        {{ $items->links() }}
-      </div>
+    @if (isset($items) && method_exists($items, 'links'))
+      @include('includes.infinite-scroll-footer', [
+        'paginator' => $items,
+        'paginationId' => 'cmsHubPagination',
+        'sentinelId' => 'cmsHubSentinel',
+        'loaderId' => 'cmsHubLoader',
+        'errorId' => 'cmsHubError',
+        'endId' => 'cmsHubEnd',
+        'statusId' => 'cmsHubStatus',
+        'loadMoreId' => 'cmsHubLoadMore',
+        'retryId' => 'cmsHubRetry',
+        'itemLabel' => 'solutions',
+      ])
     @endif
   </div>
 </section>
+@if (isset($items) && method_exists($items, 'currentPage'))
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  if (window.ImagineInfiniteScroll && document.getElementById('cmsHubGridContainer')) {
+    window.ImagineInfiniteScroll.create({
+      containerSelector: '#cmsHubGridContainer',
+      itemSelector: '.cms-hub-item',
+      paginationSelector: '#cmsHubPagination',
+      sentinelSelector: '#cmsHubSentinel',
+      loaderSelector: '#cmsHubLoader',
+      errorSelector: '#cmsHubError',
+      endSelector: '#cmsHubEnd',
+      statusSelector: '#cmsHubStatus',
+      loadMoreBtnSelector: '#cmsHubLoadMore',
+      retryBtnSelector: '#cmsHubRetry',
+      currentPage: {{ $items->currentPage() }},
+      hasMore: {{ $items->hasMorePages() ? 'true' : 'false' }},
+      nextPage: {{ $items->hasMorePages() ? ($items->currentPage() + 1) : 'null' }}
+    });
+  }
+});
+</script>
+@endif

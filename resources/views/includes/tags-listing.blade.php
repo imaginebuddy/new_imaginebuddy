@@ -8,7 +8,7 @@
     @endphp
 
     <div class="col-sm-6 col-md-4 col-lg-3 mb-4 tag-item-card">
-      <a href="{{ url('tags', $tagSlug) }}" 
+      <a href="{{ url('tags', $tagSlug) }}" rel="nofollow" 
          class="d-block card border text-decoration-none p-4 rounded-4 shadow-sm transition-all bg-card-custom h-100">
         
         <div class="card-body p-0 d-flex flex-column justify-content-between h-100">

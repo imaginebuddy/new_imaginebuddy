@@ -79,6 +79,23 @@ class SkillsController extends Controller
 
         $skills = $query->paginate(12)->withQueryString();
 
+        $page = $request->input('page');
+        if ($page !== null && $page !== '' && (!is_numeric($page) || (int) $page < 1 || (int) $page > $skills->lastPage())) {
+            abort(404);
+        }
+
+        $hasSkillFacets = $request->filled('type')
+            || ($request->filled('category') && $request->category !== 'all')
+            || ($request->filled('platform') && $request->platform !== 'all')
+            || $request->filled('tag')
+            || $request->filled('q')
+            || ($request->filled('sort') && $request->sort !== 'newest');
+
+        Helper::seo()->setPage('skills_index')->override([
+            'canonical' => Helper::seo()->canonicalUrl('skills'),
+            'robots' => ($hasSkillFacets || $skills->total() === 0) ? 'noindex, follow' : 'index, follow',
+        ]);
+
         // Check user entitlement and locale
         $canDownload = auth()->check() ? auth()->user()->canDownloadSkills() : false;
         $isIndia = Helper::isIndia();

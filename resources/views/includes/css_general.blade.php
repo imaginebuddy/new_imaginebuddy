@@ -488,6 +488,19 @@ body.dark-mode .flex-images .item {
   }
 }
 
+/* Visually hide crawlable pagination when JS infinite scroll is active without removing links from DOM */
+.infinite-pagination-sr {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
 /* --- Navbar Homepage Scroll Search & Header Transition --- */
 #header {
   transition: background-color 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease !important;

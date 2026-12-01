@@ -42,6 +42,50 @@
     </div>
     @endif
 
+    @php
+        $footerPriority = Helper::footerPriorityCollections();
+    @endphp
+    @if ((!empty($footerPriority['photoshoots']) && $footerPriority['photoshoots']->isNotEmpty()) || (!empty($footerPriority['promptCollections']) && $footerPriority['promptCollections']->isNotEmpty()))
+    <div class="footer-cms-nav mb-5 pb-4 border-bottom border-secondary border-opacity-10">
+       <div class="row g-4">
+          @if (!empty($footerPriority['photoshoots']) && $footerPriority['photoshoots']->isNotEmpty())
+          <div class="col-12 col-md-6">
+             <h6 class="footer-cms-heading">Featured AI Photoshoots</h6>
+             <ul class="list-unstyled footer-cms-list row row-cols-1 row-cols-sm-2 g-1">
+                @foreach ($footerPriority['photoshoots'] as $ps)
+                <li class="col">
+                   <a class="footer-cms-link" href="{{ url('photoshoots', $ps->slug) }}" title="{{ $ps->title }}">
+                      {{ $ps->title }}
+                   </a>
+                </li>
+                @endforeach
+             </ul>
+             <a class="footer-cms-explore" href="{{ url('photoshoots') }}">
+                Browse all photoshoots <i class="bi-arrow-right"></i>
+             </a>
+          </div>
+          @endif
+          @if (!empty($footerPriority['promptCollections']) && $footerPriority['promptCollections']->isNotEmpty())
+          <div class="col-12 col-md-6">
+             <h6 class="footer-cms-heading">Top Prompt Collections</h6>
+             <ul class="list-unstyled footer-cms-list row row-cols-1 row-cols-sm-2 g-1">
+                @foreach ($footerPriority['promptCollections'] as $pc)
+                <li class="col">
+                   <a class="footer-cms-link" href="{{ url('prompts', $pc->slug) }}" title="{{ $pc->title }}">
+                      {{ $pc->title }}
+                   </a>
+                </li>
+                @endforeach
+             </ul>
+             <a class="footer-cms-explore" href="{{ url('prompts') }}">
+                Browse all collections <i class="bi-arrow-right"></i>
+             </a>
+          </div>
+          @endif
+       </div>
+    </div>
+    @endif
+
      <div class="row">
         <div class="col-md-3">
            <a href="{{ url('/') }}">
@@ -133,7 +177,7 @@
                  <a class="text-white text-decoration-none" href="{{ url('featured') }}">{{ __('misc.featured') }}</a>
               </li>
               <li>
-                 <a class="text-white text-decoration-none" href="{{ url('collections') }}">{{ __('misc.collections') }}</a>
+                 <a class="text-white text-decoration-none" href="{{ url('prompts') }}">Prompt Collections</a>
               </li>
               @guest
               <li>

@@ -102,6 +102,27 @@ class CmsPageController extends Controller
             ->orderBy('id', 'desc')
             ->paginate(18);
 
+        $page = request()->input('page');
+        if ($page !== null && $page !== '' && (!is_numeric($page) || (int) $page < 1 || (int) $page > $items->lastPage())) {
+            abort(404);
+        }
+
+        if (request()->ajax() || request()->wantsJson()) {
+            $html = view('cms.sections.hub-grid-items', [
+                'items' => $items,
+                'prefix' => $prefix,
+                'verticalName' => $config['name'],
+            ])->render();
+
+            return response()->json([
+                'html' => $html,
+                'hasMore' => $items->hasMorePages(),
+                'nextPage' => $items->hasMorePages() ? ($items->currentPage() + 1) : null,
+                'currentPage' => $items->currentPage(),
+                'total' => $items->total(),
+            ]);
+        }
+
         // Build horizontal navigation filter pills across all 6 verticals
         $filterPills = [];
         foreach ($this->verticalConfigs as $key => $vConfig) {

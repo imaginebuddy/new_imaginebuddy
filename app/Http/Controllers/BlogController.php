@@ -10,6 +10,34 @@ use Illuminate\Http\Request;
 class BlogController extends Controller
 {
     /**
+     * Abort with 404 on invalid or out-of-range page numbers and return JSON for infinite scroll.
+     */
+    protected function handlePaginatedBlog($posts, Request $request)
+    {
+        $page = $request->input('page');
+        if ($page !== null && $page !== '' && (!is_numeric($page) || (int) $page < 1 || (int) $page > $posts->lastPage())) {
+            abort(404);
+        }
+
+        if ($request->ajax() || $request->wantsJson()) {
+            $html = '';
+            foreach ($posts as $post) {
+                $html .= view('includes.blog-card', ['post' => $post])->render();
+            }
+
+            return response()->json([
+                'html' => $html,
+                'hasMore' => $posts->hasMorePages(),
+                'nextPage' => $posts->hasMorePages() ? ($posts->currentPage() + 1) : null,
+                'currentPage' => $posts->currentPage(),
+                'total' => $posts->total(),
+            ]);
+        }
+
+        return null;
+    }
+
+    /**
      * Display the public Blog Hub listing page.
      */
     public function index(Request $request)
@@ -46,11 +74,14 @@ class BlogController extends Controller
         }
 
         $posts = $query->latest('published_at')->paginate(9);
+        if ($ajaxResponse = $this->handlePaginatedBlog($posts, $request)) {
+            return $ajaxResponse;
+        }
 
         // Sidebar categories with active post count
         $categories = BlogCategory::active()
+            ->whereHas('publishedPosts')
             ->withCount('publishedPosts')
-            ->having('published_posts_count', '>', 0)
             ->ordered()
             ->get();
 
@@ -78,9 +109,13 @@ class BlogController extends Controller
             ->latest('published_at')
             ->paginate(9);
 
+        if ($ajaxResponse = $this->handlePaginatedBlog($posts, $request)) {
+            return $ajaxResponse;
+        }
+
         $categories = BlogCategory::active()
+            ->whereHas('publishedPosts')
             ->withCount('publishedPosts')
-            ->having('published_posts_count', '>', 0)
             ->ordered()
             ->get();
 
@@ -106,9 +141,13 @@ class BlogController extends Controller
             ->latest('published_at')
             ->paginate(9);
 
+        if ($ajaxResponse = $this->handlePaginatedBlog($posts, $request)) {
+            return $ajaxResponse;
+        }
+
         $categories = BlogCategory::active()
+            ->whereHas('publishedPosts')
             ->withCount('publishedPosts')
-            ->having('published_posts_count', '>', 0)
             ->ordered()
             ->get();
 
@@ -174,8 +213,8 @@ class BlogController extends Controller
             ->first();
 
         $categories = BlogCategory::active()
+            ->whereHas('publishedPosts')
             ->withCount('publishedPosts')
-            ->having('published_posts_count', '>', 0)
             ->ordered()
             ->get();
 

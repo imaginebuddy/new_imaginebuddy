@@ -1209,4 +1209,45 @@ body.dark-mode .skill-detail-gallery .skill-gallery-thumb-item {
   border-radius: 8px !important;
   pointer-events: none !important;
 }
+
+@media (max-width: 575.98px) {
+  .skill-card-media-box {
+    max-height: 420px !important;
+  }
+  .skill-card-info {
+    padding: 0.9rem 0.95rem 1rem !important;
+  }
+  .skill-card-actions {
+    flex-wrap: wrap !important;
+    gap: 0.5rem !important;
+    padding-top: 0.7rem !important;
+    margin-top: 0.65rem !important;
+  }
+}
+
+@media (max-width: 440px) {
+  .skill-card-actions .btn-skill-collection {
+    flex: 1 1 100% !important;
+    width: 100% !important;
+    justify-content: center !important;
+    height: 36px !important;
+  }
+  .skill-card-actions .skill-card-right-group {
+    flex: 1 1 100% !important;
+    width: 100% !important;
+    display: flex !important;
+    gap: 0.5rem !important;
+  }
+  .skill-card-actions .btn-skill-share {
+    width: 38px !important;
+    height: 38px !important;
+    flex-shrink: 0 !important;
+  }
+  .skill-card-actions .btn-skill-download,
+  .skill-card-actions .btn-skill-unlock {
+    flex: 1 1 auto !important;
+    justify-content: center !important;
+    height: 38px !important;
+  }
+}
 </style>

@@ -497,10 +497,19 @@ class Query extends Model
 
 	public static function categoryImages($slug)
 	{
-		$category = Categories::with(['subcategories:id,category_id,name,slug'])->where('slug', '=', $slug)->first();
+		$isLegacySuffix = false;
+		$category = Categories::with(['subcategories' => function ($q) {
+			$q->where('mode', 'on')->select(['id', 'category_id', 'name', 'slug']);
+		}])->where('slug', '=', $slug)->where('mode', 'on')->first();
+
 		if (!$category && str_ends_with($slug, '-prompts')) {
 			$baseSlug = preg_replace('/-prompts$/', '', $slug);
-			$category = Categories::with(['subcategories:id,category_id,name,slug'])->where('slug', '=', $baseSlug)->first();
+			$category = Categories::with(['subcategories' => function ($q) {
+				$q->where('mode', 'on')->select(['id', 'category_id', 'name', 'slug']);
+			}])->where('slug', '=', $baseSlug)->where('mode', 'on')->first();
+			if ($category) {
+				$isLegacySuffix = true;
+			}
 		}
 		if (!$category) {
 			abort(404);
@@ -513,22 +522,34 @@ class Query extends Model
 			->paginate(config('settings.result_request'))
 			->onEachSide(1);
 
-		return ['images' => $images, 'category' => $category];
+		return ['images' => $images, 'category' => $category, 'redirectCanonicalSlug' => $isLegacySuffix ? $category->slug : null];
 	}
 
 	public static function subCategoryImages($slug, $subcategory)
 	{
+		$isLegacySuffix = str_ends_with($slug, '-prompts') || str_ends_with($subcategory, '-prompts');
+		$catSlug = str_ends_with($slug, '-prompts') ? preg_replace('/-prompts$/', '', $slug) : $slug;
 		$subSlug = str_ends_with($subcategory, '-prompts') ? preg_replace('/-prompts$/', '', $subcategory) : $subcategory;
-		$subcategory = Subcategories::with(['category:id,name,slug'])->where('slug', '=', $subSlug)->firstOrFail();
+
+		$category = Categories::where('slug', '=', $catSlug)->where('mode', 'on')->firstOrFail();
+		$subcategoryObj = Subcategories::with(['category:id,name,slug'])
+			->where('slug', '=', $subSlug)
+			->where('category_id', $category->id)
+			->where('mode', 'on')
+			->firstOrFail();
 
 		$images   = Images::selectFieldsRelation()
 			->where('status', 'active')
-			->where('subcategories_id', $subcategory->id)
+			->where('subcategories_id', $subcategoryObj->id)
 			->orderBy('id', 'DESC')
 			->paginate(config('settings.result_request'))
 			->onEachSide(1);
 
-		return ['images' => $images, 'subcategory' => $subcategory];
+		return [
+			'images' => $images,
+			'subcategory' => $subcategoryObj,
+			'redirectCanonicalPath' => $isLegacySuffix ? ('category/' . $category->slug . '/' . $subcategoryObj->slug) : null,
+		];
 	}
 
 	public static function aiModelImages($modelName)
@@ -735,6 +756,7 @@ class Query extends Model
 	public static function vectors()
 	{
 		$data = Images::selectFieldsRelation()
+			->where('status', 'active')
 			->where('vector', 'yes')
 			->orderBy('images.id', 'DESC')
 			->paginate(config('settings.result_request'))

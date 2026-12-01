@@ -379,30 +379,35 @@ class CmsPagesTest extends TestCase
     }
 
     /**
-     * Test sitemaps include vertical hubs and published CMS pages.
+     * Test segmented sitemaps include vertical hubs and published CMS pages, and legacy sitemap URLs 301 redirect.
      */
     public function test_sitemap_includes_cms_pages_and_vertical_hubs(): void
     {
         \App\Http\Controllers\SitemapController::clearCache();
 
-        $response = $this->get('/sitemaps-main.xml');
+        $response = $this->get('/sitemap-core.xml');
         $response->assertStatus(200);
 
         // Check vertical hubs are present
         foreach (['use-case', 'industry', 'product', 'garment', 'marketplace', 'platform-ai-ads'] as $hub) {
-            $response->assertSee(url($hub), false);
+            $response->assertSee('https://www.imaginebuddy.com/' . $hub, false);
         }
 
         // Check published landing pages are present
         $published = \App\Models\SeoLandingPage::published()->first();
         if ($published) {
-            $response->assertSee($published->public_url, false);
+            $path = trim((string) parse_url($published->public_url, PHP_URL_PATH), '/');
+            $response->assertSee('https://www.imaginebuddy.com/' . $path, false);
         }
 
-        // Check master index includes landing page updates
-        $indexResponse = $this->get('/sitemap.xml');
+        // Check master index references segmented child sitemaps and legacy /sitemap.xml redirects
+        $indexResponse = $this->get('/sitemap_index.xml');
         $indexResponse->assertStatus(200);
-        $indexResponse->assertSee(url('sitemaps-main.xml'), false);
+        $indexResponse->assertSee('https://www.imaginebuddy.com/sitemap-core.xml', false);
+
+        $legacyIndex = $this->get('/sitemap.xml');
+        $legacyIndex->assertStatus(301);
+        $legacyIndex->assertRedirect('https://www.imaginebuddy.com/sitemap_index.xml');
     }
 
     /**

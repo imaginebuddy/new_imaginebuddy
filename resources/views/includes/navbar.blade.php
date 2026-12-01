@@ -22,27 +22,35 @@
             <ul class="nav col-12 col-lg-auto me-lg-auto mb-2 justify-content-center mb-md-0 navbar-session">
 
               <li class="dropdown">
-                <a href="javascript:void(0);" class="nav-link px-2 link-dark dropdown-toggle @if (request()->is('prompts*', 'photoshoots*')) fw-bold @endif" id="dropdownPrompts" data-bs-toggle="dropdown" aria-expanded="false">
+                <a href="javascript:void(0);" class="nav-link px-2 link-dark dropdown-toggle @if (request()->is('prompts*', 'photoshoots*', 'latest*')) fw-bold @endif" id="dropdownPrompts" data-bs-toggle="dropdown" aria-expanded="false">
                   Prompts
                 </a>
                 <ul class="dropdown-menu dropdown-menu-macos dropdown-menu-lg-end arrow-dm" aria-labelledby="dropdownPrompts">
                   <li>
                     <a class="dropdown-item @if (request()->is('prompts/free*')) active fw-bold @endif" href="{{ url('prompts/free') }}">
-                      Free Prompts
+                      <i class="bi bi-gift me-2 text-success"></i> Free Prompts
                     </a>
                   </li>
+                  @if ($settings->sell_option == 'on')
+                  <li>
+                    <a class="dropdown-item @if (request()->is('prompts/premium*')) active fw-bold @endif" href="{{ url('prompts/premium') }}">
+                      <i class="fa fa-crown me-2 text-warning"></i> Premium Prompts
+                    </a>
+                  </li>
+                  @endif
                   <li>
                     <a class="dropdown-item @if (request()->is('prompts*') && !request()->is('prompts/free*') && !request()->is('prompts/premium*')) active fw-bold @endif" href="{{ url('prompts') }}">
-                      All Prompts
+                      <i class="bi bi-layers me-2"></i> All Prompts
                     </a>
                   </li>
                   <li>
                     <a class="dropdown-item @if (request()->is('photoshoots*')) active fw-bold @endif" href="{{ url('photoshoots') }}">
-                      Photoshoots
+                      <i class="bi bi-collection-play me-2"></i> Photoshoots
                     </a>
                   </li>
+                  <li><hr class="dropdown-divider"></li>
                   <li>
-                    <a class="dropdown-item arrow @if (request()->is('prompts') && !request()->is('prompts/*')) active fw-bold @endif" href="{{ url('prompts') }}">
+                    <a class="dropdown-item arrow @if (request()->is('latest*')) active fw-bold @endif" href="{{ url('latest') }}">
                       <strong>{{ __('misc.view_all') }}</strong>
                     </a>
                   </li>
@@ -80,21 +88,20 @@
               @endif
 
               <li class="dropdown">
-                <a href="javascript:void(0);" class="nav-link px-2 link-dark dropdown-toggle @if (request()->is('blog*', 'ai-models*', 'tags*', 'prompts/premium*', 'featured*', 'popular*', 'latest*', 'most/*')) fw-bold @endif" id="dropdownExplore" data-bs-toggle="dropdown" aria-expanded="false">
+                <a href="javascript:void(0);" class="nav-link px-2 link-dark dropdown-toggle @if (request()->is('blog*', 'ai-models*', 'tags*', 'featured*', 'popular*', 'latest*', 'most/*', 'industry*', 'use-case*', 'marketplace*', 'product*', 'garment*', 'platform-ai-ads*')) fw-bold @endif" id="dropdownExplore" data-bs-toggle="dropdown" aria-expanded="false">
                 {{__('misc.explore')}}
               </a>
               <ul class="dropdown-menu dropdown-menu-macos dropdown-menu-lg-end arrow-dm" aria-labelledby="dropdownExplore">
-                <li><a class="dropdown-item @if (request()->is('photoshoots*')) active fw-bold @endif" href="{{ url('photoshoots') }}"><i class="bi bi-collection-play me-2"></i> Photoshoots</a></li>
                 <li><a class="dropdown-item @if (request()->is('ai-models*')) active fw-bold @endif" href="{{ url('ai-models') }}"><i class="bi bi-cpu me-2"></i> {{ __('misc.ai_models') }}</a></li>
-                <li><a class="dropdown-item @if (request()->is('tags*')) active fw-bold @endif" href="{{ url('tags') }}"><i class="bi-tags me-2"></i> {{ __('misc.tags') }}</a></li>
-
-                <li><a class="dropdown-item @if (request()->is('prompts/free*')) active fw-bold @endif" href="{{ url('prompts/free') }}"><i class="bi bi-gift me-2 text-success"></i> {{ __('misc.free') }} Prompts</a></li>
-
-                @if ($settings->sell_option == 'on')
-                <li><a class="dropdown-item @if (request()->is('prompts/premium*')) active fw-bold @endif" href="{{ url('prompts/premium') }}"><i class="fa fa-crown me-2 text-warning"></i> {{ __('misc.premium') }}</a></li>
-                @endif
-
+                <li><a class="dropdown-item @if (request()->is('tags*')) active fw-bold @endif" href="{{ url('tags') }}" rel="nofollow"><i class="bi-tags me-2"></i> {{ __('misc.tags') }}</a></li>
                 <li><a class="dropdown-item @if (request()->is('blog*')) active fw-bold @endif" href="{{ url('blog') }}"><i class="bi bi-journal-text me-2"></i> Blog</a></li>
+
+                @if (!empty($exploreVerticals))
+                <li><hr class="dropdown-divider"></li>
+                @foreach ($exploreVerticals as $vertical)
+                <li><a class="dropdown-item @if (request()->is($vertical['prefix'] . '*')) active fw-bold @endif" href="{{ url($vertical['prefix']) }}"><i class="bi {{ $vertical['icon'] }} me-2"></i> {{ $vertical['label'] }}</a></li>
+                @endforeach
+                @endif
 
                 <li><hr class="dropdown-divider"></li>
 
@@ -200,7 +207,7 @@
         <ul class="nav nav-pills flex-column mb-sm-auto mb-0 align-items-start" id="menu">
 
           <li>
-            <a href="#promptsMobile" data-bs-toggle="collapse" class="nav-link text-truncate link-dark dropdown-toggle @if (request()->is('prompts*', 'photoshoots*')) fw-bold @endif">
+            <a href="#promptsMobile" data-bs-toggle="collapse" class="nav-link text-truncate link-dark dropdown-toggle @if (request()->is('prompts*', 'photoshoots*', 'latest*')) fw-bold @endif">
               Prompts
             </a>
           </li>
@@ -208,21 +215,28 @@
           <div class="collapse ps-3" id="promptsMobile">
             <li>
               <a class="nav-link text-truncate text-muted @if (request()->is('prompts/free*')) fw-bold text-dark @endif" href="{{ url('prompts/free') }}">
-                Free Prompts
+                <i class="bi bi-gift me-2 text-success"></i> Free Prompts
               </a>
             </li>
+            @if ($settings->sell_option == 'on')
+            <li>
+              <a class="nav-link text-truncate text-muted @if (request()->is('prompts/premium*')) fw-bold text-dark @endif" href="{{ url('prompts/premium') }}">
+                <i class="fa fa-crown me-2 text-warning"></i> Premium Prompts
+              </a>
+            </li>
+            @endif
             <li>
               <a class="nav-link text-truncate text-muted @if (request()->is('prompts*') && !request()->is('prompts/free*') && !request()->is('prompts/premium*')) fw-bold text-dark @endif" href="{{ url('prompts') }}">
-                All Prompts
+                <i class="bi bi-layers me-2"></i> All Prompts
               </a>
             </li>
             <li>
               <a class="nav-link text-truncate text-muted @if (request()->is('photoshoots*')) fw-bold text-dark @endif" href="{{ url('photoshoots') }}">
-                Photoshoots
+                <i class="bi bi-collection-play me-2"></i> Photoshoots
               </a>
             </li>
             <li>
-              <a class="nav-link text-truncate text-muted arrow @if (request()->is('prompts') && !request()->is('prompts/*')) fw-bold text-dark @endif" href="{{ url('prompts') }}">
+              <a class="nav-link text-truncate text-muted arrow @if (request()->is('latest*')) fw-bold text-dark @endif" href="{{ url('latest') }}">
                 <strong>{{ __('misc.view_all') }}</strong>
               </a>
             </li>
@@ -266,24 +280,22 @@
           @endif
 
             <li>
-                <a href="#explore" data-bs-toggle="collapse" class="nav-link text-truncate link-dark dropdown-toggle @if (request()->is('blog*', 'ai-models*', 'tags*', 'prompts/premium*', 'featured*', 'popular*', 'latest*', 'most/*')) fw-bold @endif">
+                <a href="#explore" data-bs-toggle="collapse" class="nav-link text-truncate link-dark dropdown-toggle @if (request()->is('blog*', 'ai-models*', 'tags*', 'featured*', 'popular*', 'latest*', 'most/*', 'industry*', 'use-case*', 'marketplace*', 'product*', 'garment*', 'platform-ai-ads*')) fw-bold @endif">
                     {{__('misc.explore')}}
                   </a>
             </li>
 
             <div class="collapse ps-3" id="explore">
 
-              <li><a class="nav-link text-truncate text-muted @if (request()->is('photoshoots*')) fw-bold text-dark @endif" href="{{ url('photoshoots') }}"><i class="bi bi-collection-play me-2"></i> Photoshoots</a></li>
               <li><a class="nav-link text-truncate text-muted @if (request()->is('ai-models*')) fw-bold text-dark @endif" href="{{ url('ai-models') }}"><i class="bi bi-cpu me-2"></i> {{ __('misc.ai_models') }}</a></li>
-              <li><a class="nav-link text-truncate text-muted @if (request()->is('tags*')) fw-bold text-dark @endif" href="{{ url('tags') }}"><i class="bi-tags me-2"></i> {{ __('misc.tags') }}</a></li>
-
-              <li><a class="nav-link text-truncate text-muted @if (request()->is('prompts/free*')) fw-bold text-dark @endif" href="{{ url('prompts/free') }}"><i class="bi bi-gift me-2 text-success"></i> {{ __('misc.free') }} Prompts</a></li>
-
-              @if ($settings->sell_option == 'on')
-              <li><a class="nav-link text-truncate text-muted @if (request()->is('prompts/premium*')) fw-bold text-dark @endif" href="{{ url('prompts/premium') }}"><i class="fa fa-crown me-2 text-warning"></i> {{ __('misc.premium') }}</a></li>
-              @endif
-
+              <li><a class="nav-link text-truncate text-muted @if (request()->is('tags*')) fw-bold text-dark @endif" href="{{ url('tags') }}" rel="nofollow"><i class="bi-tags me-2"></i> {{ __('misc.tags') }}</a></li>
               <li><a class="nav-link text-truncate text-muted @if (request()->is('blog*')) fw-bold text-dark @endif" href="{{ url('blog') }}"><i class="bi bi-journal-text me-2"></i> Blog</a></li>
+
+              @if (!empty($exploreVerticals))
+                @foreach ($exploreVerticals as $vertical)
+              <li><a class="nav-link text-truncate text-muted @if (request()->is($vertical['prefix'] . '*')) fw-bold text-dark @endif" href="{{ url($vertical['prefix']) }}"><i class="bi {{ $vertical['icon'] }} me-2"></i> {{ $vertical['label'] }}</a></li>
+                @endforeach
+              @endif
 
               <li><a class="nav-link text-truncate text-muted @if (request()->is('featured*')) fw-bold text-dark @endif" href="{{ url('featured') }}">{{ __('misc.featured') }}</a></li>
               <li><a class="nav-link text-truncate text-muted @if (request()->is('popular*')) fw-bold text-dark @endif" href="{{ url('popular') }}">{{ __('misc.popular') }}</a></li>

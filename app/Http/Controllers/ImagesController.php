@@ -110,13 +110,17 @@ class ImagesController extends Controller
 	 */
 	public function show($slug)
 	{
-		$response = Images::with(['author', 'comments', 'category', 'subcategory', 'examples', 'photoshoot'])
+		$response = Images::with(['author', 'comments', 'category', 'subcategory', 'examples', 'photoshoot', 'promptCollections'])
 			->where('slug', $slug)
 			->first();
 
 		if (!$response) {
 			if (is_numeric($slug)) {
-				$imageById = Images::find($slug);
+				$imageById = Images::where('id', $slug)
+					->where('status', 'active')
+					->whereNotNull('slug')
+					->where('slug', '!=', '')
+					->first();
 				if ($imageById) {
 					return redirect('prompt/' . $imageById->slug, 301);
 				}
@@ -137,7 +141,7 @@ class ImagesController extends Controller
 		$uriCanonical = $url_image;
 
 		if ($uriImage != $uriCanonical) {
-			return redirect($uriCanonical);
+			return redirect($uriCanonical, 301);
 		}
 
 		//<--------- * Visits * ---------->
@@ -263,7 +267,8 @@ class ImagesController extends Controller
 						$query->orWhere('tags', 'LIKE', '%' . $arrayTags[$k] . '%');
 					}
 				})
-				->orderByRaw('RAND()')
+				->orderBy('copies_count', 'desc')
+				->orderBy('id', 'desc')
 				->take($neededFallback)
 				->get();
 		}
@@ -303,13 +308,65 @@ class ImagesController extends Controller
 
 	public function showLegacyRedirect($id, $slug = null)
 	{
-		$image = Images::find($id);
+		$image = Images::where('id', $id)
+			->where('status', 'active')
+			->whereNotNull('slug')
+			->where('slug', '!=', '')
+			->first();
 
 		if ($image) {
 			return redirect('prompt/' . $image->slug, 301);
 		}
 
-		abort(410, 'This page has been permanently removed.');
+		return response()->view('errors.410', [], 410)
+			->header('X-Robots-Tag', 'noindex, nofollow');
+	}
+
+	/**
+	 * Handle non-numeric legacy /photo/{slug} URLs:
+	 * 301 to active replacement if found, otherwise 410 Gone.
+	 */
+	public function showLegacySlugRedirect($slug = null)
+	{
+		$cleanSlug = trim((string) $slug, '/');
+
+		if ($cleanSlug !== '') {
+			// Handle multi-segment legacy paths by checking last segment or full slug
+			$candidateSlug = str_contains($cleanSlug, '/')
+				? basename($cleanSlug)
+				: $cleanSlug;
+
+			$image = Images::where('slug', $candidateSlug)
+				->where('status', 'active')
+				->whereNotNull('slug')
+				->where('slug', '!=', '')
+				->first();
+
+			if ($image) {
+				return redirect('prompt/' . $image->slug, 301);
+			}
+
+			$photoshoot = \App\Models\Photoshoot::where('slug', $candidateSlug)
+				->whereHas('images', function ($q) {
+					$q->where('status', 'active');
+				})
+				->first();
+
+			if ($photoshoot) {
+				return redirect('photoshoots/' . $photoshoot->slug, 301);
+			}
+
+			$collection = \App\Models\PromptCollection::where('slug', $candidateSlug)
+				->where('status', 'active')
+				->first();
+
+			if ($collection) {
+				return redirect('prompts/' . $collection->slug, 301);
+			}
+		}
+
+		return response()->view('errors.410', [], 410)
+			->header('X-Robots-Tag', 'noindex, nofollow');
 	}
 
 	/**

@@ -1,8 +1,3 @@
-<div class="container-paginator" id="linkPagination">
-  {{ $images->appends(
-    [
-    'timeframe' => request()->get('timeframe'),
-    'q' => request()->get('q'),
-    'sort' => request()->get('sort')
-    ])->onEachSide(0)->links() }}
-</div>
+<nav class="container-paginator" id="linkPagination" aria-label="Pagination">
+  {{ $images->appends(request()->query())->onEachSide(1)->links() }}
+</nav>

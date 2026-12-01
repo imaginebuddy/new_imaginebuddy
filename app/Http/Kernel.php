@@ -31,6 +31,7 @@ class Kernel extends HttpKernel
      */
     protected $middlewareGroups = [
         'web' => [
+            \App\Http\Middleware\RedirectUrlsMiddleware::class,
             \App\Http\Middleware\EncryptCookies::class,
             \Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse::class,
             \Illuminate\Session\Middleware\StartSession::class,
@@ -42,7 +43,6 @@ class Kernel extends HttpKernel
             \App\Http\Middleware\UserCountry::class,
             \App\Http\Middleware\Referred::class,
             \App\Http\Middleware\TrackVisitorSession::class,
-            \App\Http\Middleware\RedirectUrlsMiddleware::class,
         ],
 
         'api' => [

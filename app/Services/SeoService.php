@@ -11,9 +11,33 @@ use Illuminate\Support\Str;
 class SeoService
 {
     /**
+     * Authoritative production canonical origin.
+     */
+    public const CANONICAL_ORIGIN = 'https://www.imaginebuddy.com';
+
+    /**
      * Explicit page key set by controller or middleware.
      */
     protected ?string $pageKey = null;
+
+    /**
+     * Build a clean canonical URL using the authoritative HTTPS + www origin.
+     */
+    public function canonicalUrl(string $path = ''): string
+    {
+        $clean = trim($path);
+        if (preg_match('#^https?://#i', $clean)) {
+            $parsedPath = parse_url($clean, PHP_URL_PATH) ?: '/';
+            $clean = $parsedPath;
+        }
+
+        $clean = '/' . trim($clean, '/');
+        if ($clean === '/') {
+            return self::CANONICAL_ORIGIN . '/';
+        }
+
+        return self::CANONICAL_ORIGIN . $clean;
+    }
 
     /**
      * Active model entity (e.g. Image, Category, Photoshoot).
@@ -26,22 +50,26 @@ class SeoService
     protected ?array $resolved = null;
 
     /**
-     * Set explicit page key.
+     * Set explicit page key and clear any prior entity/overrides from earlier cycles.
      */
     public function setPage(string $key): self
     {
         $this->pageKey = $key;
+        $this->entity = null;
         $this->resolved = null;
+        $this->overrides = [];
         return $this;
     }
 
     /**
-     * Set explicit entity.
+     * Set explicit entity and clear any prior page key/overrides from earlier cycles.
      */
     public function setEntity($entity): self
     {
         $this->entity = $entity;
+        $this->pageKey = null;
         $this->resolved = null;
+        $this->overrides = [];
         return $this;
     }
 
@@ -79,9 +107,13 @@ class SeoService
      */
     public function getRegistry()
     {
-        return Cache::rememberForever(SeoMetadata::CACHE_KEY, function () {
-            return SeoMetadata::active()->get();
-        });
+        try {
+            return Cache::rememberForever(SeoMetadata::CACHE_KEY, function () {
+                return SeoMetadata::active()->get();
+            });
+        } catch (\Throwable $e) {
+            return collect();
+        }
     }
 
     /**
@@ -150,7 +182,7 @@ class SeoService
             'title' => $siteTitle . ' - ' . (trans('seo.welcome_subtitle') !== 'seo.welcome_subtitle' ? trans('seo.welcome_subtitle') : 'AI Image Prompts'),
             'description' => $defaultDesc,
             'keywords' => $defaultKeywords,
-            'canonical' => url()->current(),
+            'canonical' => $this->canonicalUrl($currentPath),
             'robots' => 'index, follow',
             'og_title' => null,
             'og_description' => null,
@@ -170,16 +202,93 @@ class SeoService
     }
 
     /**
-     * Finalize payload by applying pagination directives and runtime overrides.
+     * Finalize payload by applying pagination, faceted query consolidation, and runtime overrides.
      */
     protected function finalizePayload(array $payload): array
     {
-        $payload['robots'] = $this->adjustRobotsForPagination($payload['robots'] ?? 'index, follow');
         if (!empty($this->overrides)) {
             $payload = array_merge($payload, $this->overrides);
         }
+
+        // Normalize canonical URL to authoritative HTTPS www origin
+        if (!empty($payload['canonical'])) {
+            $payload['canonical'] = $this->normalizeCanonicalWithAllowedQuery($payload['canonical']);
+        }
+
+        // Handle faceted parameters on listing/explore pages (page 1 consolidates to clean base URL)
+        $currentPath = '/' . trim(Request::path(), '/');
+        $hasFacetParams = Request::hasAny(['ai_model', 'timeframe', 'sort', 'filter', 'tier', 'category', 'q', 'platform', 'type', 'tag']);
+
+        if ($hasFacetParams && $this->isFacetedListingPath($currentPath)) {
+            $payload['robots'] = str_contains($payload['robots'] ?? '', 'nofollow')
+                ? 'noindex, nofollow'
+                : 'noindex, follow';
+        }
+
+        if ($this->isPaginatedRequest()) {
+            $pageNum = (int) Request::query('page');
+            // Self-canonicalize paginated views to avoid conflicting canonical-to-page-1 signals
+            $payload['canonical'] = $this->canonicalUrl($currentPath) . '?page=' . $pageNum;
+        } elseif ($hasFacetParams && $this->isFacetedListingPath($currentPath)) {
+            $payload['canonical'] = $this->canonicalUrl($currentPath);
+        }
+
         $this->resolved = $payload;
         return $this->resolved;
+    }
+
+    /**
+     * Determine if path is a faceted listing route.
+     */
+    protected function isFacetedListingPath(string $path): bool
+    {
+        $facetedPrefixes = [
+            '/latest',
+            '/featured',
+            '/popular',
+            '/most/',
+            '/prompts/free',
+            '/prompts/premium',
+            '/category/',
+            '/ai-model/',
+            '/tags/',
+            '/prompts',
+            '/photoshoots',
+            '/skills',
+        ];
+
+        foreach ($facetedPrefixes as $prefix) {
+            if ($path === rtrim($prefix, '/') || str_starts_with($path, $prefix)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Normalize a canonical URL to https://www.imaginebuddy.com while stripping tracking params.
+     */
+    protected function normalizeCanonicalWithAllowedQuery(string $url): string
+    {
+        $parsed = parse_url($url);
+        $base = $this->canonicalUrl($parsed['path'] ?? '/');
+
+        if (!empty($parsed['query'])) {
+            parse_str($parsed['query'], $qParams);
+            $trackingKeys = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'ref', 'fbclid', 'gclid', 'autocopy', 'autocopy_id'];
+            foreach ($trackingKeys as $tk) {
+                unset($qParams[$tk]);
+            }
+            if (isset($qParams['page']) && (int) $qParams['page'] <= 1) {
+                unset($qParams['page']);
+            }
+            if (!empty($qParams)) {
+                return $base . '?' . http_build_query($qParams);
+            }
+        }
+
+        return $base;
     }
 
     /**
@@ -240,7 +349,9 @@ class SeoService
      */
     protected function recordToPayload(SeoMetadata $record, string $siteTitle): array
     {
-        $canonical = $record->canonical_url ? $record->canonical_url : url($record->path ?: Request::path());
+        $canonical = $record->canonical_url
+            ? $this->canonicalUrl($record->canonical_url)
+            : $this->canonicalUrl($record->path ?: Request::path());
         $title = $record->meta_title ?: $siteTitle;
         $description = $record->meta_description ?: (trans('seo.description') ?: 'AI Prompts & Creative Stock');
         $ogImage = $record->og_image ? url($record->og_image) : url('public/img', config('settings.logo_light', 'logo.png'));
@@ -295,7 +406,8 @@ class SeoService
             $keywordsPattern = $template && !empty($template->meta_keywords) ? $template->meta_keywords : '{tags}, {category}, AI prompt';
 
             $finalTitle = $entity->meta_title ?: str_replace(array_keys($tokens), array_values($tokens), $titlePattern);
-            $finalDesc = $entity->meta_description ?: str_replace(array_keys($tokens), array_values($tokens), $descPattern);
+            $rawDesc = $entity->meta_description ?: str_replace(array_keys($tokens), array_values($tokens), $descPattern);
+            $finalDesc = Str::limit(trim(preg_replace('/\s+/', ' ', strip_tags($rawDesc))), 160);
             $finalKeywords = !empty($entity->meta_keywords) ? $entity->meta_keywords : str_replace(array_keys($tokens), array_values($tokens), $keywordsPattern);
 
             $previewUrl = $entity->preview ? url('public/uploads/preview', $entity->preview) : url('public/img', config('settings.logo_light'));
@@ -304,7 +416,7 @@ class SeoService
                 'title' => $finalTitle,
                 'description' => $finalDesc,
                 'keywords' => $finalKeywords,
-                'canonical' => url('prompt/' . $entity->slug),
+                'canonical' => $this->canonicalUrl('prompt/' . $entity->slug),
                 'robots' => 'index, follow',
                 'og_title' => $finalTitle,
                 'og_description' => $finalDesc,
@@ -344,7 +456,7 @@ class SeoService
                 'title' => $finalTitle,
                 'description' => $finalDesc,
                 'keywords' => $finalKeywords,
-                'canonical' => url('category/' . $entity->slug),
+                'canonical' => $this->canonicalUrl('category/' . $entity->slug),
                 'robots' => 'index, follow',
                 'og_title' => $finalTitle,
                 'og_description' => $finalDesc,
@@ -385,7 +497,7 @@ class SeoService
                 'title' => $finalTitle,
                 'description' => $finalDesc,
                 'keywords' => $finalKeywords,
-                'canonical' => url('category/' . ($entity->category ? $entity->category->slug : 'all') . '/' . $entity->slug),
+                'canonical' => $this->canonicalUrl('category/' . ($entity->category ? $entity->category->slug : 'all') . '/' . $entity->slug),
                 'robots' => 'index, follow',
                 'og_title' => $finalTitle,
                 'og_description' => $finalDesc,
@@ -423,11 +535,12 @@ class SeoService
 
             $finalTitle = !empty($entity->meta_title) ? $entity->meta_title : str_replace(array_keys($tokens), array_values($tokens), $titlePattern);
 
-            $finalDesc = !empty($entity->meta_description)
+            $rawDesc = !empty($entity->meta_description)
                 ? $entity->meta_description
                 : (!empty($entity->description)
                     ? $entity->description
                     : str_replace(array_keys($tokens), array_values($tokens), $descPattern));
+            $finalDesc = Str::limit(trim(preg_replace('/\s+/', ' ', strip_tags($rawDesc))), 160);
 
             $finalKeywords = !empty($entity->meta_keywords)
                 ? $entity->meta_keywords
@@ -442,7 +555,7 @@ class SeoService
                 'title' => $finalTitle,
                 'description' => $finalDesc,
                 'keywords' => $finalKeywords,
-                'canonical' => url('photoshoots/' . $entity->slug),
+                'canonical' => $this->canonicalUrl('photoshoots/' . $entity->slug),
                 'robots' => 'index, follow',
                 'og_title' => $finalTitle,
                 'og_description' => $finalDesc,
@@ -450,6 +563,45 @@ class SeoService
                 'og_type' => 'website',
                 'twitter_card' => 'summary_large_image',
                 'schema_type' => 'ImageGallery',
+                'schema_custom' => null,
+                'entity' => $entity,
+                'has_custom_title' => true,
+                'has_custom_desc' => true,
+                'has_custom_keywords' => true,
+                'has_custom_og_title' => true,
+                'has_custom_og_desc' => true,
+            ];
+        }
+
+        // Case D2: PromptCollection (/prompts/{slug})
+        if ($className === 'PromptCollection') {
+            $engine = $entity->ai_engine ?: 'Midjourney, Gemini & ChatGPT';
+            $count = $entity->prompts_total_count ?? ($entity->relationLoaded('activePrompts') ? $entity->activePrompts->count() : $entity->activePrompts()->count());
+            $finalTitle = !empty($entity->meta_title)
+                ? $entity->meta_title
+                : ($entity->title . ' - AI Prompts | ' . $siteTitle);
+            $rawDesc = !empty($entity->meta_description)
+                ? $entity->meta_description
+                : (!empty($entity->summary)
+                    ? $entity->summary
+                    : ('Curated collection of ' . $count . '+ tested commercial photography prompts for ' . $entity->title . ' across ' . $engine . '.'));
+            $finalDesc = Str::limit(trim(preg_replace('/\s+/', ' ', strip_tags($rawDesc))), 160);
+            $finalKeywords = !empty($entity->meta_keywords)
+                ? $entity->meta_keywords
+                : ($entity->title . ', AI product photography prompts, ' . $engine);
+
+            return [
+                'title' => $finalTitle,
+                'description' => $finalDesc,
+                'keywords' => $finalKeywords,
+                'canonical' => $this->canonicalUrl('prompts/' . $entity->slug),
+                'robots' => 'index, follow',
+                'og_title' => $finalTitle,
+                'og_description' => $finalDesc,
+                'og_image' => $entity->cover_image_url ?: url('public/img', config('settings.logo_light', 'logo.png')),
+                'og_type' => 'website',
+                'twitter_card' => 'summary_large_image',
+                'schema_type' => 'CollectionPage',
                 'schema_custom' => null,
                 'entity' => $entity,
                 'has_custom_title' => true,
@@ -490,7 +642,7 @@ class SeoService
                 'title' => $finalTitle,
                 'description' => $finalDesc,
                 'keywords' => $finalKeywords,
-                'canonical' => url('ai-model/' . $modelSlug),
+                'canonical' => $this->canonicalUrl('ai-model/' . $modelSlug),
                 'robots' => 'index, follow',
                 'og_title' => $finalTitle,
                 'og_description' => $finalDesc,
@@ -516,7 +668,7 @@ class SeoService
             if (empty($postKeywords) && $entity->relationLoaded('tags')) {
                 $postKeywords = $entity->tags->pluck('name')->implode(', ');
             }
-            $postCanonical = $entity->canonical_url ?: url('blog/' . $entity->slug);
+            $postCanonical = $entity->canonical_url ? $this->canonicalUrl($entity->canonical_url) : $this->canonicalUrl('blog/' . $entity->slug);
             $coverUrl = $entity->featured_image
                 ? url(config('path.blog', 'uploads/blog/') . $entity->featured_image)
                 : url('public/img', config('settings.logo_light', 'logo.png'));
@@ -547,7 +699,7 @@ class SeoService
         if ($className === 'BlogCategory') {
             $catTitle = !empty($entity->seo_title) ? $entity->seo_title : ($entity->name . ' - Guides & Articles | ' . $siteTitle);
             $catDesc = !empty($entity->seo_description) ? $entity->seo_description : (!empty($entity->description) ? $entity->description : ('Read our curated ' . $entity->name . ' guides, tutorials, and insights on ' . $siteTitle . '.'));
-            $catCanonical = url('blog/category/' . $entity->slug);
+            $catCanonical = $this->canonicalUrl('blog/category/' . $entity->slug);
 
             return [
                 'title' => $catTitle,
@@ -581,7 +733,7 @@ class SeoService
     public function generateJsonLd(): string
     {
         $data = $this->resolve();
-        $siteUrl = url('/');
+        $siteUrl = self::CANONICAL_ORIGIN . '/';
         $siteName = config('settings.title') ?: config('app.name', 'ImagineBuddy');
         $logoUrl = url('public/img', config('settings.logo_light', 'logo.png'));
 
@@ -687,7 +839,7 @@ class SeoService
 
                     $schemas[] = $imageSchema;
 
-                    // BreadcrumbList Schema for prompt page
+                    // BreadcrumbList Schema for prompt page (prefer PromptCollection -> Photoshoot -> Category)
                     $breadcrumbItems = [
                         [
                             '@type' => 'ListItem',
@@ -695,22 +847,51 @@ class SeoService
                             'name' => 'Home',
                             'item' => $siteUrl,
                         ],
-                        [
-                            '@type' => 'ListItem',
-                            'position' => 2,
-                            'name' => 'Categories',
-                            'item' => url('categories'),
-                        ],
                     ];
 
-                    $pos = 3;
-                    if ($img->category) {
+                    $pos = 2;
+                    $parentCollection = $img->relationLoaded('promptCollections') ? $img->promptCollections->first() : null;
+                    if ($parentCollection) {
                         $breadcrumbItems[] = [
                             '@type' => 'ListItem',
                             'position' => $pos++,
-                            'name' => $img->category->name,
-                            'item' => url('category/' . $img->category->slug),
+                            'name' => 'Prompts',
+                            'item' => $this->canonicalUrl('prompts'),
                         ];
+                        $breadcrumbItems[] = [
+                            '@type' => 'ListItem',
+                            'position' => $pos++,
+                            'name' => $parentCollection->title,
+                            'item' => $this->canonicalUrl('prompts/' . $parentCollection->slug),
+                        ];
+                    } elseif ($img->photoshoot) {
+                        $breadcrumbItems[] = [
+                            '@type' => 'ListItem',
+                            'position' => $pos++,
+                            'name' => 'Photoshoots',
+                            'item' => $this->canonicalUrl('photoshoots'),
+                        ];
+                        $breadcrumbItems[] = [
+                            '@type' => 'ListItem',
+                            'position' => $pos++,
+                            'name' => $img->photoshoot->title,
+                            'item' => $this->canonicalUrl('photoshoots/' . $img->photoshoot->slug),
+                        ];
+                    } else {
+                        $breadcrumbItems[] = [
+                            '@type' => 'ListItem',
+                            'position' => $pos++,
+                            'name' => 'Categories',
+                            'item' => $this->canonicalUrl('categories'),
+                        ];
+                        if ($img->category) {
+                            $breadcrumbItems[] = [
+                                '@type' => 'ListItem',
+                                'position' => $pos++,
+                                'name' => $img->category->name,
+                                'item' => $this->canonicalUrl('category/' . $img->category->slug),
+                            ];
+                        }
                     }
 
                     $breadcrumbItems[] = [
@@ -777,7 +958,7 @@ class SeoService
                             '@type' => 'ListItem',
                             'position' => 2,
                             'name' => 'Photoshoots',
-                            'item' => url('photoshoots'),
+                            'item' => $this->canonicalUrl('photoshoots'),
                         ],
                     ];
 
@@ -787,7 +968,7 @@ class SeoService
                             '@type' => 'ListItem',
                             'position' => $pos++,
                             'name' => $photoshoot->category->name,
-                            'item' => url('photoshoots') . '?category=' . $photoshoot->category->slug,
+                            'item' => $this->canonicalUrl('category/' . $photoshoot->category->slug),
                         ];
                     }
 
@@ -927,6 +1108,94 @@ class SeoService
                 break;
 
             case 'CollectionPage':
+                if (isset($data['entity']) && class_basename($data['entity']) === 'PromptCollection') {
+                    $collection = $data['entity'];
+                    $collectionSchema = [
+                        '@context' => 'https://schema.org',
+                        '@type' => 'CollectionPage',
+                        'name' => $data['title'],
+                        'description' => $data['description'],
+                        'url' => $data['canonical'],
+                        'image' => $data['og_image'],
+                    ];
+
+                    $collectionPrompts = $collection->relationLoaded('activePrompts') ? $collection->activePrompts : collect();
+                    if ($collectionPrompts->isNotEmpty()) {
+                        $itemList = [];
+                        foreach ($collectionPrompts->take(12) as $idx => $pImg) {
+                            $itemList[] = [
+                                '@type' => 'ListItem',
+                                'position' => $idx + 1,
+                                'name' => $pImg->title,
+                                'url' => $this->canonicalUrl('prompt/' . $pImg->slug),
+                            ];
+                        }
+                        $collectionSchema['mainEntity'] = [
+                            '@type' => 'ItemList',
+                            'itemListElement' => $itemList,
+                        ];
+                    }
+                    $schemas[] = $collectionSchema;
+
+                    $breadcrumbItems = [
+                        ['@type' => 'ListItem', 'position' => 1, 'name' => 'Home', 'item' => $siteUrl],
+                        ['@type' => 'ListItem', 'position' => 2, 'name' => 'Prompts', 'item' => $this->canonicalUrl('prompts')],
+                    ];
+                    $pos = 3;
+                    if ($collection->category) {
+                        $breadcrumbItems[] = [
+                            '@type' => 'ListItem',
+                            'position' => $pos++,
+                            'name' => $collection->category->name,
+                            'item' => $this->canonicalUrl('category/' . $collection->category->slug),
+                        ];
+                    }
+                    $breadcrumbItems[] = [
+                        '@type' => 'ListItem',
+                        'position' => $pos,
+                        'name' => $collection->title,
+                        'item' => $data['canonical'],
+                    ];
+                    $schemas[] = [
+                        '@context' => 'https://schema.org',
+                        '@type' => 'BreadcrumbList',
+                        'itemListElement' => $breadcrumbItems,
+                    ];
+
+                    $faqs = $collection->faq_items ?? [];
+                    if (!empty($faqs)) {
+                        $faqEntities = [];
+                        foreach ($faqs as $faq) {
+                            if (!empty($faq['question']) && !empty($faq['answer'])) {
+                                $faqEntities[] = [
+                                    '@type' => 'Question',
+                                    'name' => $faq['question'],
+                                    'acceptedAnswer' => [
+                                        '@type' => 'Answer',
+                                        'text' => trim(strip_tags($faq['answer'])),
+                                    ],
+                                ];
+                            }
+                        }
+                        if (!empty($faqEntities)) {
+                            $schemas[] = [
+                                '@context' => 'https://schema.org',
+                                '@type' => 'FAQPage',
+                                'mainEntity' => $faqEntities,
+                            ];
+                        }
+                    }
+                } else {
+                    $schemas[] = [
+                        '@context' => 'https://schema.org',
+                        '@type' => 'CollectionPage',
+                        'name' => $data['title'],
+                        'description' => $data['description'],
+                        'url' => $data['canonical'],
+                    ];
+                }
+                break;
+
             default:
                 $schemas[] = [
                     '@context' => 'https://schema.org',

@@ -20,6 +20,21 @@ class Skill extends Model
         'downloads_count' => 'integer',
     ];
 
+    protected static function booted()
+    {
+        static::saved(function () {
+            if (class_exists(\App\Http\Controllers\SitemapController::class)) {
+                \App\Http\Controllers\SitemapController::clearCache();
+            }
+        });
+
+        static::deleted(function () {
+            if (class_exists(\App\Http\Controllers\SitemapController::class)) {
+                \App\Http\Controllers\SitemapController::clearCache();
+            }
+        });
+    }
+
     /**
      * Relationship with SkillCategory
      */

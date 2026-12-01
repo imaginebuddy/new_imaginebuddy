@@ -90,7 +90,7 @@ class UserController extends Controller
 		$uriCanonical = $user->username;
 
 		if ($uri != $uriCanonical) {
-			return redirect($uriCanonical);
+			return redirect($uriCanonical, 301);
 		}
 
 		if (auth()->check()) {
@@ -138,7 +138,7 @@ class UserController extends Controller
 	public function followers($slug, Request $request)
 	{
 
-		$user  = User::where('username', '=', $slug)->firstOrFail();
+		$user  = User::where('username', '=', $slug)->where('status', 'active')->firstOrFail();
 
 		$isOwner = auth()->check() && auth()->id() == $user->id;
 		$isSuperAdmin = auth()->check() && (auth()->user()->isSuperAdmin() || auth()->user()->hasPermission('collections'));
@@ -186,7 +186,17 @@ class UserController extends Controller
 		}
 
 		if (request()->ajax()) {
-			return view('includes.users', ['users' => $followers])->render();
+			$html = view('includes.users', ['users' => $followers])->render();
+			if (request()->wantsJson() || str_contains((string) request()->header('Accept'), 'application/json')) {
+				return response()->json([
+					'html' => $html,
+					'hasMore' => $followers->hasMorePages(),
+					'nextPage' => $followers->hasMorePages() ? ($followers->currentPage() + 1) : null,
+					'currentPage' => $followers->currentPage(),
+					'total' => $followers->total(),
+				]);
+			}
+			return $html;
 		}
 
 		//<<<-- * Redirect the user real name * -->>>
@@ -194,7 +204,7 @@ class UserController extends Controller
 		$uriCanonical = $user->username . '/followers';
 
 		if ($uri != $uriCanonical) {
-			return redirect($uriCanonical);
+			return redirect($uriCanonical, 301);
 		}
 
 		if (auth()->check()) {
@@ -229,7 +239,7 @@ class UserController extends Controller
 	public function following($slug, Request $request)
 	{
 
-		$user  = User::where('username', '=', $slug)->firstOrFail();
+		$user  = User::where('username', '=', $slug)->where('status', 'active')->firstOrFail();
 
 		$isOwner = auth()->check() && auth()->id() == $user->id;
 		$isSuperAdmin = auth()->check() && (auth()->user()->isSuperAdmin() || auth()->user()->hasPermission('collections'));
@@ -277,7 +287,17 @@ class UserController extends Controller
 		}
 
 		if (request()->ajax()) {
-			return view('includes.users', ['users' => $following])->render();
+			$html = view('includes.users', ['users' => $following])->render();
+			if (request()->wantsJson() || str_contains((string) request()->header('Accept'), 'application/json')) {
+				return response()->json([
+					'html' => $html,
+					'hasMore' => $following->hasMorePages(),
+					'nextPage' => $following->hasMorePages() ? ($following->currentPage() + 1) : null,
+					'currentPage' => $following->currentPage(),
+					'total' => $following->total(),
+				]);
+			}
+			return $html;
 		}
 
 		//<<<-- * Redirect the user real name * -->>>
@@ -285,7 +305,7 @@ class UserController extends Controller
 		$uriCanonical = $user->username . '/following';
 
 		if ($uri != $uriCanonical) {
-			return redirect($uriCanonical);
+			return redirect($uriCanonical, 301);
 		}
 
 		if (auth()->check()) {
@@ -603,6 +623,20 @@ class UserController extends Controller
 			abort('404');
 		}
 
+		if (request()->ajax()) {
+			$html = view('includes.images', ['images' => $images])->render();
+			if (request()->wantsJson() || str_contains((string) request()->header('Accept'), 'application/json')) {
+				return response()->json([
+					'html' => $html,
+					'hasMore' => $images->hasMorePages(),
+					'nextPage' => $images->hasMorePages() ? ($images->currentPage() + 1) : null,
+					'currentPage' => $images->currentPage(),
+					'total' => $images->total(),
+				]);
+			}
+			return $html;
+		}
+
 		return view('users.likes', ['title' => $title, 'images' => $images]);
 	} //<--- End Method
 
@@ -624,7 +658,17 @@ class UserController extends Controller
 		}
 
 		if (request()->ajax()) {
-			return view('includes.images', ['images' => $images])->render();
+			$html = view('includes.images', ['images' => $images])->render();
+			if (request()->wantsJson() || str_contains((string) request()->header('Accept'), 'application/json')) {
+				return response()->json([
+					'html' => $html,
+					'hasMore' => $images->hasMorePages(),
+					'nextPage' => $images->hasMorePages() ? ($images->currentPage() + 1) : null,
+					'currentPage' => $images->currentPage(),
+					'total' => $images->total(),
+				]);
+			}
+			return $html;
 		}
 
 		return view('users.feed', ['title' => $title, 'images' => $images]);
@@ -632,7 +676,7 @@ class UserController extends Controller
 
 	public function collections($slug, Request $request)
 	{
-		$user  = User::where('username', '=', $slug)->firstOrFail();
+		$user  = User::where('username', '=', $slug)->where('status', 'active')->firstOrFail();
 
 		$isOwner = auth()->check() && auth()->id() == $user->id;
 		$isSuperAdmin = auth()->check() && (auth()->user()->isSuperAdmin() || auth()->user()->hasPermission('collections'));
@@ -672,7 +716,17 @@ class UserController extends Controller
 		}
 
 		if (request()->ajax()) {
-			return view('includes.collections-grid', ['data' => $collections])->render();
+			$html = view('includes.collections-grid', ['data' => $collections])->render();
+			if (request()->wantsJson() || str_contains((string) request()->header('Accept'), 'application/json')) {
+				return response()->json([
+					'html' => $html,
+					'hasMore' => $collections->hasMorePages(),
+					'nextPage' => $collections->hasMorePages() ? ($collections->currentPage() + 1) : null,
+					'currentPage' => $collections->currentPage(),
+					'total' => $collections->total(),
+				]);
+			}
+			return $html;
 		}
 
 		//<<<-- * Redirect the user real name * -->>>
@@ -680,7 +734,7 @@ class UserController extends Controller
 		$uriCanonical = $user->username . '/collections';
 
 		if ($uri != $uriCanonical) {
-			return redirect($uriCanonical);
+			return redirect($uriCanonical, 301);
 		}
 
 		if (auth()->check()) {
@@ -737,7 +791,17 @@ class UserController extends Controller
 		}
 
 		if (request()->ajax()) {
-			return view('includes.images', ['images' => $images])->render();
+			$html = view('includes.images', ['images' => $images])->render();
+			if (request()->wantsJson() || str_contains((string) request()->header('Accept'), 'application/json')) {
+				return response()->json([
+					'html' => $html,
+					'hasMore' => $images->hasMorePages(),
+					'nextPage' => $images->hasMorePages() ? ($images->currentPage() + 1) : null,
+					'currentPage' => $images->currentPage(),
+					'total' => $images->total(),
+				]);
+			}
+			return $html;
 		}
 
 		if (
@@ -763,7 +827,7 @@ class UserController extends Controller
 		$uriCanonical = $username . '/collection/' . $collectionData->id . $slugUrl;
 
 		if ($uri != $uriCanonical) {
-			return redirect($uriCanonical);
+			return redirect($uriCanonical, 301);
 		}
 
 		return view('users.collection-detail', [

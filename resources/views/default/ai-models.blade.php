@@ -53,11 +53,24 @@
           @endif
         </div><!-- row -->
 
+        @if (!empty($modelsHasMore) && !empty($modelsNextPage))
+        <nav class="infinite-pagination-sr" aria-label="AI Models Pagination">
+          <a href="{{ url('ai-models?page=' . $modelsNextPage) }}" rel="next">Next</a>
+        </nav>
+        @endif
+
+        <div id="modelsSentinel" class="w-100" style="height: 1px;" aria-hidden="true"></div>
+
         {{-- Loader Spinner --}}
         <div id="modelsLoader" class="col-12 text-center py-4 d-none">
           <div class="spinner-border" role="status" style="width: 2.2rem; height: 2.2rem; color: #00d690 !important;">
             <span class="visually-hidden">Loading...</span>
           </div>
+        </div>
+
+        <div id="modelsError" class="col-12 text-center py-3 d-none" role="alert">
+          <p class="text-muted small mb-2">Unable to load more AI models.</p>
+          <button type="button" id="modelsRetry" class="btn btn-sm btn-outline-primary rounded-pill px-4">Try Again</button>
         </div>
       </div><!-- /col-md-12 -->
 
@@ -121,6 +134,7 @@
     if (modelsState.loading || (!reset && !modelsState.hasMore)) return;
 
     modelsState.loading = true;
+    $('#modelsError').addClass('d-none');
     $('#modelsLoader').removeClass('d-none');
 
     $.ajax({
@@ -143,11 +157,23 @@
       error: function() {
         modelsState.loading = false;
         $('#modelsLoader').addClass('d-none');
+        $('#modelsError').removeClass('d-none');
       }
     });
   }
 
-  $(window).on('scroll resize', checkScrollLoad);
+  $('#modelsRetry').on('click', function() { fetchModels(false); });
+
+  if ('IntersectionObserver' in window) {
+    var modelsSent = document.getElementById('modelsSentinel');
+    if (modelsSent) {
+      new IntersectionObserver(function(entries) {
+        if (entries[0].isIntersecting) fetchModels(false);
+      }, { rootMargin: '350px 0px' }).observe(modelsSent);
+    }
+  } else {
+    $(window).on('scroll resize', checkScrollLoad);
+  }
 })(jQuery);
 </script>
 @endsection

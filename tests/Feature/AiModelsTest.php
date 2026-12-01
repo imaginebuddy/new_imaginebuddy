@@ -94,17 +94,19 @@ class AiModelsTest extends TestCase
     }
 
     /**
-     * Test sitemaps.xml contains /ai-models and /ai-model/{slug}.
+     * Test legacy /sitemaps.xml 301-redirects to /sitemap_index.xml and /sitemap-core.xml contains /ai-models.
      */
     public function test_sitemap_contains_ai_models(): void
     {
-        $response = $this->get('/sitemaps.xml');
+        $legacyResponse = $this->get('/sitemaps.xml');
+        $legacyResponse->assertStatus(301);
+        $legacyResponse->assertRedirect('https://www.imaginebuddy.com/sitemap_index.xml');
+
+        \App\Http\Controllers\SitemapController::clearCache();
+        $response = $this->get('/sitemap-core.xml');
 
         $response->assertStatus(200);
-        $response->assertSee(url('ai-models'));
-
-        $models = Images::getAiModels();
-        $response->assertSee(url('ai-model', Str::slug($models[0])));
+        $response->assertSee('https://www.imaginebuddy.com/ai-models', false);
     }
 
     /**

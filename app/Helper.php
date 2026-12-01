@@ -826,6 +826,42 @@ class Helper
 		});
 	}
 
+	/**
+	 * Top Priority Photoshoots (P1) and Prompt Collections (P2) for 1-click footer crawlability.
+	 */
+	public static function footerPriorityCollections(): array
+	{
+		try {
+			return \Illuminate\Support\Facades\Cache::remember('footer_priority_collections', now()->addMinutes(120), function () {
+				$photoshoots = \App\Models\Photoshoot::whereNotNull('slug')
+					->where('slug', '!=', '')
+					->whereHas('images', fn($q) => $q->where('status', 'active'))
+					->orderBy('id', 'desc')
+					->take(5)
+					->get(['id', 'title', 'slug']);
+
+				$promptCollections = class_exists(\App\Models\PromptCollection::class)
+					? \App\Models\PromptCollection::where('status', 'active')
+						->whereNotNull('slug')
+						->where('slug', '!=', '')
+						->whereHas('activePrompts')
+						->orderBy('is_featured', 'desc')
+						->orderBy('views_count', 'desc')
+						->orderBy('id', 'desc')
+						->take(5)
+						->get(['id', 'title', 'slug'])
+					: collect();
+
+				return [
+					'photoshoots' => $photoshoots,
+					'promptCollections' => $promptCollections,
+				];
+			});
+		} catch (\Throwable $e) {
+			return ['photoshoots' => collect(), 'promptCollections' => collect()];
+		}
+	}
+
 	public static function calculateSubscriptionDiscount($priceMonth, $planPrice)
 	{
 		return number_format(((($priceMonth * 12) - $planPrice) / ($priceMonth * 12) * 100), 0);

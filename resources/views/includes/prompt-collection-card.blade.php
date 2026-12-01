@@ -28,7 +28,7 @@
   $collectionSummary = $collection->summary ?: $collection->description;
 @endphp
 
-<div class="col-sm-6 col-md-6 col-lg-4 mb-4 photoshoot-item prompt-collection-item">
+<div class="col-sm-6 col-md-6 col-lg-4 mb-4 photoshoot-item prompt-collection-item" data-infinite-id="collection-{{ $collection->id }}">
   <div class="card border-0 shadow-sm rounded-4 h-100 overflow-hidden photoshoot-card bg-card-custom border border-custom" style="transition: transform 0.3s ease, box-shadow 0.3s ease;">
     <a href="{{ url('prompts', $collection->slug) }}" class="d-block overflow-hidden position-relative photoshoot-cover-wrapper text-decoration-none" style="border-radius: 16px 16px 0 0;">
       <div class="wrap-collection mb-0" style="margin-bottom: 0 !important; padding-bottom: 102%;">

@@ -4,7 +4,7 @@
   $cardColumnClass = $cardCol ?? 'col-12 col-md-6 mb-4 blog-item';
 @endphp
 
-<div class="{{ $cardColumnClass }}">
+<div class="{{ $cardColumnClass }}" data-infinite-id="blog-{{ $post->id }}">
   <article class="card border-0 shadow-sm rounded-4 h-100 overflow-hidden blog-card bg-card-custom border border-custom" style="transition: transform 0.3s ease, box-shadow 0.3s ease;">
     <!-- Featured Image Link -->
     <a href="{{ url('blog', $post->slug) }}" class="d-block overflow-hidden position-relative text-center blog-cover-wrapper" style="border-radius: 16px 16px 0 0; min-height: 220px; max-height: 260px; background-color: #111;">

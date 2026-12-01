@@ -45,7 +45,7 @@
 			}
 		@endphp
 
-		<div class="item position-relative d-block text-decoration-none prompt-card-masonry-wrapper" data-w="{{$dataW}}" data-h="{{$dataH}}">
+		<div class="item position-relative d-block text-decoration-none prompt-card-masonry-wrapper" data-infinite-id="img-{{ $image->id }}" data-w="{{$dataW}}" data-h="{{$dataH}}">
 			<div class="card rounded-4 overflow-hidden d-flex flex-column p-2 shadow-sm hovercard prompt-card-item prompt-card-bg">
 				
 				<!-- 1. Top Image Section with Badges Overlay -->
@@ -136,15 +136,16 @@
 
 					<!-- Bottom Action Controls Bar -->
 					<div class="d-flex align-items-center justify-content-between gap-2">
-						<!-- View Entire Collection Button (Left Side) -->
-						@php
-							$photoshootUrl = ($image->photoshoot && !empty($image->photoshoot->slug))
-								? url('photoshoots/' . $image->photoshoot->slug)
-								: url('photoshoots');
-						@endphp
-						<a href="{{ $photoshootUrl }}" class="btn fw-bold text-truncate btn-explore-product" title="View Entire Collection">
-							View Entire Collection
+						<!-- View Photoshoot / Prompt Link (Left Side) -->
+						@if ($image->photoshoot && !empty($image->photoshoot->slug))
+						<a href="{{ url('photoshoots/' . $image->photoshoot->slug) }}" class="btn fw-bold text-truncate btn-explore-product" title="{{ $image->photoshoot->title }}">
+							View Photoshoot
 						</a>
+						@else
+						<a href="{{ url('prompt', $image->slug) }}" class="btn fw-bold text-truncate btn-explore-product" title="{{ $image->title }}">
+							View Prompt
+						</a>
+						@endif
 
 						<!-- Right Action Buttons (Share Circle + Copy Pill with Icon) -->
 						<div class="d-flex align-items-center gap-2 flex-shrink-0">
@@ -168,7 +169,3 @@
 		</div>
 	@endforeach
 </div><!-- flex-images -->
-
-@if ($images->count() && request()->ajax())
-	@include('includes.pagination-links')
-@endif

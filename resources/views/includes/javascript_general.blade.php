@@ -6,6 +6,7 @@
 <script src="{{ asset('public/js/fleximages/jquery.flex-images.min.js') }}"></script>
 <script src="{{ asset('public/js/timeago/jqueryTimeago_'.Lang::locale().'.js') }}"></script>
 <script src="{{ asset('public/js/functions.js') }}?v={{$settings->version}}"></script>
+<script src="{{ asset('public/js/infinite-scroll.js') }}?v={{$settings->version}}"></script>
 <script src="{{ asset('public/js/install-app.js') }}?v={{$settings->version}}"></script>
 <script src="{{ asset('public/js/switch-theme.js') }}?v={{$settings->version}}"></script>
 <script src="https://cdn.jsdelivr.net/npm/glightbox/dist/js/glightbox.min.js"></script>

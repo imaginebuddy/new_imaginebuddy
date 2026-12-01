@@ -5,7 +5,7 @@ $image = $collection->collectionImages->take(3);
 $totalImages = $collection->collectionImages->count();
 @endphp
 
-<div class="col-md-4 mb-3 text-truncate">
+<div class="col-md-4 mb-3 text-truncate collection-card-item" data-infinite-id="ucol-{{ $collection->id }}">
   <a href="{{ url(($collection->creator->username ?? 'user').'/collection', $collection->id) }}"
     class="position-relative text-decoration-none">
     <div class="wrap-collection">

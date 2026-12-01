@@ -9,7 +9,7 @@
         <!-- Card Body -->
         <div class="skill-card-info">
             <!-- Badges -->
-            <div class="d-flex flex-wrap align-items-center gap-1.5 mb-2">
+            <div class="d-flex flex-wrap align-items-center gap-1 mb-2">
                 <span class="badge" style="font-size: 0.65rem; font-weight: 700; background: rgba(16, 185, 129, 0.12); color: #059669; border: 1px solid rgba(16, 185, 129, 0.25); border-radius: 9999px; padding: 2px 7px;">
                     Included in Pro + Skills
                 </span>

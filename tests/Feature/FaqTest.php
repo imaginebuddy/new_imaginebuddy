@@ -81,14 +81,19 @@ class FaqTest extends TestCase
     }
 
     /**
-     * Test XML sitemap includes /frequently-asked-questions.
+     * Test XML sitemap (/sitemap-core.xml) includes /frequently-asked-questions and /sitemaps.xml 301-redirects.
      */
     public function test_sitemap_contains_faq(): void
     {
-        $response = $this->get('/sitemaps.xml');
+        $legacy = $this->get('/sitemaps.xml');
+        $legacy->assertStatus(301);
+        $legacy->assertRedirect('https://www.imaginebuddy.com/sitemap_index.xml');
+
+        \App\Http\Controllers\SitemapController::clearCache();
+        $response = $this->get('/sitemap-core.xml');
 
         $response->assertStatus(200);
-        $response->assertSee(url('frequently-asked-questions'));
+        $response->assertSee('https://www.imaginebuddy.com/frequently-asked-questions', false);
     }
 
     /**

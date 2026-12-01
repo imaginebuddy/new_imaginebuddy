@@ -1,13 +1,11 @@
 {!! '<'.'?xml version="1.0" encoding="UTF-8"?>' !!}
 <sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+@foreach ($sitemaps as $sitemap)
   <sitemap>
-    <loc>{{ $mainSitemapUrl }}</loc>
-    <lastmod>{{ $mainLastMod }}</lastmod>
-  </sitemap>
-@foreach ($promptChunks as $chunk)
-  <sitemap>
-    <loc>{{ $chunk['url'] }}</loc>
-    <lastmod>{{ $chunk['lastmod'] }}</lastmod>
+    <loc>{{ $sitemap['url'] }}</loc>
+@if (!empty($sitemap['lastmod']))
+    <lastmod>{{ $sitemap['lastmod'] }}</lastmod>
+@endif
   </sitemap>
 @endforeach
 </sitemapindex>

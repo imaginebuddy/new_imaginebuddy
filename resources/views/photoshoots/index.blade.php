@@ -58,24 +58,20 @@
           @include('includes.photoshoot-card', ['photoshoot' => $photoshoot])
         @endforeach
       </div>
-      
-      <!-- Scroll Sentinel directly at the end of the photoshoot cards grid -->
-      <div id="photoshootsSentinel" class="w-100" style="height: 1px; visibility: hidden;"></div>
 
-      <!-- Crawlable Server-Side Pagination for Googlebot & Progressive Fallback -->
-      @if ($photoshoots->hasPages())
-        <div class="photoshoot-pagination-wrapper my-5 d-flex justify-content-center" id="photoshootsPagination">
-          {{ $photoshoots->appends(request()->query())->links('vendor.pagination.bootstrap-4') }}
-        </div>
-      @endif
-
-      <!-- Infinite Scroll Loader -->
-      <div id="photoshootsLoader" class="text-center py-4 my-2 d-none">
-        <div class="spinner-border text-primary" role="status" style="width: 2.2rem; height: 2.2rem;">
-          <span class="visually-hidden">Loading more...</span>
-        </div>
-        <p class="text-muted small mt-2 mb-0">Loading more photoshoots...</p>
-      </div>
+      @include('includes.infinite-scroll-footer', [
+        'paginator' => $photoshoots,
+        'paginationId' => 'photoshootsPagination',
+        'sentinelId' => 'photoshootsSentinel',
+        'loaderId' => 'photoshootsLoader',
+        'errorId' => 'photoshootsError',
+        'endId' => 'photoshootsEnd',
+        'statusId' => 'photoshootsStatus',
+        'loadMoreId' => 'photoshootsLoadMore',
+        'retryId' => 'photoshootsRetry',
+        'itemLabel' => 'photoshoots',
+        'paginationView' => 'vendor.pagination.bootstrap-4',
+      ])
 
     @else
       <div class="text-center py-5 my-5 bg-card-custom rounded-4 border border-custom p-5">
@@ -442,89 +438,24 @@
     centerActiveCategory(false);
   });
 
-  var state = {
-    page: {{ $photoshoots->hasMorePages() ? ($photoshoots->currentPage() + 1) : 'null' }},
-    hasMore: {{ $photoshoots->hasMorePages() ? 'true' : 'false' }},
-    loading: false,
-    category: '{{ $categorySlug }}'
-  };
-
-  // Hide server-rendered pagination when interactive infinite scroll is active
-  if (state.hasMore) {
-    $('#photoshootsPagination').addClass('d-none');
-  }
-
-  function checkScrollLoad() {
-    if (state.loading || !state.hasMore || !state.page) return;
-
-    var $container = $('#photoshootsContainer');
-    if (!$container.length) return;
-
-    var containerBottom = $container.offset().top + $container.outerHeight();
-    var currentScroll = $(window).scrollTop() + $(window).height();
-
-    // Trigger loading 500px before reaching the end of the photoshoot cards grid
-    if (currentScroll >= containerBottom - 500) {
-      fetchNextPage();
-    }
-  }
-
-  function fetchNextPage() {
-    if (state.loading || !state.hasMore || !state.page) return;
-
-    state.loading = true;
-    $('#photoshootsLoader').removeClass('d-none');
-
-    $.ajax({
-      url: '{{ url("photoshoots") }}',
-      type: 'GET',
-      data: {
-        category: state.category,
-        page: state.page
-      },
-      dataType: 'json',
-      success: function(response) {
-        if (response.html && response.html.trim() !== '') {
-          $('#photoshootsContainer').append(response.html);
-        }
-
-        state.hasMore = response.hasMore;
-        state.page = response.nextPage;
-        state.loading = false;
-        $('#photoshootsLoader').addClass('d-none');
-
-        // Check again after DOM update in case new bottom is already in view
-        setTimeout(checkScrollLoad, 150);
-      },
-      error: function() {
-        state.loading = false;
-        $('#photoshootsLoader').addClass('d-none');
-        // If AJAX load fails, reveal standard pagination as a reliable fallback
-        $('#photoshootsPagination').removeClass('d-none');
-      }
+  if (window.ImagineInfiniteScroll && document.getElementById('photoshootsContainer')) {
+    window.ImagineInfiniteScroll.create({
+      containerSelector: '#photoshootsContainer',
+      itemSelector: '.photoshoot-item',
+      paginationSelector: '#photoshootsPagination',
+      sentinelSelector: '#photoshootsSentinel',
+      loaderSelector: '#photoshootsLoader',
+      errorSelector: '#photoshootsError',
+      endSelector: '#photoshootsEnd',
+      statusSelector: '#photoshootsStatus',
+      loadMoreBtnSelector: '#photoshootsLoadMore',
+      retryBtnSelector: '#photoshootsRetry',
+      currentPage: {{ $photoshoots->currentPage() }},
+      hasMore: {{ $photoshoots->hasMorePages() ? 'true' : 'false' }},
+      nextPage: {{ $photoshoots->hasMorePages() ? ($photoshoots->currentPage() + 1) : 'null' }},
+      rootMargin: '600px 0px 600px 0px'
     });
   }
-
-  // IntersectionObserver for early and smooth infinite scroll triggering
-  if ('IntersectionObserver' in window) {
-    var sentinelEl = document.getElementById('photoshootsSentinel');
-    if (sentinelEl) {
-      var observer = new IntersectionObserver(function(entries) {
-        if (entries[0].isIntersecting) {
-          checkScrollLoad();
-        }
-      }, {
-        rootMargin: '600px 0px 600px 0px'
-      });
-      observer.observe(sentinelEl);
-    }
-  }
-
-  $(window).on('scroll resize', checkScrollLoad);
-
-  $(document).ready(function() {
-    checkScrollLoad();
-  });
 })(jQuery);
 </script>
 @endsection

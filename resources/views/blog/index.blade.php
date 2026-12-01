@@ -131,12 +131,18 @@
             @endforeach
           </div>
 
-          <!-- Pagination -->
-          @if ($posts->hasPages())
-            <div class="d-flex justify-content-center mt-5">
-              {{ $posts->appends(request()->query())->onEachSide(1)->links() }}
-            </div>
-          @endif
+          @include('includes.infinite-scroll-footer', [
+            'paginator' => $posts,
+            'paginationId' => 'blogPagination',
+            'sentinelId' => 'blogSentinel',
+            'loaderId' => 'blogLoader',
+            'errorId' => 'blogError',
+            'endId' => 'blogEnd',
+            'statusId' => 'blogStatus',
+            'loadMoreId' => 'blogLoadMore',
+            'retryId' => 'blogRetry',
+            'itemLabel' => 'articles',
+          ])
 
         @else
           <div class="text-center py-5 my-4 bg-card-custom rounded-4 border border-custom p-5">
@@ -282,6 +288,24 @@ document.addEventListener('DOMContentLoaded', function() {
   window.addEventListener('resize', function() {
     centerActiveCategory(false);
   });
+
+  if (window.ImagineInfiniteScroll && document.getElementById('blogPostsContainer')) {
+    window.ImagineInfiniteScroll.create({
+      containerSelector: '#blogPostsContainer',
+      itemSelector: '.blog-item',
+      paginationSelector: '#blogPagination',
+      sentinelSelector: '#blogSentinel',
+      loaderSelector: '#blogLoader',
+      errorSelector: '#blogError',
+      endSelector: '#blogEnd',
+      statusSelector: '#blogStatus',
+      loadMoreBtnSelector: '#blogLoadMore',
+      retryBtnSelector: '#blogRetry',
+      currentPage: {{ $posts->currentPage() }},
+      hasMore: {{ $posts->hasMorePages() ? 'true' : 'false' }},
+      nextPage: {{ $posts->hasMorePages() ? ($posts->currentPage() + 1) : 'null' }}
+    });
+  }
 });
 </script>
 @endsection

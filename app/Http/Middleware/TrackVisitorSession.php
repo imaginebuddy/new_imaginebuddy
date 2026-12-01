@@ -13,14 +13,16 @@ class TrackVisitorSession
      */
     public function handle(Request $request, Closure $next)
     {
-        // Don't track admin panel, image previews, static file routes, or internal API pings
+        // Don't track admin panel, image previews, static file routes, legacy purge URLs, sitemaps, or internal API pings
         $isAdminOrInternal = $request->is(
-            'panel*', 
-            'panel/admin*', 
-            'analytics/ping', 
-            'analytics/event', 
-            'files/*', 
+            'panel*',
+            'panel/admin*',
+            'analytics/ping',
+            'analytics/event',
+            'files/*',
             'files/preview/*',
+            'photo/*',
+            'sitemap*.xml',
             'sitemaps*.xml'
         );
 

@@ -2,6 +2,7 @@
 <html>
   <head>
     <meta charset="UTF-8">
+    <meta name="robots" content="noindex, nofollow">
     <title>410 Gone</title>
     <link href="{{ asset('public/css/core.min.css') }}" rel="stylesheet">
     <link href="{{ asset('public/css/styles.css') }}" rel="stylesheet">

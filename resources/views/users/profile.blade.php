@@ -203,30 +203,23 @@
                 @if (isset($images) && $images->total() != 0)
                     <div class="dataResult">
                         @include('includes.images')
-                        <div id="linkPagination" class="d-none">
-                            @include('includes.pagination-links')
-                        </div>
-                    </div>
-
-                    <!-- Infinite Scroll Loader -->
-                    <div id="infiniteScrollLoader" class="text-center py-4 my-3 d-none">
-                        <div class="spinner-border text-primary" role="status" style="width: 2.2rem; height: 2.2rem;">
-                            <span class="visually-hidden">Loading...</span>
-                        </div>
-                        <p class="text-muted small mt-2 mb-0">Loading more prompts...</p>
+                        @include('includes.infinite-scroll-footer', ['paginator' => $images, 'itemLabel' => 'prompts'])
                     </div>
                 @elseif (isset($followers) && $followers->count() != 0)
-                    <div class="row dataResult">
+                    <div class="row dataResult" id="profileUsersGrid">
                         @include('includes.users', ['users' => $followers])
                     </div>
+                    @include('includes.infinite-scroll-footer', ['paginator' => $followers, 'itemLabel' => 'creators'])
                 @elseif (isset($following) && $following->count() != 0)
-                    <div class="row dataResult">
+                    <div class="row dataResult" id="profileUsersGrid">
                         @include('includes.users', ['users' => $following])
                     </div>
+                    @include('includes.infinite-scroll-footer', ['paginator' => $following, 'itemLabel' => 'creators'])
                 @elseif (isset($collections) && $collections->count() != 0)
-                    <div class="row dataResult">
+                    <div class="row dataResult" id="profileCollectionsGrid">
                         @include('includes.collections-grid', ['data' => $collections])
                     </div>
+                    @include('includes.infinite-scroll-footer', ['paginator' => $collections, 'itemLabel' => 'collections'])
                 @else
                     <h5 class="mt-0 fw-light text-center">
                         <span class="w-100 d-block mb-2 display-1 text-muted">
@@ -299,11 +292,6 @@
     @endauth
 
     <!-- container wrap-ui -->
-<style>
-#linkPagination {
-    display: none !important;
-}
-</style>
 @endsection
 
 @section('javascript')
@@ -313,82 +301,45 @@
         });
 
         @if (isset($images))
-        var state = {
-            page: {{ $images->hasMorePages() ? 2 : 'null' }},
-            hasMore: {{ $images->hasMorePages() ? 'true' : 'false' }},
-            loading: false
-        };
-
-        $('#linkPagination').hide();
-
-        function checkScrollLoad() {
-            if (state.loading || !state.hasMore || !state.page) return;
-
-            var scrollTop = $(window).scrollTop();
-            var windowHeight = $(window).height();
-            var docHeight = $(document).height();
-
-            if (scrollTop + windowHeight >= docHeight - 500) {
-                loadNextPage();
-            }
-        }
-
-        function loadNextPage() {
-            state.loading = true;
-            $('#infiniteScrollLoader').removeClass('d-none');
-
-            var currentUrl = new URL(window.location.href);
-            currentUrl.searchParams.set('page', state.page);
-
-            $.ajax({
-                url: currentUrl.toString(),
-                type: 'GET',
-                headers: {
-                    'X-Requested-With': 'XMLHttpRequest'
-                },
-                success: function(response) {
-                    if (response) {
-                        var htmlContent = typeof response === 'object' && response.html ? response.html : response;
-                        var $wrapper = $('<div>').html(htmlContent);
-                        var $newItems = $wrapper.find('.item');
-
-                        if ($newItems.length > 0) {
-                            $('#imagesFlex').append($newItems);
-                            if ($('#imagesFlex').length && $.fn.flexImages) {
-                                $('#imagesFlex').flexImages({ rowHeight: 580 });
-                            }
-                            state.page++;
-
-                            if (typeof response === 'object' && typeof response.hasMore !== 'undefined') {
-                                state.hasMore = response.hasMore;
-                            } else {
-                                var hasNext = $wrapper.find('#linkPagination .pagination .next, #linkPagination .pagination [rel="next"]').length > 0;
-                                state.hasMore = hasNext;
-                            }
-                        } else {
-                            state.hasMore = false;
-                        }
-                    } else {
-                        state.hasMore = false;
-                    }
-
-                    state.loading = false;
-                    $('#infiniteScrollLoader').addClass('d-none');
-                    $('#linkPagination').hide();
-                },
-                error: function() {
-                    state.loading = false;
-                    $('#infiniteScrollLoader').addClass('d-none');
-                }
+        if (window.ImagineInfiniteScroll && document.getElementById('imagesFlex')) {
+            window.ImagineInfiniteScroll.create({
+                containerSelector: '#imagesFlex',
+                itemSelector: '.item',
+                currentPage: {{ $images->currentPage() }},
+                hasMore: {{ $images->hasMorePages() ? 'true' : 'false' }},
+                nextPage: {{ $images->hasMorePages() ? ($images->currentPage() + 1) : 'null' }}
             });
         }
-
-        $(window).on('scroll resize', checkScrollLoad);
-
-        $(document).ready(function() {
-            $('#linkPagination').hide();
-            checkScrollLoad();
-        });
+        @elseif (isset($followers))
+        if (window.ImagineInfiniteScroll && document.getElementById('profileUsersGrid')) {
+            window.ImagineInfiniteScroll.create({
+                containerSelector: '#profileUsersGrid',
+                itemSelector: '.user-card-item',
+                currentPage: {{ $followers->currentPage() }},
+                hasMore: {{ $followers->hasMorePages() ? 'true' : 'false' }},
+                nextPage: {{ $followers->hasMorePages() ? ($followers->currentPage() + 1) : 'null' }}
+            });
+        }
+        @elseif (isset($following))
+        if (window.ImagineInfiniteScroll && document.getElementById('profileUsersGrid')) {
+            window.ImagineInfiniteScroll.create({
+                containerSelector: '#profileUsersGrid',
+                itemSelector: '.user-card-item',
+                currentPage: {{ $following->currentPage() }},
+                hasMore: {{ $following->hasMorePages() ? 'true' : 'false' }},
+                nextPage: {{ $following->hasMorePages() ? ($following->currentPage() + 1) : 'null' }}
+            });
+        }
+        @elseif (isset($collections))
+        if (window.ImagineInfiniteScroll && document.getElementById('profileCollectionsGrid')) {
+            window.ImagineInfiniteScroll.create({
+                containerSelector: '#profileCollectionsGrid',
+                itemSelector: '.collection-card-item',
+                currentPage: {{ $collections->currentPage() }},
+                hasMore: {{ $collections->hasMorePages() ? 'true' : 'false' }},
+                nextPage: {{ $collections->hasMorePages() ? ($collections->currentPage() + 1) : 'null' }}
+            });
+        }
         @endif
 
         let share = document.querySelector('#shareBtn');

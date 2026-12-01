@@ -57,7 +57,11 @@ class RedirectUrlsMiddleware
         $pathWithQuery = $queryString ? ($pathLower . '?' . $queryString) : $pathLower;
 
         // 4. Retrieve cached active redirects map (O(1) lookup)
-        $map = UrlRedirect::getCachedMap();
+        try {
+            $map = UrlRedirect::getCachedMap();
+        } catch (\Throwable $e) {
+            return $next($request);
+        }
         if (empty($map)) {
             return $next($request);
         }
@@ -74,14 +78,7 @@ class RedirectUrlsMiddleware
             return $next($request);
         }
 
-        // 6. Build final destination URL
-        $destination = UrlRedirect::buildDestinationUrl(
-            $matched['destination_url'],
-            $queryString,
-            $matched['preserve_query']
-        );
-
-        // 7. Increment hit count & record timestamp
+        // 6. Increment hit count & record timestamp
         try {
             UrlRedirect::where('id', $matched['id'])->increment('hits_count');
             UrlRedirect::where('id', $matched['id'])->update(['last_used_at' => now()]);
@@ -89,7 +86,19 @@ class RedirectUrlsMiddleware
             // Keep redirect working even if hit counter write fails
         }
 
-        // 8. Execute redirect
+        // 7. Handle explicit 410 Gone rules
+        if ((int) $matched['redirect_type'] === 410) {
+            return response()->view('errors.410', [], 410)
+                ->header('X-Robots-Tag', 'noindex, nofollow');
+        }
+
+        // 8. Build final destination URL and execute redirect
+        $destination = UrlRedirect::buildDestinationUrl(
+            $matched['destination_url'],
+            $queryString,
+            $matched['preserve_query']
+        );
+
         return redirect()->to($destination, $matched['redirect_type']);
     }
 }

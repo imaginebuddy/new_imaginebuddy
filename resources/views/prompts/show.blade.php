@@ -35,71 +35,6 @@
 @section('keywords_custom'){{ $pageKeywords }}@endsection
 
 @section('content')
-<!-- Structured Data: BreadcrumbList -->
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "BreadcrumbList",
-  "itemListElement": [
-    {
-      "@type": "ListItem",
-      "position": 1,
-      "name": "Home",
-      "item": "{{ url('/') }}"
-    },
-    {
-      "@type": "ListItem",
-      "position": 2,
-      "name": "Prompts",
-      "item": "{{ url('prompts') }}"
-    },
-    @if ($collection->category)
-    {
-      "@type": "ListItem",
-      "position": 3,
-      "name": "{{ $collection->category->name }}",
-      "item": "{{ url('prompts') }}?category={{ $collection->category->slug }}"
-    },
-    {
-      "@type": "ListItem",
-      "position": 4,
-      "name": "{{ $collection->title }}",
-      "item": "{{ $canonicalUrl }}"
-    }
-    @else
-    {
-      "@type": "ListItem",
-      "position": 3,
-      "name": "{{ $collection->title }}",
-      "item": "{{ $canonicalUrl }}"
-    }
-    @endif
-  ]
-}
-</script>
-
-<!-- Structured Data: FAQPage Schema -->
-@if (!empty($faqs))
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "FAQPage",
-  "mainEntity": [
-    @foreach ($faqs as $fIndex => $faq)
-    {
-      "@type": "Question",
-      "name": {!! json_encode($faq['question']) !!},
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": {!! json_encode($faq['answer']) !!}
-      }
-    }{{ $fIndex < count($faqs) - 1 ? ',' : '' }}
-    @endforeach
-  ]
-}
-</script>
-@endif
-
 <div class="prompts-detail-wrapper">
 
   <!-- ============================================================== -->
@@ -258,24 +193,12 @@
         @if ($images->total() != 0)
           <div class="dataResult">
             @include('includes.images', ['images' => $images])
-
-            <!-- Crawlable Pagination for Googlebot & Progressive Fallback -->
-            @if ($images->hasPages())
-              <div id="linkPagination" class="my-4 d-flex justify-content-center">
-                {{ $images->appends(request()->query())->links('vendor.pagination.bootstrap-4') }}
-              </div>
-            @endif
-          </div>
-
-          <!-- Scroll Sentinel for Prompts Grid -->
-          <div id="promptsSentinel" class="w-100" style="height: 1px; visibility: hidden;"></div>
-
-          <!-- Infinite Scroll Loader -->
-          <div id="infiniteScrollLoader" class="text-center py-4 my-3 d-none">
-            <div class="spinner-border text-primary" role="status" style="width: 2.2rem; height: 2.2rem;">
-              <span class="visually-hidden">Loading...</span>
-            </div>
-            <p class="text-muted small mt-2 mb-0">Loading more prompts...</p>
+            @include('includes.infinite-scroll-footer', [
+              'paginator' => $images,
+              'sentinelId' => 'promptsSentinel',
+              'itemLabel' => 'prompts',
+              'paginationView' => 'vendor.pagination.bootstrap-4',
+            ])
           </div>
         @else
           <div class="text-center py-5 my-4 bg-card-custom rounded-4 border border-custom p-4 p-md-5">
@@ -434,9 +357,10 @@
       <!-- ============================================================== -->
       @if ($collection->show_metrics_section ?? true)
       @php
+        $categoryLabel = $collection->category ? $collection->category->name : 'Commercial';
         $metricsEyebrow = $collection->metrics_eyebrow ?: 'PROVEN IMPACT';
-        $metricsTitle = $collection->metrics_title ?: 'Measurable Results Across Fashion Brands & Agencies';
-        $metricsSubtitle = $collection->metrics_subtitle ?: "Real metrics reported by D2C apparel houses, independent fashion designers, and commercial creative agencies switching to Imaginebuddy's adaptive prompt workflows.";
+        $metricsTitle = $collection->metrics_title ?: 'Measurable Results Across ' . $categoryLabel . ' Brands & Agencies';
+        $metricsSubtitle = $collection->metrics_subtitle ?: "Real metrics reported by D2C brands, e-commerce sellers, and creative agencies switching to Imaginebuddy's adaptive prompt workflows.";
         $metricCards = $collection->metrics_item_list;
       @endphp
       <section class="metrics-impact-section mb-5 pt-3 pb-2" id="provenImpact">
@@ -599,6 +523,43 @@
         <div class="row g-4">
           @foreach ($relatedCollections as $related)
             @include('includes.prompt-collection-card', ['collection' => $related])
+          @endforeach
+        </div>
+      </div>
+      @endif
+
+      @if (isset($relatedPhotoshoots) && $relatedPhotoshoots->isNotEmpty())
+      <div class="mb-5 pt-4 border-top border-custom">
+        <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-2">
+          <div>
+            <span class="badge badge-dark-custom rounded-pill px-3 py-1 fw-bold text-uppercase mb-2" style="font-size: 0.7rem; letter-spacing: 0.5px;">
+              AI Photoshoot Workflows
+            </span>
+            <h2 class="fw-bold title-custom mb-1 h3">
+              Related AI Photoshoots
+            </h2>
+            <p class="text-muted small mb-0">Pair these prompt sets with ready-to-shoot commercial photoshoot kits.</p>
+          </div>
+          <a href="{{ url('photoshoots') }}" class="btn btn-sm btn-outline-custom rounded-pill px-3 py-2 fw-medium">
+            View All Photoshoots <i class="bi bi-arrow-right ms-2"></i>
+          </a>
+        </div>
+
+        <div class="row g-4">
+          @foreach ($relatedPhotoshoots as $ps)
+          <div class="col-md-6 col-lg-3">
+            <a href="{{ url('photoshoots', $ps->slug) }}" class="card h-100 border border-custom rounded-4 overflow-hidden text-decoration-none shadow-sm">
+              <div class="ratio ratio-4x3 bg-light overflow-hidden">
+                @if (!empty($ps->cover_image_url))
+                  <img src="{{ $ps->cover_image_url }}" alt="{{ $ps->title }}" class="w-100 h-100 object-fit-cover" loading="lazy">
+                @endif
+              </div>
+              <div class="card-body p-3">
+                <div class="fw-bold text-body mb-1">{{ $ps->title }}</div>
+                <div class="small text-muted">Explore photoshoot prompts &rarr;</div>
+              </div>
+            </a>
+          </div>
           @endforeach
         </div>
       </div>
@@ -949,119 +910,20 @@
 (function($) {
   "use strict";
 
-  var state = {
-    page: {{ $images->hasMorePages() ? ($images->currentPage() + 1) : 'null' }},
-    hasMore: {{ $images->hasMorePages() ? 'true' : 'false' }},
-    loading: false
-  };
-
-  // Hide server-rendered pagination when interactive infinite scroll is active
-  if (state.hasMore) {
-    $('#linkPagination').addClass('d-none');
-  }
-
-  function checkScrollLoad() {
-    if (state.loading || !state.hasMore || !state.page) return;
-
-    var $target = $('#promptsSentinel');
-    if (!$target.length) {
-      $target = $('#imagesFlex');
-    }
-    if (!$target.length) return;
-
-    var targetTop = $target.offset().top;
-    var currentScroll = $(window).scrollTop() + $(window).height();
-
-    // Trigger loading early (500px before reaching the end of the prompts grid)
-    if (currentScroll >= targetTop - 500) {
-      loadNextPage();
-    }
-  }
-
-  function loadNextPage() {
-    if (state.loading || !state.hasMore || !state.page) return;
-
-    state.loading = true;
-    $('#infiniteScrollLoader').removeClass('d-none');
-
-    var currentUrl = new URL(window.location.href);
-    currentUrl.searchParams.set('page', state.page);
-
-    $.ajax({
-      url: currentUrl.toString(),
-      type: 'GET',
-      dataType: 'json',
-      headers: {
-        'Accept': 'application/json',
-        'X-Requested-With': 'XMLHttpRequest'
-      },
-      success: function(response) {
-        if (response && response.html) {
-          var $wrapper = $('<div>').html(response.html);
-          var $newItems = $wrapper.find('.item');
-
-          if ($newItems.length > 0) {
-            $('#imagesFlex').append($newItems);
-
-            state.hasMore = !!response.hasMore;
-            state.page = response.nextPage;
-
-            var currentCount = $('#imagesFlex').find('.item').length;
-            $('#showingCount').text(currentCount);
-
-            setTimeout(checkScrollLoad, 150);
-          } else {
-            state.hasMore = false;
-          }
-        } else if (typeof response === 'string' && response.trim() !== '') {
-          var $wrapper = $('<div>').html(response);
-          var $newItems = $wrapper.find('.item');
-
-          if ($newItems.length > 0) {
-            $('#imagesFlex').append($newItems);
-            state.page++;
-
-            var hasNext = $wrapper.find('#linkPagination .pagination .next, #linkPagination .pagination [rel="next"]').length > 0;
-            state.hasMore = hasNext;
-
-            var currentCount = $('#imagesFlex').find('.item').length;
-            $('#showingCount').text(currentCount);
-
-            setTimeout(checkScrollLoad, 150);
-          } else {
-            state.hasMore = false;
-          }
-        } else {
-          state.hasMore = false;
-        }
-
-        state.loading = false;
-        $('#infiniteScrollLoader').addClass('d-none');
-      },
-      error: function() {
-        state.loading = false;
-        $('#infiniteScrollLoader').addClass('d-none');
-        $('#linkPagination').removeClass('d-none');
+  if (window.ImagineInfiniteScroll && document.getElementById('imagesFlex')) {
+    window.ImagineInfiniteScroll.create({
+      containerSelector: '#imagesFlex',
+      itemSelector: '.item',
+      sentinelSelector: '#promptsSentinel',
+      currentPage: {{ $images->currentPage() }},
+      hasMore: {{ $images->hasMorePages() ? 'true' : 'false' }},
+      nextPage: {{ $images->hasMorePages() ? ($images->currentPage() + 1) : 'null' }},
+      rootMargin: '600px 0px 600px 0px',
+      onAfterAppend: function() {
+        $('#showingCount').text($('#imagesFlex').find('.item').length);
       }
     });
   }
-
-  // IntersectionObserver for early prompt grid infinite scroll
-  if ('IntersectionObserver' in window) {
-    var sentinelEl = document.getElementById('promptsSentinel');
-    if (sentinelEl) {
-      var observer = new IntersectionObserver(function(entries) {
-        if (entries[0].isIntersecting) {
-          loadNextPage();
-        }
-      }, {
-        rootMargin: '600px 0px 600px 0px'
-      });
-      observer.observe(sentinelEl);
-    }
-  }
-
-  $(window).on('scroll resize', checkScrollLoad);
 
   // Interactive Before/After Split Comparison Slider (Hover & Touch)
   function initShortcutSlider() {
@@ -1129,7 +991,6 @@
   }
 
   $(document).ready(function() {
-    checkScrollLoad();
     initShortcutSlider();
   });
 })(jQuery);

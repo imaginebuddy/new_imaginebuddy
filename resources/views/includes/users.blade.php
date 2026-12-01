@@ -19,7 +19,7 @@ if (auth()->check()) {
   	$images = $user->images->take(3);
 
  @endphp
-<div class="col-md-4 mb-4">
+<div class="col-md-4 mb-4 user-card-item" data-infinite-id="user-{{ $user->id }}">
 <div class="card card-updates h-100 card-user-profile shadow-sm">
 	<div class="card-cover" style="background: @if ($user->cover != '') url({{ Storage::url(config('path.cover').$user->cover) }})  @endif #505050 center center; background-size: cover;"></div>
 	<div class="card-avatar">

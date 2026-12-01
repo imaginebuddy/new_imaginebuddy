@@ -14,6 +14,7 @@ use App\Models\Withdrawals;
 use App\Models\AdminSettings;
 use App\Models\UsersReported;
 use App\Models\ImagesReported;
+use App\Models\SeoLandingPage;
 use Illuminate\Support\ServiceProvider;
 
 class ViewServiceProvider extends ServiceProvider
@@ -61,6 +62,15 @@ class ViewServiceProvider extends ServiceProvider
 			));
 		} catch (\Exception $e) {
 		}
+
+		view()->composer('includes.navbar', function ($view) {
+			try {
+				$exploreVerticals = SeoLandingPage::getAvailableVerticals();
+			} catch (\Throwable $e) {
+				$exploreVerticals = [];
+			}
+			$view->with('exploreVerticals', $exploreVerticals);
+		});
 	}
 
 	/**

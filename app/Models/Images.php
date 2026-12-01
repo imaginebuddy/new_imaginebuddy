@@ -155,6 +155,13 @@ class Images extends Model
 	 	 return $this->belongsTo(Photoshoot::class, 'photoshoot_id');
 	 }
 
+	 public function promptCollections()
+	 {
+		return $this->belongsToMany(PromptCollection::class, 'prompt_collection_items', 'image_id', 'prompt_collection_id')
+			->where('prompt_collections.status', 'active')
+			->withPivot(['custom_shot_type', 'custom_prompt_override', 'sort_order']);
+	 }
+
 	 public function collections()
 	 {
 	 	 return $this->belongsTo(Collections::class);

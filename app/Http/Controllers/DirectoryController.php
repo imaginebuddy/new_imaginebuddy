@@ -39,9 +39,8 @@ class DirectoryController extends Controller
         // Apply SEO Override
         Helper::seo()->override([
             'title' => 'ImagineBuddy Directory — AI Prompts, Product Photography & Tools',
-            'meta_title' => 'ImagineBuddy Directory — AI Prompts, Product Photography & Tools',
-            'meta_description' => 'Explore the ImagineBuddy directory to discover AI image prompts, product photography collections, creative styles, free tools, and practical resources.',
-            'canonical_url' => url('directory'),
+            'description' => 'Explore the ImagineBuddy directory to discover AI image prompts, product photography collections, creative styles, free tools, and practical resources.',
+            'canonical' => Helper::seo()->canonicalUrl('directory'),
         ]);
 
         $data = Cache::remember('imaginebuddy_directory_dataset', now()->addMinutes(self::CACHE_MINUTES), function () {
@@ -596,35 +595,35 @@ class DirectoryController extends Controller
                     'Luxury D2C Beauty & Skincare Campaign',
                     'Water splashes, acrylic pedestals, soft diffused rim light, and frosted glass dropper bottles.',
                     'bi-droplet-half',
-                    'beauty-and-skincare-prompts'
+                    'beauty-and-skincare'
                 ),
                 $resolveCategoryGoal(
                     ['jewellery-and-accessories', 'jewellery', 'jewelry'],
                     'High-End Jewellery Macro Sparkle & Reflections',
                     'Faceted diamond fire, brushed 18k gold reflections on deep slate or rich velvet surfaces.',
                     'bi-gem',
-                    'jewellery-and-accessories-prompts'
+                    'jewellery-and-accessories'
                 ),
                 $resolveCategoryGoal(
                     ['fashion-and-apparel', 'fashion', 'apparel'],
                     'Apparel & Fashion Ghost Mannequin / On-Model',
                     'Wrinkle-free garment shape, stitch-level macro texture, and editorial streetwear lookbooks.',
                     'bi-person-standing',
-                    'fashion-and-apparel-prompts'
+                    'fashion-and-apparel'
                 ),
                 $resolveCategoryGoal(
                     ['electronics-and-gadgets', 'electronics', 'gadgets'],
                     'Modern Minimalist Tech & Consumer Gadgets',
                     'Exploded perspective, matte tactile finishes, brushed metal, and futuristic clean studio scenes.',
                     'bi-phone',
-                    'electronics-and-gadgets-prompts'
+                    'electronics-and-gadgets'
                 ),
                 $resolveCategoryGoal(
                     ['foods-and-drinks', 'food', 'drinks'],
                     'Gourmet Food & Pouring Beverage Motion',
                     'Condensation droplets, ice cube splash, steam wisps, and fresh farm ingredient styling.',
                     'bi-cup-hot',
-                    'foods-and-drinks-prompts'
+                    'foods-and-drinks'
                 ),
                 $resolveCategoryGoal(
                     ['health-and-supplements', 'supplements', 'personal-care'],

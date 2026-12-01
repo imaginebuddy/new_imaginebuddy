@@ -13,6 +13,7 @@ use App\Models\Images;
 use App\Models\Categories;
 use App\Models\Collections;
 use App\Models\Photoshoot;
+use App\Models\PromptCollection;
 use App\Models\Testimonial;
 use App\Models\ClientLogo;
 use App\Models\HomepageSetting;
@@ -84,6 +85,22 @@ class HomeController extends Controller
       ->take(6)
       ->get();
 
+    $featuredPromptCollections = PromptCollection::where('status', 'active')
+      ->with(['category', 'prompts' => function ($q) {
+        $q->where('images.status', 'active');
+      }])
+      ->withCount(['prompts as prompts_count' => function ($q) {
+        $q->where('images.status', 'active');
+      }])
+      ->whereHas('prompts', function ($q) {
+        $q->where('images.status', 'active');
+      })
+      ->orderBy('is_featured', 'desc')
+      ->orderBy('views_count', 'desc')
+      ->orderBy('id', 'desc')
+      ->take(6)
+      ->get();
+
     return view(
       'index.home',
       [
@@ -95,6 +112,7 @@ class HomeController extends Controller
         'testimonials' => $testimonials,
         'clientLogos' => $clientLogos,
         'latestPhotoshoots' => $latestPhotoshoots,
+        'featuredPromptCollections' => $featuredPromptCollections,
         'homeContent' => HomepageSetting::getSettings()
       ]
     );
@@ -168,7 +186,7 @@ class HomeController extends Controller
     $categories = Categories::where('mode', 'on')->orderBy('name')->get();
 
     if (request()->ajax()) {
-      return view('includes.images')->with($images)->render() . view('includes.pagination-links')->with($images)->render();
+      return $this->paginatedImagesResponse($images['images'], $images);
     }
 
     return view('default.search')->with($images)->with('categories', $categories);
@@ -187,15 +205,54 @@ class HomeController extends Controller
     return view('default.members')->withUsers($users);
   }
 
+  /**
+   * Abort with 404 for out-of-range pagination and mark empty valid listings noindex.
+   */
+  protected function guardPaginatorPageAndRobots($paginator): void
+  {
+    $page = request()->input('page');
+    if ($page !== null && $page !== '') {
+      if (!is_numeric($page) || (int) $page < 1 || (int) $page > $paginator->lastPage()) {
+        abort(404);
+      }
+    }
+
+    if ($paginator->total() === 0) {
+      Helper::seo()->override(['robots' => 'noindex, follow']);
+    }
+  }
+
+  /**
+   * Return JSON payload for infinite scroll callers or HTML partial for legacy AJAX requests.
+   */
+  protected function paginatedImagesResponse($images, array $viewData = [])
+  {
+    $payload = array_merge(['images' => $images], $viewData);
+    $html = view('includes.images', $payload)->render();
+
+    if (request()->wantsJson() || str_contains((string) request()->header('Accept'), 'application/json')) {
+      return response()->json([
+        'html' => $html,
+        'hasMore' => $images->hasMorePages(),
+        'nextPage' => $images->hasMorePages() ? ($images->currentPage() + 1) : null,
+        'currentPage' => $images->currentPage(),
+        'total' => $images->total(),
+      ]);
+    }
+
+    return $html . view('includes.pagination-links', $payload)->render();
+  }
+
   public function free()
   {
     Helper::seo()->setPage('prompts_free');
     $pageSettings = \App\Models\WebsitePageSetting::getByKey('prompts_free');
     $images = Query::freeImages();
+    $this->guardPaginatorPageAndRobots($images);
     $categories = Categories::where('mode', 'on')->orderBy('name')->get();
 
     if (request()->ajax()) {
-      return view('includes.images', ['images' => $images])->render() . view('includes.pagination-links', ['images' => $images])->render();
+      return $this->paginatedImagesResponse($images);
     }
 
     return view('index.explore', [
@@ -216,10 +273,11 @@ class HomeController extends Controller
     Helper::seo()->setPage('prompts_premium');
     $pageSettings = \App\Models\WebsitePageSetting::getByKey('prompts_premium');
     $images = Query::premiumImages();
+    $this->guardPaginatorPageAndRobots($images);
     $categories = Categories::where('mode', 'on')->orderBy('name')->get();
 
     if (request()->ajax()) {
-      return view('includes.images', ['images' => $images])->render() . view('includes.pagination-links', ['images' => $images])->render();
+      return $this->paginatedImagesResponse($images);
     }
 
     return view('index.explore', [
@@ -236,10 +294,11 @@ class HomeController extends Controller
     Helper::seo()->setPage('explore_latest');
     $pageSettings = \App\Models\WebsitePageSetting::getByKey('latest');
     $images = Query::latestImages();
+    $this->guardPaginatorPageAndRobots($images);
     $categories = Categories::where('mode', 'on')->orderBy('name')->get();
 
     if (request()->ajax()) {
-      return view('includes.images', ['images' => $images])->render() . view('includes.pagination-links', ['images' => $images])->render();
+      return $this->paginatedImagesResponse($images);
     }
 
     return view('index.explore', [
@@ -255,10 +314,11 @@ class HomeController extends Controller
   {
     Helper::seo()->setPage('explore_featured');
     $images = Query::featuredImages();
+    $this->guardPaginatorPageAndRobots($images);
     $categories = Categories::where('mode', 'on')->orderBy('name')->get();
 
     if (request()->ajax()) {
-      return view('includes.images', ['images' => $images])->render() . view('includes.pagination-links', ['images' => $images])->render();
+      return $this->paginatedImagesResponse($images);
     }
 
     return view('index.explore', [
@@ -275,10 +335,11 @@ class HomeController extends Controller
     Helper::seo()->setPage('explore_popular');
     $pageSettings = \App\Models\WebsitePageSetting::getByKey('popular');
     $images = Query::popularImages();
+    $this->guardPaginatorPageAndRobots($images);
     $categories = Categories::where('mode', 'on')->orderBy('name')->get();
 
     if (request()->ajax()) {
-      return view('includes.images', ['images' => $images])->render() . view('includes.pagination-links', ['images' => $images])->render();
+      return $this->paginatedImagesResponse($images);
     }
 
     return view('index.explore', [
@@ -293,10 +354,11 @@ class HomeController extends Controller
   public function commented()
   {
     $images = Query::commentedImages();
+    $this->guardPaginatorPageAndRobots($images);
     $categories = Categories::where('mode', 'on')->orderBy('name')->get();
 
     if (request()->ajax()) {
-      return view('includes.images', ['images' => $images])->render() . view('includes.pagination-links', ['images' => $images])->render();
+      return $this->paginatedImagesResponse($images);
     }
 
     return view('index.explore', [
@@ -312,10 +374,11 @@ class HomeController extends Controller
     Helper::seo()->setPage('explore_viewed');
     $pageSettings = \App\Models\WebsitePageSetting::getByKey('most_viewed');
     $images = Query::viewedImages();
+    $this->guardPaginatorPageAndRobots($images);
     $categories = Categories::where('mode', 'on')->orderBy('name')->get();
 
     if (request()->ajax()) {
-      return view('includes.images', ['images' => $images])->render() . view('includes.pagination-links', ['images' => $images])->render();
+      return $this->paginatedImagesResponse($images);
     }
 
     return view('index.explore', [
@@ -332,10 +395,11 @@ class HomeController extends Controller
     Helper::seo()->setPage('explore_downloads');
     $pageSettings = \App\Models\WebsitePageSetting::getByKey('most_downloads');
     $images = Query::downloadsImages();
+    $this->guardPaginatorPageAndRobots($images);
     $categories = Categories::where('mode', 'on')->orderBy('name')->get();
 
     if (request()->ajax()) {
-      return view('includes.images', ['images' => $images])->render() . view('includes.pagination-links', ['images' => $images])->render();
+      return $this->paginatedImagesResponse($images);
     }
 
     return view('index.explore', [
@@ -352,10 +416,11 @@ class HomeController extends Controller
     Helper::seo()->setPage('explore_copied');
     $pageSettings = \App\Models\WebsitePageSetting::getByKey('most_copied');
     $images = Query::copiedImages();
+    $this->guardPaginatorPageAndRobots($images);
     $categories = Categories::where('mode', 'on')->orderBy('name')->get();
 
     if (request()->ajax()) {
-      return view('includes.images', ['images' => $images])->render() . view('includes.pagination-links', ['images' => $images])->render();
+      return $this->paginatedImagesResponse($images);
     }
 
     return view('index.explore', [
@@ -370,7 +435,11 @@ class HomeController extends Controller
   public function categories()
   {
     $tab = request()->get('tab', 'categories');
-    $page = (int) request()->get('page', 1);
+    $pageParam = request()->input('page');
+    if ($pageParam !== null && $pageParam !== '' && (!is_numeric($pageParam) || (int) $pageParam < 1)) {
+      abort(404);
+    }
+    $page = max(1, (int) ($pageParam ?: 1));
     $q = trim(request()->get('q', ''));
     $initialLimit = 24;
     $perPage = 16;
@@ -393,8 +462,19 @@ class HomeController extends Controller
       }
     }
 
-    $initialCategories = $this->getPaginatedCategories(1, $initialLimit, $perPage, $q, $categoriesHasMore, $categoriesNextPage);
-    $initialTags = $this->getPaginatedTags(1, $initialLimit, $perPage, $q, $tagsHasMore, $tagsNextPage);
+    $catPage = ($tab !== 'tags') ? $page : 1;
+    $tagPage = ($tab === 'tags') ? $page : 1;
+    $initialCategories = $this->getPaginatedCategories($catPage, $initialLimit, $perPage, $q, $categoriesHasMore, $categoriesNextPage);
+    $initialTags = $this->getPaginatedTags($tagPage, $initialLimit, $perPage, $q, $tagsHasMore, $tagsNextPage);
+
+    if ($page > 1 && (($tab === 'tags' && empty($initialTags)) || ($tab !== 'tags' && $initialCategories->isEmpty()))) {
+      abort(404);
+    }
+
+    Helper::seo()->setPage('categories')->override([
+      'canonical' => Helper::seo()->canonicalUrl('categories'),
+      'robots' => ($tab === 'tags' || $q !== '') ? 'noindex, follow' : 'index, follow',
+    ]);
 
     return view('default.categories', [
       'categories' => $initialCategories,
@@ -404,6 +484,7 @@ class HomeController extends Controller
       'tagsHasMore' => $tagsHasMore,
       'tagsNextPage' => $tagsNextPage,
       'activeTab' => $tab,
+      'currentPage' => $page,
       'listingSettings' => \App\Models\CategoriesPageSetting::getSettings(),
     ]);
   }
@@ -495,7 +576,11 @@ class HomeController extends Controller
   {
     Helper::seo()->setPage('ai_models');
 
-    $page = (int) request()->get('page', 1);
+    $pageParam = request()->input('page');
+    if ($pageParam !== null && $pageParam !== '' && (!is_numeric($pageParam) || (int) $pageParam < 1)) {
+      abort(404);
+    }
+    $page = max(1, (int) ($pageParam ?: 1));
     $q = trim(request()->get('q', ''));
     $initialLimit = 24;
     $perPage = 16;
@@ -509,7 +594,10 @@ class HomeController extends Controller
       ]);
     }
 
-    $initialModels = $this->getPaginatedAiModels(1, $initialLimit, $perPage, $q, $modelsHasMore, $modelsNextPage);
+    $initialModels = $this->getPaginatedAiModels($page, $initialLimit, $perPage, $q, $modelsHasMore, $modelsNextPage);
+    if ($page > 1 && empty($initialModels)) {
+      abort(404);
+    }
 
     return view('default.ai-models', [
       'models' => $initialModels,
@@ -616,6 +704,7 @@ class HomeController extends Controller
     }
 
     $data = Query::aiModelImages($matchedModel);
+    $this->guardPaginatorPageAndRobots($data['images']);
 
     $otherModels = [];
     foreach ($configuredModels as $m) {
@@ -636,7 +725,7 @@ class HomeController extends Controller
     Helper::seo()->setEntity($aiModelEntity);
 
     if (request()->ajax()) {
-      return view('includes.images')->with($data)->render();
+      return $this->paginatedImagesResponse($data['images'], $data);
     }
 
     $data['modelContent'] = \App\Models\AiModelContent::getBySlug($slug, $matchedModel);
@@ -648,12 +737,18 @@ class HomeController extends Controller
   {
     $images = Query::categoryImages($slug);
 
+    if (!empty($images['redirectCanonicalSlug'])) {
+      return redirect('category/' . $images['redirectCanonicalSlug'], 301);
+    }
+
     if (isset($images['category'])) {
       Helper::seo()->setEntity($images['category']);
     }
 
+    $this->guardPaginatorPageAndRobots($images['images']);
+
     if (request()->ajax()) {
-      return view('includes.images')->with($images)->render();
+      return $this->paginatedImagesResponse($images['images'], $images);
     }
 
     return view('default.category')->with($images);
@@ -663,12 +758,18 @@ class HomeController extends Controller
   {
     $images = Query::subCategoryImages($slug, $subcategory);
 
+    if (!empty($images['redirectCanonicalPath'])) {
+      return redirect($images['redirectCanonicalPath'], 301);
+    }
+
     if (isset($images['subcategory'])) {
       Helper::seo()->setEntity($images['subcategory']);
     }
 
+    $this->guardPaginatorPageAndRobots($images['images']);
+
     if (request()->ajax()) {
-      return view('includes.images')->with($images)->render();
+      return $this->paginatedImagesResponse($images['images'], $images);
     }
 
     return view('default.subcategory')->with($images);
@@ -679,8 +780,13 @@ class HomeController extends Controller
     if (strlen($slug) > 3) {
       $images = Query::camerasImages($slug);
 
+      if ($images['total'] == 0) {
+        abort(404);
+      }
+      $this->guardPaginatorPageAndRobots($images['images']);
+
       if (request()->ajax()) {
-        return view('includes.images')->with($images)->render();
+        return $this->paginatedImagesResponse($images['images'], $images);
       }
 
       return view('default.cameras')->with($images);
@@ -723,7 +829,17 @@ class HomeController extends Controller
     }
 
     if (request()->ajax()) {
-      return view('includes.collections-grid', ['data' => $data])->render();
+      $html = view('includes.collections-grid', ['data' => $data])->render();
+      if (request()->wantsJson() || str_contains((string) request()->header('Accept'), 'application/json')) {
+        return response()->json([
+          'html' => $html,
+          'hasMore' => $data->hasMorePages(),
+          'nextPage' => $data->hasMorePages() ? ($data->currentPage() + 1) : null,
+          'currentPage' => $data->currentPage(),
+          'total' => $data->total(),
+        ]);
+      }
+      return $html;
     }
 
     return view('default.collections', ['title' => $title, 'data' => $data]);
@@ -832,10 +948,16 @@ class HomeController extends Controller
 
     if (strlen($slugClean) > 1) {
       $images = Query::tagsImages($slugClean);
+
+      if ($images['total'] == 0 && !request()->hasAny(['tier', 'sort', 'ai_model', 'category'])) {
+        abort(404);
+      }
+
+      $this->guardPaginatorPageAndRobots($images['images']);
       $categories = Categories::where('mode', 'on')->orderBy('name')->get();
 
       if (request()->ajax()) {
-        return view('includes.images')->with($images)->render() . view('includes.pagination-links')->with($images)->render();
+        return $this->paginatedImagesResponse($images['images'], $images);
       }
 
       return view('default.tags-show')->with($images)->with([
@@ -850,9 +972,10 @@ class HomeController extends Controller
   public function vectors()
   {
     $images = Query::vectors();
+    $this->guardPaginatorPageAndRobots($images);
 
     if (request()->ajax()) {
-      return view('includes.images', ['images' => $images])->render();
+      return $this->paginatedImagesResponse($images);
     }
 
     return view('index.explore', [
@@ -866,6 +989,11 @@ class HomeController extends Controller
   {
     Helper::seo()->setPage('photoshoots_index');
     $categorySlug = trim($request->get('category', ''));
+
+    $currentCategory = !empty($categorySlug) ? Categories::where('slug', $categorySlug)->where('mode', 'on')->first() : null;
+    if (!empty($categorySlug) && !$currentCategory) {
+      abort(404);
+    }
 
     $categories = Categories::where('mode', 'on')
       ->orderBy('name')
@@ -882,7 +1010,7 @@ class HomeController extends Controller
         $q->where('status', 'active');
       });
 
-    if (!empty($categorySlug)) {
+    if ($currentCategory) {
       $query->where(function ($q) use ($categorySlug) {
         $q->whereHas('category', function ($c) use ($categorySlug) {
           $c->where('slug', $categorySlug);
@@ -895,6 +1023,7 @@ class HomeController extends Controller
     }
 
     $photoshoots = $query->orderBy('id', 'desc')->paginate(12);
+    $this->guardPaginatorPageAndRobots($photoshoots);
 
     if ($request->ajax()) {
       $html = '';
@@ -904,19 +1033,19 @@ class HomeController extends Controller
       return response()->json([
         'html' => $html,
         'hasMore' => $photoshoots->hasMorePages(),
-        'nextPage' => $photoshoots->hasMorePages() ? ($photoshoots->currentPage() + 1) : null
+        'nextPage' => $photoshoots->hasMorePages() ? ($photoshoots->currentPage() + 1) : null,
+        'currentPage' => $photoshoots->currentPage(),
+        'total' => $photoshoots->total(),
       ]);
     }
-
-    $currentCategory = !empty($categorySlug) ? Categories::where('slug', $categorySlug)->first() : null;
 
     if ($currentCategory) {
       $siteTitle = config('settings.title') ?: config('app.name', 'ImagineBuddy');
       Helper::seo()->override([
         'title' => $currentCategory->name . ' AI Photoshoot Prompts & Sets - ' . $siteTitle,
         'description' => 'Explore curated ' . $currentCategory->name . ' AI photoshoot prompts with consistent models, studio lighting setups, and multi-angle scene recipes.',
-        'canonical' => url('photoshoots') . '?category=' . $currentCategory->slug,
-        'robots' => $photoshoots->total() > 0 ? 'index, follow' : 'noindex, follow',
+        'canonical' => Helper::seo()->canonicalUrl('photoshoots'),
+        'robots' => 'noindex, follow',
         'og_title' => $currentCategory->name . ' AI Photoshoot Prompts & Sets - ' . $siteTitle,
         'og_description' => 'Explore curated ' . $currentCategory->name . ' AI photoshoot prompts with consistent models and studio lighting.',
       ]);
@@ -942,6 +1071,7 @@ class HomeController extends Controller
 
     $photoshoot->setRelation('images', $images->getCollection());
     Helper::seo()->setEntity($photoshoot);
+    $this->guardPaginatorPageAndRobots($images);
 
     if (request()->ajax() || request()->wantsJson()) {
       return response()->json([

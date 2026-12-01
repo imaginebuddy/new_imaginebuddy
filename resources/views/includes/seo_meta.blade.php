@@ -50,11 +50,11 @@
     $finalKeywords = rtrim($finalKeywords, ",");
 
     $finalRobots = View::hasSection('robots') ? trim(View::yieldContent('robots')) : $seoData['robots'];
-    $finalCanonical = View::hasSection('canonical_override') ? trim(View::yieldContent('canonical_override')) : $seoData['canonical'];
+    $finalCanonical = View::hasSection('canonical_override') ? seo()->canonicalUrl(trim(View::yieldContent('canonical_override'))) : $seoData['canonical'];
 
     $pageParam = request()->query('page');
     if ($pageParam !== null && is_numeric($pageParam) && (int) $pageParam > 1) {
-        $finalRobots = (!empty($finalRobots) && str_contains($finalRobots, 'nofollow')) ? 'noindex, nofollow' : 'noindex, follow';
+        $finalCanonical = seo()->canonicalUrl(request()->path()) . '?page=' . (int) $pageParam;
     }
 
     $isDiscoverEligible = request()->routeIs(['guides.show', 'blog.show', 'guides.preview', 'blog.preview'])

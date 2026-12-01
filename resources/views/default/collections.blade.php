@@ -18,9 +18,21 @@
 
       @if ($data->total() != 0)
       <div class="container">
-        <div class="row dataResult">
+        <div class="row dataResult" id="collectionsGridContainer">
           @include('includes.collections-grid')
         </div>
+        @include('includes.infinite-scroll-footer', [
+          'paginator' => $data,
+          'paginationId' => 'collectionsPagination',
+          'sentinelId' => 'collectionsSentinel',
+          'loaderId' => 'collectionsLoader',
+          'errorId' => 'collectionsError',
+          'endId' => 'collectionsEnd',
+          'statusId' => 'collectionsStatus',
+          'loadMoreId' => 'collectionsLoadMore',
+          'retryId' => 'collectionsRetry',
+          'itemLabel' => 'collections',
+        ])
       </div>
 
       @else
@@ -38,8 +50,26 @@
 @endsection
 
 @section('javascript')
-
 <script type="text/javascript">
-  $('#imagesFlex').flexImages({ rowHeight: 220 });
+(function() {
+  "use strict";
+  if (window.ImagineInfiniteScroll && document.getElementById('collectionsGridContainer')) {
+    window.ImagineInfiniteScroll.create({
+      containerSelector: '#collectionsGridContainer',
+      itemSelector: '.collection-card-item',
+      paginationSelector: '#collectionsPagination',
+      sentinelSelector: '#collectionsSentinel',
+      loaderSelector: '#collectionsLoader',
+      errorSelector: '#collectionsError',
+      endSelector: '#collectionsEnd',
+      statusSelector: '#collectionsStatus',
+      loadMoreBtnSelector: '#collectionsLoadMore',
+      retryBtnSelector: '#collectionsRetry',
+      currentPage: {{ $data->currentPage() }},
+      hasMore: {{ $data->hasMorePages() ? 'true' : 'false' }},
+      nextPage: {{ $data->hasMorePages() ? ($data->currentPage() + 1) : 'null' }}
+    });
+  }
+})();
 </script>
 @endsection

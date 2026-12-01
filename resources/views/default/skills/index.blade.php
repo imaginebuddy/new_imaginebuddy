@@ -201,47 +201,72 @@ html[data-bs-theme="light"] .imaginebuddy-body-text,
 
 /* Primary CTA Button */
 .btn-imaginebuddy-primary {
-  background: var(--imaginebuddy-brand);
+  background: #059669 !important;
+  background: linear-gradient(135deg, #059669 0%, #00b377 100%) !important;
   color: #ffffff !important;
   font-weight: 800;
-  border: none;
+  border: none !important;
   border-radius: 100px;
   padding: 0.85rem 2.2rem;
   font-size: 1.05rem;
+  line-height: 1.3;
   transition: all 0.25s ease;
-  box-shadow: 0 4px 20px var(--imaginebuddy-lime-glow);
+  box-shadow: 0 6px 22px rgba(5, 150, 105, 0.35);
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  text-decoration: none !important;
 }
 .btn-imaginebuddy-primary:hover {
-  background: #00bf80;
+  background: #047857 !important;
+  background: linear-gradient(135deg, #047857 0%, #059669 100%) !important;
   color: #ffffff !important;
   transform: translateY(-2px);
-  box-shadow: 0 8px 30px rgba(0, 214, 144, 0.55);
+  box-shadow: 0 10px 28px rgba(5, 150, 105, 0.45);
 }
 
 .btn-imaginebuddy-outline {
-  background: transparent;
+  background: rgba(255, 255, 255, 0.06);
   color: var(--imaginebuddy-text-light) !important;
   font-weight: 700;
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  border: 1.5px solid rgba(255, 255, 255, 0.24);
   border-radius: 100px;
   padding: 0.85rem 2rem;
   font-size: 1.05rem;
+  line-height: 1.3;
   transition: all 0.25s ease;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  text-decoration: none !important;
 }
 [data-bs-theme="light"] .btn-imaginebuddy-outline {
-  border-color: #cbd5e1;
+  background: #ffffff !important;
+  border-color: #cbd5e1 !important;
   color: #0f172a !important;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
 }
 .btn-imaginebuddy-outline:hover {
-  border-color: var(--imaginebuddy-brand);
-  color: var(--imaginebuddy-brand) !important;
-  background: rgba(255, 255, 255, 0.04);
+  border-color: #059669 !important;
+  color: #059669 !important;
+  background: rgba(5, 150, 105, 0.06) !important;
+}
+
+/* Hero Model Compatibility Badges */
+.imaginebuddy-model-badge {
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #f1f5f9;
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 0.4rem 0.85rem;
+  display: inline-flex;
+  align-items: center;
+}
+[data-bs-theme="light"] .imaginebuddy-model-badge {
+  background: #ffffff !important;
+  border-color: #e2e8f0 !important;
+  color: #1e293b !important;
 }
 
 /* 3D Hero Mockup Fan & Folder (9-Card Curved Fan Reference Layout) */
@@ -1405,6 +1430,198 @@ html[data-bs-theme="light"] .imaginebuddy-verified-badge i,
   background: radial-gradient(circle at 50% 50%, rgba(0, 214, 144, 0.1) 0%, #f8fafc 70%);
 }
 
+/* Comprehensive Mobile & Small Screen Optimizations */
+@media (max-width: 767.98px) {
+  .imaginebuddy-hero-section {
+    padding-top: 5.25rem;
+    padding-bottom: 2.5rem;
+  }
+  .imaginebuddy-hero-rating {
+    flex-wrap: wrap;
+    justify-content: center;
+    text-align: center;
+    padding: 0.4rem 0.85rem;
+    margin-bottom: 1rem;
+    gap: 0.35rem 0.5rem;
+    max-width: 100%;
+  }
+  .imaginebuddy-hero-section h1.display-3 {
+    font-size: clamp(1.8rem, 7.2vw, 2.35rem) !important;
+    letter-spacing: -0.75px !important;
+    line-height: 1.18 !important;
+  }
+  .imaginebuddy-hero-section p.lead {
+    font-size: 0.96rem !important;
+    line-height: 1.55 !important;
+    margin-bottom: 1.15rem !important;
+  }
+  .imaginebuddy-model-badge {
+    font-size: 0.74rem !important;
+    padding: 0.32rem 0.7rem !important;
+  }
+  .imaginebuddy-mockup-fan {
+    margin: 1.75rem auto 0;
+  }
+  .imaginebuddy-fan-cards {
+    padding: 0.5rem 0.5rem 1rem;
+    gap: 8px;
+  }
+  .imaginebuddy-fan-card,
+  .imaginebuddy-fan-card:nth-child(5) {
+    width: 90px;
+    height: 120px;
+    flex-shrink: 0;
+  }
+  .imaginebuddy-folder-wrapper {
+    width: 310px;
+    max-width: 94%;
+    margin: 1.25rem auto 0;
+  }
+  .imaginebuddy-folder-back {
+    height: 44px;
+    margin-bottom: -16px;
+  }
+  .imaginebuddy-folder-front {
+    padding: 1.35rem 1.15rem 1.65rem;
+    border-radius: 20px;
+  }
+  .imaginebuddy-folder-badge {
+    width: 44px;
+    height: 44px;
+    margin-bottom: 0.7rem;
+  }
+  .imaginebuddy-folder-title {
+    font-size: 1.15rem;
+  }
+  .imaginebuddy-folder-subtitle {
+    font-size: 0.82rem;
+  }
+  .imaginebuddy-folder-rating {
+    margin-top: 1.25rem;
+    gap: 0.45rem 0.9rem !important;
+    font-size: 0.78rem !important;
+  }
+
+  /* Scale large display headings & tighten section padding */
+  .imaginebuddy-skills-page .display-3 {
+    font-size: clamp(1.75rem, 6.8vw, 2.3rem) !important;
+    letter-spacing: -0.6px !important;
+  }
+  .imaginebuddy-skills-page .display-4 {
+    font-size: clamp(1.6rem, 6.2vw, 2.1rem) !important;
+  }
+  .imaginebuddy-skills-page .display-5 {
+    font-size: clamp(1.45rem, 5.5vw, 1.9rem) !important;
+  }
+  .imaginebuddy-skills-page .display-6 {
+    font-size: clamp(1.35rem, 5vw, 1.7rem) !important;
+  }
+  .imaginebuddy-canvas-section.py-5,
+  .imaginebuddy-surface-section.py-5 {
+    padding-top: 2.75rem !important;
+    padding-bottom: 2.75rem !important;
+  }
+
+  /* Tabs & Category Chips */
+  .imaginebuddy-tab-pill {
+    padding: 0.5rem 0.95rem;
+    font-size: 0.84rem;
+    white-space: nowrap;
+  }
+  .category-chip-btn {
+    padding: 0.4rem 0.85rem !important;
+    font-size: 0.78rem !important;
+  }
+
+  /* Step Cards, Comparison & Anatomy Boxes */
+  .imaginebuddy-step-card {
+    padding: 1.2rem;
+    border-radius: 16px;
+  }
+  .imaginebuddy-anatomy-box {
+    padding: 1.2rem !important;
+    border-radius: 18px;
+  }
+  .imaginebuddy-contrast-table tr td {
+    padding: 0.65rem 0.65rem;
+    font-size: 0.78rem !important;
+    line-height: 1.4;
+    vertical-align: middle;
+  }
+  .imaginebuddy-audience-chip {
+    padding: 0.48rem 0.95rem;
+    font-size: 0.82rem;
+  }
+  .imaginebuddy-review-card,
+  .imaginebuddy-pricing-card,
+  .imaginebuddy-form-box {
+    padding: 1.35rem;
+    border-radius: 18px;
+  }
+  .imaginebuddy-faq-btn {
+    padding: 1rem 1.1rem;
+    font-size: 0.95rem;
+  }
+  .imaginebuddy-faq-item .accordion-body {
+    padding: 0 1.1rem 1.1rem !important;
+    font-size: 0.9rem;
+  }
+  .imaginebuddy-bottom-banner {
+    padding: 3.25rem 1rem;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .imaginebuddy-hero-cta-row .btn-imaginebuddy-primary,
+  .imaginebuddy-hero-cta-row .btn-imaginebuddy-outline,
+  .imaginebuddy-bottom-cta-row .btn-imaginebuddy-primary,
+  .imaginebuddy-bottom-cta-row .btn-imaginebuddy-outline {
+    width: 100%;
+    max-width: 360px;
+    padding: 0.85rem 1.25rem !important;
+    font-size: 0.96rem !important;
+  }
+
+  /* Mobile skill card readability & image height cap */
+  .skill-card-media-box {
+    max-height: 420px !important;
+  }
+  .skill-card-info {
+    padding: 0.9rem 0.95rem 1rem !important;
+  }
+  .skill-card-actions {
+    flex-wrap: wrap !important;
+    gap: 0.5rem !important;
+    padding-top: 0.7rem !important;
+    margin-top: 0.65rem !important;
+  }
+}
+
+@media (max-width: 440px) {
+  .skill-card-actions .btn-skill-collection {
+    flex: 1 1 100% !important;
+    width: 100% !important;
+    justify-content: center !important;
+    height: 36px !important;
+  }
+  .skill-card-actions .skill-card-right-group {
+    flex: 1 1 100% !important;
+    width: 100% !important;
+    display: flex !important;
+    gap: 0.5rem !important;
+  }
+  .skill-card-actions .btn-skill-share {
+    width: 38px !important;
+    height: 38px !important;
+    flex-shrink: 0 !important;
+  }
+  .skill-card-actions .btn-skill-download,
+  .skill-card-actions .btn-skill-unlock {
+    flex: 1 1 auto !important;
+    justify-content: center !important;
+    height: 38px !important;
+  }
+}
 
 </style>
 @endsection
@@ -1447,35 +1664,35 @@ html[data-bs-theme="light"] .imaginebuddy-verified-badge i,
 
       <!-- Supported AI Model Badges -->
       <div class="d-flex flex-wrap justify-content-center align-items-center gap-2 mb-4">
-        <span class="badge rounded-pill bg-body-secondary text-body border px-3 py-1.5 shadow-sm small fw-semibold">
+        <span class="badge rounded-pill imaginebuddy-model-badge shadow-sm">
           <i class="bi bi-cpu text-primary me-1"></i> Claude 3.5 Sonnet
         </span>
-        <span class="badge rounded-pill bg-body-secondary text-body border px-3 py-1.5 shadow-sm small fw-semibold">
+        <span class="badge rounded-pill imaginebuddy-model-badge shadow-sm">
           <i class="bi bi-stars text-warning me-1"></i> Midjourney v6.1
         </span>
-        <span class="badge rounded-pill bg-body-secondary text-body border px-3 py-1.5 shadow-sm small fw-semibold">
+        <span class="badge rounded-pill imaginebuddy-model-badge shadow-sm">
           <i class="bi bi-google text-danger me-1"></i> Google Gemini
         </span>
-        <span class="badge rounded-pill bg-body-secondary text-body border px-3 py-1.5 shadow-sm small fw-semibold">
+        <span class="badge rounded-pill imaginebuddy-model-badge shadow-sm">
           <i class="bi bi-lightning-charge text-success me-1"></i> Flux.1 Dev
         </span>
-        <span class="badge rounded-pill bg-body-secondary text-body border px-3 py-1.5 shadow-sm small fw-semibold">
+        <span class="badge rounded-pill imaginebuddy-model-badge shadow-sm">
           <i class="bi bi-camera-reels me-1" style="color: #8b5cf6;"></i> Runway Gen-3
         </span>
       </div>
 
       <!-- CTA Row -->
-      <div class="d-flex flex-wrap justify-content-center align-items-center gap-3 mb-3">
-        <a href="{{ url('pricing?plan=pro_skills_399') }}" class="btn-imaginebuddy-primary shadow-lg" style="padding: 0.95rem 2.4rem; font-size: 1.08rem;">
+      <div class="d-flex flex-wrap justify-content-center align-items-center gap-2 gap-sm-3 mb-3 imaginebuddy-hero-cta-row">
+        <a href="{{ url('pricing?plan=pro_skills_399') }}" class="btn-imaginebuddy-primary shadow-lg">
           <i class="bi bi-lightning-charge-fill me-2"></i> Unlock All AI Skills — {{ $isIndia ? '₹399/mo' : '$9/mo' }}
         </a>
-        <a href="#skills-catalog" class="btn-imaginebuddy-outline" style="padding: 0.95rem 2.2rem; font-size: 1.08rem;">
+        <a href="#skills-catalog" class="btn-imaginebuddy-outline">
           <i class="bi bi-arrow-down-circle me-2"></i> Browse Problem Skills &darr;
         </a>
       </div>
 
       <!-- Trust Badges Strip -->
-      <div class="d-flex flex-wrap align-items-center justify-content-center gap-3 small text-muted mb-5">
+      <div class="d-flex flex-wrap align-items-center justify-content-center gap-2 gap-sm-3 small text-muted mb-3 mb-md-5">
         <span><i class="bi bi-check-circle-fill text-success me-1"></i> Instant ZIP Downloads</span>
         <span class="d-none d-sm-inline text-muted">&bull;</span>
         <span><i class="bi bi-check-circle-fill text-success me-1"></i> 100% Commercial Rights</span>
@@ -1563,7 +1780,7 @@ html[data-bs-theme="light"] .imaginebuddy-verified-badge i,
         <p class="imaginebuddy-subheading mx-auto" style="max-width: 600px; font-size: 1.05rem;">Every image and video you see here was created using this skill pack. Explore the results, choose a skill, and start creating your own.</p>
 
         <!-- Category Type Toggles (All / Image / Video) -->
-        <div class="d-flex justify-content-center gap-2 mt-4" id="skills-category-tabs">
+        <div class="d-flex flex-wrap justify-content-center gap-2 mt-3 mt-md-4" id="skills-category-tabs">
           <a class="imaginebuddy-tab-pill filter-type-btn {{ !request('type') ? 'active' : '' }}" href="javascript:void(0)" data-type="">
             All Skills ({{ $skills->total() }})
           </a>
@@ -1599,20 +1816,26 @@ html[data-bs-theme="light"] .imaginebuddy-verified-badge i,
             <input type="text" id="skill-search-input" class="form-control imaginebuddy-input border-start-0" placeholder="Search by skill name, brand, or tag..." value="{{ request('q') }}">
           </div>
         </div>
-        <div class="col-md-7 d-flex flex-wrap gap-2 justify-content-md-end mt-2 mt-md-0">
-          <select id="skill-platform-select" class="form-select form-select-sm imaginebuddy-input flex-grow-1 flex-md-grow-0" style="min-width: 150px; width: auto;">
-            <option value="all">All AI Platforms</option>
-            @foreach ($platforms as $plat)
-              <option value="{{ $plat }}" {{ request('platform') == $plat ? 'selected' : '' }}>{{ $plat }}</option>
-            @endforeach
-          </select>
+        <div class="col-md-7 mt-2 mt-md-0">
+          <div class="row g-2 justify-content-md-end">
+            <div class="col-6 col-md-auto">
+              <select id="skill-platform-select" class="form-select form-select-sm imaginebuddy-input w-100">
+                <option value="all">All AI Platforms</option>
+                @foreach ($platforms as $plat)
+                  <option value="{{ $plat }}" {{ request('platform') == $plat ? 'selected' : '' }}>{{ $plat }}</option>
+                @endforeach
+              </select>
+            </div>
 
-          <select id="skill-sort-select" class="form-select form-select-sm imaginebuddy-input flex-grow-1 flex-md-grow-0" style="min-width: 150px; width: auto;">
-            <option value="newest" {{ request('sort') == 'newest' ? 'selected' : '' }}>Newest Releases</option>
-            <option value="popular" {{ request('sort') == 'popular' ? 'selected' : '' }}>Most Viewed</option>
-            <option value="downloads" {{ request('sort') == 'downloads' ? 'selected' : '' }}>Most Downloaded</option>
-            <option value="title_asc" {{ request('sort') == 'title_asc' ? 'selected' : '' }}>A to Z</option>
-          </select>
+            <div class="col-6 col-md-auto">
+              <select id="skill-sort-select" class="form-select form-select-sm imaginebuddy-input w-100">
+                <option value="newest" {{ request('sort') == 'newest' ? 'selected' : '' }}>Newest Releases</option>
+                <option value="popular" {{ request('sort') == 'popular' ? 'selected' : '' }}>Most Viewed</option>
+                <option value="downloads" {{ request('sort') == 'downloads' ? 'selected' : '' }}>Most Downloaded</option>
+                <option value="title_asc" {{ request('sort') == 'title_asc' ? 'selected' : '' }}>A to Z</option>
+              </select>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -1638,7 +1861,22 @@ html[data-bs-theme="light"] .imaginebuddy-verified-badge i,
           <p class="text-muted small mb-0"><i class="bi bi-check-circle me-1 text-success"></i> You've reached the end of the skills collection</p>
         </div>
 
-        <div id="skillsInfiniteScrollSentinel" style="height: 10px; width: 100%; pointer-events: none;"></div>
+        <div id="skillsInfiniteScrollStatus" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+
+        <div class="text-center my-2">
+          <button type="button" id="skillsInfiniteScrollLoadMore" class="btn btn-outline-secondary btn-sm rounded-pill px-4 visually-hidden-focusable @if(!$skills->hasMorePages()) d-none @endif">
+            Load more skills
+          </button>
+        </div>
+
+        <div id="skillsInfiniteScrollError" class="text-center py-4 my-2 d-none" role="alert">
+          <p class="text-muted small mb-2">Unable to load more skills. Please check your connection.</p>
+          <button type="button" id="skillsInfiniteScrollRetry" class="btn btn-sm btn-outline-success rounded-pill px-4">
+            <i class="bi bi-arrow-clockwise me-1"></i> Try Again
+          </button>
+        </div>
+
+        <div id="skillsInfiniteScrollSentinel" style="height: 10px; width: 100%; pointer-events: none;" aria-hidden="true"></div>
       </div>
 
       <!-- In-Page "Hire Us" DFY Strip (Directly Below Skill Grid) -->
@@ -1649,15 +1887,15 @@ html[data-bs-theme="light"] .imaginebuddy-verified-badge i,
               <i class="bi bi-briefcase-fill" style="color: #34d399;"></i>
               <span class="text-white fw-bold small text-uppercase" style="letter-spacing: 0.05em; font-size: 0.72rem;">Done-For-You Studio</span>
             </div>
-            <h3 class="fw-bolder text-white mb-2" style="letter-spacing: -0.5px; font-size: 1.65rem;">
+            <h3 class="fw-bolder text-white mb-2" style="letter-spacing: -0.5px; font-size: clamp(1.25rem, 4.5vw, 1.65rem);">
               Short on time or don't have paid AI video/image subscriptions?
             </h3>
-            <p class="mb-0 text-white-50" style="font-size: 0.98rem; line-height: 1.6;">
+            <p class="mb-0 text-white-50" style="font-size: 0.95rem; line-height: 1.6;">
               Send us raw smartphone photos of your product—ImagineBuddy Studio will execute these exact commercial workflows and deliver ready-to-launch visuals in 48 hours.
             </p>
           </div>
           <div class="col-lg-4 text-lg-end">
-            <a href="{{ url('hire') }}" class="btn btn-lg rounded-pill px-4 py-3 fw-bold shadow text-nowrap" style="background: #10b981; color: #ffffff; border: none; font-size: 1rem; transition: transform 0.2s, background-color 0.2s;" onmouseover="this.style.background='#059669'" onmouseout="this.style.background='#10b981'">
+            <a href="{{ url('hire') }}" class="btn btn-lg rounded-pill px-4 py-2 py-md-3 fw-bold shadow w-100 w-lg-auto text-center" style="background: #10b981; color: #ffffff; border: none; font-size: 0.98rem; transition: transform 0.2s, background-color 0.2s;" onmouseover="this.style.background='#059669'" onmouseout="this.style.background='#10b981'">
               Explore Studio Packages &rarr;
             </a>
           </div>
@@ -2030,7 +2268,7 @@ html[data-bs-theme="light"] .imaginebuddy-verified-badge i,
        ========================================================================= -->
   <section class="imaginebuddy-canvas-section py-5" id="skills-pricing">
     <div class="container py-lg-5">
-      <div class="row align-items-center g-5">
+      <div class="row align-items-center g-4 g-lg-5">
         
         <!-- Left Column: Copy & Checklist -->
         <div class="col-lg-7">
@@ -2097,10 +2335,10 @@ html[data-bs-theme="light"] .imaginebuddy-verified-badge i,
             <div class="mb-4">
               <!-- Yearly Price Display (Default) -->
               <div id="skill-price-yearly" class="skill-price-block">
-                <h1 class="display-4 fw-bolder mb-0 text-dark">
+                <div class="h1 display-4 fw-bolder mb-0 text-dark">
                   {{ $isIndia ? '₹207' : '$5' }}
                   <span class="fs-6 text-muted fw-normal">/ month {{ $isIndia ? '(Incl. GST)' : 'USD' }}</span>
-                </h1>
+                </div>
                 <div class="small text-success mt-1 fw-bold">
                   <i class="bi bi-arrow-repeat me-1"></i> Billed annually: {{ $isIndia ? '₹2,490/yr (~48% OFF)' : '$59/yr' }}
                 </div>
@@ -2108,10 +2346,10 @@ html[data-bs-theme="light"] .imaginebuddy-verified-badge i,
 
               <!-- Monthly Price Display (Hidden by default) -->
               <div id="skill-price-monthly" class="skill-price-block d-none">
-                <h1 class="display-4 fw-bolder mb-0 text-dark">
+                <div class="h1 display-4 fw-bolder mb-0 text-dark">
                   {{ $isIndia ? '₹399' : '$9' }}
                   <span class="fs-6 text-muted fw-normal">/ month {{ $isIndia ? '(Incl. GST)' : 'USD' }}</span>
-                </h1>
+                </div>
                 <div class="small text-muted mt-1 fw-semibold">
                   <i class="bi bi-arrow-repeat me-1"></i> Billed monthly &bull; Cancel anytime
                 </div>
@@ -2387,7 +2625,7 @@ html[data-bs-theme="light"] .imaginebuddy-verified-badge i,
         Turn ordinary product shots into studio-quality campaigns today with ImagineBuddy's engineered commercial AI skills.
       </p>
 
-      <div class="d-flex flex-wrap justify-content-center gap-3 mb-3">
+      <div class="d-flex flex-wrap justify-content-center gap-2 gap-sm-3 mb-3 imaginebuddy-bottom-cta-row">
         <a href="{{ url('pricing?plan=pro_skills_399') }}" class="btn-imaginebuddy-primary">
           <i class="bi bi-unlock-fill me-2"></i> Get Pro + Skills Access ({{ $isIndia ? '₹399' : '$9' }})
         </a>
@@ -2442,20 +2680,44 @@ document.addEventListener('DOMContentLoaded', function () {
 
     let searchTimer = null;
 
-    let infiniteState = {
-        page: {{ $skills->hasMorePages() ? 2 : 'null' }},
-        hasMore: {{ $skills->hasMorePages() ? 'true' : 'false' }},
-        loading: false
-    };
+    let skillsScroller = null;
+
+    function initSkillsInfiniteScroll() {
+        if (!window.ImagineInfiniteScroll || !document.getElementById('skillsFlexGrid')) return;
+        if (skillsScroller) {
+            skillsScroller.destroy();
+        }
+        skillsScroller = window.ImagineInfiniteScroll.create({
+            containerSelector: '#skillsFlexGrid',
+            itemSelector: '.skill-card-masonry-item',
+            idAttr: 'data-skill-id',
+            paginationSelector: '#skillsPaginationWrapper',
+            sentinelSelector: '#skillsInfiniteScrollSentinel',
+            loaderSelector: '#skillsInfiniteScrollLoader',
+            errorSelector: '#skillsInfiniteScrollError',
+            endSelector: '#skillsEndOfResults',
+            statusSelector: '#skillsInfiniteScrollStatus',
+            loadMoreBtnSelector: '#skillsInfiniteScrollLoadMore',
+            retryBtnSelector: '#skillsInfiniteScrollRetry',
+            currentPage: {{ $skills->currentPage() }},
+            hasMore: {{ $skills->hasMorePages() ? 'true' : 'false' }},
+            nextPage: {{ $skills->hasMorePages() ? ($skills->currentPage() + 1) : 'null' }},
+            rootMargin: '650px 0px 650px 0px',
+            onAfterAppend: function() {
+                bindQuickViewButtons();
+                if (typeof window.initSkillCardAspects === 'function') {
+                    window.initSkillCardAspects(document.getElementById('skillsFlexGrid'));
+                }
+            }
+        });
+    }
+
+    initSkillsInfiniteScroll();
 
     function fetchSkills() {
         if (loader) loader.classList.remove('d-none');
         if (gridContent) gridContent.style.opacity = '0.4';
 
-        // Reset infinite scroll state for new filter query
-        infiniteState.page = 2;
-        infiniteState.hasMore = true;
-        infiniteState.loading = false;
         const endResults = document.getElementById('skillsEndOfResults');
         if (endResults) endResults.classList.add('d-none');
 
@@ -2484,8 +2746,13 @@ document.addEventListener('DOMContentLoaded', function () {
                 gridContent.innerHTML = data.html;
                 gridContent.style.opacity = '1';
             }
-            infiniteState.hasMore = data.has_more;
-            infiniteState.page = data.next_page;
+            if (skillsScroller && document.getElementById('skillsFlexGrid')) {
+                skillsScroller.reset({
+                    currentPage: 1,
+                    hasMore: Boolean(data.has_more),
+                    nextPage: data.next_page || null
+                });
+            }
             if (loader) loader.classList.add('d-none');
             if (endResults) {
                 if (data.has_more) {
@@ -2495,11 +2762,8 @@ document.addEventListener('DOMContentLoaded', function () {
                 }
             }
             bindQuickViewButtons();
-    if (typeof window.initSkillCardAspects === 'function') {
-        window.initSkillCardAspects(document);
-    }
             if (typeof window.initSkillCardAspects === 'function') {
-                window.initSkillCardAspects(gridContent);
+                window.initSkillCardAspects(gridContent || document);
             }
         })
         .catch(err => {
@@ -2508,109 +2772,6 @@ document.addEventListener('DOMContentLoaded', function () {
             console.error('Skills load error:', err);
         });
     }
-
-    function checkInfiniteScroll() {
-        if (infiniteState.loading || !infiniteState.hasMore || !infiniteState.page) return;
-
-        const sentinel = document.getElementById('skillsInfiniteScrollSentinel');
-        if (!sentinel) return;
-
-        const rect = sentinel.getBoundingClientRect();
-        if (rect.top <= window.innerHeight + 650) {
-            loadNextSkillsPage();
-        }
-    }
-
-    function loadNextSkillsPage() {
-        if (infiniteState.loading || !infiniteState.hasMore || !infiniteState.page) return;
-
-        infiniteState.loading = true;
-        const scrollLoader = document.getElementById('skillsInfiniteScrollLoader');
-        const endResults = document.getElementById('skillsEndOfResults');
-        if (scrollLoader) scrollLoader.classList.remove('d-none');
-
-        const params = new URLSearchParams();
-        if (currentFilters.type) params.set('type', currentFilters.type);
-        if (currentFilters.category && currentFilters.category !== 'all') params.set('category', currentFilters.category);
-        if (currentFilters.platform && currentFilters.platform !== 'all') params.set('platform', currentFilters.platform);
-        if (currentFilters.sort) params.set('sort', currentFilters.sort);
-        if (currentFilters.q) params.set('q', currentFilters.q);
-        params.set('page', infiniteState.page);
-
-        const url = window.location.pathname + '?' + params.toString();
-
-        fetch(url, {
-            headers: {
-                'X-Requested-With': 'XMLHttpRequest',
-                'Accept': 'application/json'
-            }
-        })
-        .then(res => {
-            if (!res.ok) throw new Error('Network response error');
-            return res.json();
-        })
-        .then(data => {
-            const grid = document.getElementById('skillsFlexGrid');
-            if (grid && data.items_html && data.items_html.trim() !== '') {
-                const tempDiv = document.createElement('div');
-                tempDiv.innerHTML = data.items_html;
-                const newItems = tempDiv.querySelectorAll('.skill-card-masonry-item');
-
-                newItems.forEach(item => {
-                    const skillId = item.getAttribute('data-skill-id');
-                    if (!skillId || !grid.querySelector('.skill-card-masonry-item[data-skill-id="' + skillId + '"]')) {
-                        grid.appendChild(item);
-                    }
-                });
-
-                bindQuickViewButtons();
-    if (typeof window.initSkillCardAspects === 'function') {
-        window.initSkillCardAspects(document);
-    }
-                if (typeof window.initSkillCardAspects === 'function') {
-                    window.initSkillCardAspects(grid);
-                }
-            }
-
-            infiniteState.hasMore = data.has_more;
-            infiniteState.page = data.next_page;
-            infiniteState.loading = false;
-            if (scrollLoader) scrollLoader.classList.add('d-none');
-            if (endResults) {
-                if (data.has_more) {
-                    endResults.classList.add('d-none');
-                } else {
-                    endResults.classList.remove('d-none');
-                }
-            }
-
-            // Check again in case new bottom is already visible
-            setTimeout(checkInfiniteScroll, 200);
-        })
-        .catch(err => {
-            console.error('Infinite scroll error:', err);
-            infiniteState.loading = false;
-            if (scrollLoader) scrollLoader.classList.add('d-none');
-        });
-    }
-
-    // IntersectionObserver for early smooth trigger
-    if ('IntersectionObserver' in window) {
-        const sentinelEl = document.getElementById('skillsInfiniteScrollSentinel');
-        if (sentinelEl) {
-            const observer = new IntersectionObserver((entries) => {
-                if (entries[0].isIntersecting) {
-                    checkInfiniteScroll();
-                }
-            }, {
-                rootMargin: '650px 0px 650px 0px'
-            });
-            observer.observe(sentinelEl);
-        }
-    }
-
-    window.addEventListener('scroll', checkInfiniteScroll, { passive: true });
-    window.addEventListener('resize', checkInfiniteScroll, { passive: true });
 
     // Type Tabs
     typeButtons.forEach(btn => {

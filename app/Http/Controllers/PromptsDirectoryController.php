@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Helper;
 use App\Models\Categories;
 use App\Models\Images;
+use App\Models\Photoshoot;
 use App\Models\PromptCollection;
 use App\Models\PromptPageSetting;
 use Illuminate\Http\Request;
@@ -40,10 +42,11 @@ class PromptsDirectoryController extends Controller
         $currentCategory = null;
         if ($request->filled('category')) {
             $categorySlug = trim($request->category);
-            $currentCategory = Categories::where('slug', $categorySlug)->first();
-            if ($currentCategory) {
-                $query->where('category_id', $currentCategory->id);
+            $currentCategory = Categories::where('slug', $categorySlug)->where('mode', 'on')->first();
+            if (!$currentCategory) {
+                abort(404);
             }
+            $query->where('category_id', $currentCategory->id);
         }
 
         // Sorting logic
@@ -64,7 +67,33 @@ class PromptsDirectoryController extends Controller
                 break;
         }
 
-        $collections = $query->paginate(12)->appends($request->query());
+        $collections = $query->paginate(12)->appends($request->only(['q', 'category', 'sort']));
+
+        $page = $request->input('page');
+        if ($page !== null && $page !== '' && (!is_numeric($page) || (int) $page < 1 || (int) $page > $collections->lastPage())) {
+            abort(404);
+        }
+
+        $hasFacets = !empty($searchQuery) || $currentCategory !== null || ($request->filled('sort') && $request->get('sort') !== 'featured');
+        Helper::seo()->setPage('prompts_index')->override([
+            'canonical' => Helper::seo()->canonicalUrl('prompts'),
+            'robots' => ($hasFacets || $collections->total() === 0) ? 'noindex, follow' : 'index, follow',
+        ]);
+
+        if ($request->ajax() || $request->wantsJson()) {
+            $html = '';
+            foreach ($collections as $collection) {
+                $html .= view('includes.prompt-collection-card', compact('collection'))->render();
+            }
+
+            return response()->json([
+                'html' => $html,
+                'hasMore' => $collections->hasMorePages(),
+                'nextPage' => $collections->hasMorePages() ? ($collections->currentPage() + 1) : null,
+                'currentPage' => $collections->currentPage(),
+                'total' => $collections->total(),
+            ]);
+        }
 
         // Get categories that have at least one active collection
         $categories = Categories::where('mode', 'on')
@@ -126,6 +155,11 @@ class PromptsDirectoryController extends Controller
 
         $images->load('examples');
 
+        $page = request()->input('page');
+        if ($page !== null && $page !== '' && (!is_numeric($page) || (int) $page < 1 || (int) $page > $images->lastPage())) {
+            abort(404);
+        }
+
         // Apply custom prompt override to the prompt text if defined
         $images->getCollection()->transform(function ($img) {
             if (!empty($img->custom_prompt_override)) {
@@ -133,6 +167,13 @@ class PromptsDirectoryController extends Controller
             }
             return $img;
         });
+
+        $collection->setRelation('activePrompts', $images->getCollection());
+        $collection->prompts_total_count = $images->total();
+        Helper::seo()->setEntity($collection);
+        if ($images->total() === 0) {
+            Helper::seo()->override(['robots' => 'noindex, follow']);
+        }
 
         // AJAX / JSON infinite scroll response (matching PhotoshootsController)
         if (request()->ajax() || request()->wantsJson()) {
@@ -182,6 +223,19 @@ class PromptsDirectoryController extends Controller
         $promptSettings = PromptPageSetting::getSettings();
         $testimonials = class_exists(\App\Models\Testimonial::class) ? \App\Models\Testimonial::active()->ordered()->get() : collect();
 
-        return view('prompts.show', compact('collection', 'images', 'relatedCollections', 'promptSettings', 'testimonials'));
+        $relatedPhotoshoots = Photoshoot::with(['category', 'images' => function ($q) {
+                $q->where('status', 'active')->orderBy('id', 'asc');
+            }])
+            ->when($collection->category_id, function ($q) use ($collection) {
+                $q->where('categories_id', $collection->category_id);
+            })
+            ->whereHas('images', function ($q) {
+                $q->where('status', 'active');
+            })
+            ->orderBy('id', 'desc')
+            ->take(3)
+            ->get();
+
+        return view('prompts.show', compact('collection', 'images', 'relatedCollections', 'relatedPhotoshoots', 'promptSettings', 'testimonials'));
     }
 }

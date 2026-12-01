@@ -1213,6 +1213,9 @@
 
 	//<<---- PAGINATION AJAX
 	$(document).on('click', '#linkPagination .pagination a', function (e) {
+		if ($(this).closest('.infinite-scroll-region').length) {
+			return;
+		}
 		e.preventDefault();
 		var link = $(this).attr('href');
 

@@ -183,11 +183,13 @@ class Photoshoot extends Model
             $applicable = 'Different Packaging Formats, Multiple Sizes & Shapes, Custom Brand Colorways, Diverse Finishes & Textures, Full Product Line SKUs';
         }
 
+        $title = $this->title ?: $catLabel;
+
         return [
             'badge' => 'Universal Category Compatibility',
             'heading' => 'Engineered for Any ' . $catLabel . ' — Not Just the Demo Product',
-            'description' => 'Our library provides production-grade, battle-tested prompt recipes specifically engineered for commercial product photography. No manual prompt editing is required. The demo product shown in these examples demonstrates lighting balance, reflections, and compositions in action. You can seamlessly apply this entire prompt collection to any ' . strtolower($catLabel) . ' regardless of specific design, brand, or SKU.',
-            'subtext' => 'Simply use the prompt with your product image, and the intelligent prompt framework analyzes your product and automatically adapts the visual direction including colors, background, theme, props, composition, lighting, textures, and overall styling to create a cohesive, premium product photoshoot tailored to your product. Run it in Midjourney, Gemini, ChatGPT, or your preferred AI image generator and generate studio-grade commercial visuals in minutes.',
+            'description' => 'These "' . $title . '" prompt recipes are engineered specifically for ' . strtolower($catLabel) . ' photography. Use any prompt alongside your own product photo to preserve its shape, label, and finish while adapting lighting and staging.',
+            'subtext' => 'Compatible with ChatGPT, Google Gemini, and Midjourney so any brand or SKU achieves consistent studio color, props, and composition.',
             'blueprint_title' => 'Category Compatibility Spec',
             'category_scope' => $catScope,
             'workflow_mode' => 'Zero-Edit Image-to-Prompt',
@@ -197,12 +199,12 @@ class Photoshoot extends Model
             'applicable_products_title' => 'Works Seamlessly Across These Products & Styles',
             'applicable_products' => $applicable,
             'step_1_title' => 'Just Copy Your Selected Prompt',
-            'step_1_desc' => 'Browse the multi-angle studio catalog below and copy your desired commercial prompt recipe with a single click. Every formula is pre-calibrated for production use.',
+            'step_1_desc' => 'Pick the camera angle or studio setup you need for ' . strtolower($catLabel) . ' and copy the structured prompt in one click.',
             'step_2_title' => 'No Need to Change Any Settings',
-            'step_2_desc' => 'Zero prompt surgery or technical tweaking required. The camera optics, lighting balance, and surface physics automatically adapt to your product.',
+            'step_2_desc' => 'Focal length, lighting contrast, and material reflections are already calibrated for commercial product fidelity.',
             'step_3_title' => 'Paste in Generator & Generate',
-            'step_3_desc' => 'Attach your product image and run the prompt in Midjourney, Google Gemini, ChatGPT, or your preferred AI image generator to produce studio-grade visuals in minutes.',
-            'adaptation_highlight' => 'Our library provides production-grade, battle-tested prompt recipes specifically engineered for commercial product photography. No manual prompt editing is required. Simply use the prompt with your product image, and the intelligent prompt framework analyzes your product and automatically adapts the visual direction including colors, background, theme, props, composition, lighting, textures, and overall styling to create a cohesive, premium product photoshoot tailored to your product. Run it in Midjourney, Gemini, ChatGPT, or your preferred AI image generator and generate studio-grade commercial visuals in minutes.',
+            'step_3_desc' => 'Upload your product reference image and run the prompt in ChatGPT, Google Gemini, or Midjourney.',
+            'adaptation_highlight' => 'Tailored for ' . $catScope . ': keep your real packaging intact while automatically harmonizing backdrop palettes, props, shadows, and studio lighting.',
         ];
     }
 
@@ -234,12 +236,13 @@ class Photoshoot extends Model
     {
         $title = $this->title ?: 'Commercial Products';
         $model = $this->ai_model ?: 'ChatGPT, Google Gemini, and Midjourney';
+        $categoryName = $this->category ? $this->category->name : 'commercial e-commerce';
 
         return [
             'badge' => 'Creative Direction & Camera Settings',
             'heading' => 'Commercial Lookbook Direction for ' . $title,
-            'description' => 'Every prompt in this curated lookbook is crafted to maintain visual identity and studio lighting coherence across multiple camera focal lengths and compositions. Calibrated specifically for ' . $model . ', this session solves multi-angle AI inconsistency by standardizing core packaging proportions, surface reflectance, and color temperature.',
-            'subtext' => 'Ideal for e-commerce brands, packaging designers, and 3D visualizers seeking consistent product imagery without unpredictable prompt drift.',
+            'description' => 'Every prompt in the "' . $title . '" lookbook maintains consistent lighting, surface reflectance, and framing across angles for ' . $model . '.',
+            'subtext' => 'Built for ' . $categoryName . ' teams seeking repeatable e-commerce packshots, hero banners, and detail frames without prompt drift.',
             'blueprint_title' => 'Camera & Studio Blueprint',
             'lighting' => 'Diffused Softbox 5500K',
             'lenses' => '50mm, 85mm & 100mm Macro',

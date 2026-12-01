@@ -123,11 +123,24 @@
               @endif
             </div><!-- row -->
 
-            {{-- Categories Loader Spinner --}}
+            {{-- Categories Crawlable Pagination Fallback + Loader + Sentinel --}}
+            @if (!empty($categoriesHasMore) && !empty($categoriesNextPage))
+            <nav class="infinite-pagination-sr" aria-label="Categories Pagination">
+              @if (($currentPage ?? 1) > 1)
+                <a href="{{ url('categories') . (($currentPage - 1) > 1 ? '?page=' . ($currentPage - 1) : '') }}" rel="prev">Previous</a>
+              @endif
+              <a href="{{ url('categories?page=' . $categoriesNextPage) }}" rel="next">Next</a>
+            </nav>
+            @endif
+            <div id="categoriesSentinel" class="w-100" style="height: 1px;" aria-hidden="true"></div>
             <div id="categoriesLoader" class="col-12 text-center py-4 d-none">
               <div class="spinner-border" role="status" style="width: 2.2rem; height: 2.2rem; color: #00d690 !important;">
                 <span class="visually-hidden">Loading...</span>
               </div>
+            </div>
+            <div id="categoriesError" class="col-12 text-center py-3 d-none" role="alert">
+              <p class="text-muted small mb-2">Unable to load more categories.</p>
+              <button type="button" id="categoriesRetry" class="btn btn-sm btn-outline-primary rounded-pill px-4">Try Again</button>
             </div>
           </div><!-- /categories tab-pane -->
 
@@ -159,11 +172,16 @@
               @endif
             </div><!-- row -->
 
-            {{-- Tags Loader Spinner --}}
+            {{-- Tags Sentinel + Loader + Error --}}
+            <div id="tagsSentinel" class="w-100" style="height: 1px;" aria-hidden="true"></div>
             <div id="tagsLoader" class="col-12 text-center py-4 d-none">
               <div class="spinner-border" role="status" style="width: 2.2rem; height: 2.2rem; color: #00d690 !important;">
                 <span class="visually-hidden">Loading...</span>
               </div>
+            </div>
+            <div id="tagsError" class="col-12 text-center py-3 d-none" role="alert">
+              <p class="text-muted small mb-2">Unable to load more tags.</p>
+              <button type="button" id="tagsRetry" class="btn btn-sm btn-outline-primary rounded-pill px-4">Try Again</button>
             </div>
           </div><!-- /tags tab-pane -->
 
@@ -267,18 +285,18 @@
       currentTab = 'categories';
     }
 
-    checkScrollLoad();
+    checkActiveSentinel();
   });
 
-  function checkScrollLoad() {
-    var scrollTop = $(window).scrollTop();
-    var windowHeight = $(window).height();
-    var docHeight = $(document).height();
-
-    if (scrollTop + windowHeight >= docHeight - 350) {
-      if (currentTab === 'categories') {
+  function checkActiveSentinel() {
+    if (currentTab === 'categories') {
+      var catEl = document.getElementById('categoriesSentinel');
+      if (catEl && catEl.getBoundingClientRect().top <= window.innerHeight + 350) {
         fetchCategories(false);
-      } else if (currentTab === 'tags') {
+      }
+    } else if (currentTab === 'tags') {
+      var tagEl = document.getElementById('tagsSentinel');
+      if (tagEl && tagEl.getBoundingClientRect().top <= window.innerHeight + 350) {
         fetchTags(false);
       }
     }
@@ -288,6 +306,7 @@
     if (categoriesState.loading || (!reset && !categoriesState.hasMore)) return;
 
     categoriesState.loading = true;
+    $('#categoriesError').addClass('d-none');
     $('#categoriesLoader').removeClass('d-none');
 
     $.ajax({
@@ -310,6 +329,7 @@
       error: function() {
         categoriesState.loading = false;
         $('#categoriesLoader').addClass('d-none');
+        $('#categoriesError').removeClass('d-none');
       }
     });
   }
@@ -318,6 +338,7 @@
     if (tagsState.loading || (!reset && !tagsState.hasMore)) return;
 
     tagsState.loading = true;
+    $('#tagsError').addClass('d-none');
     $('#tagsLoader').removeClass('d-none');
 
     $.ajax({
@@ -340,11 +361,30 @@
       error: function() {
         tagsState.loading = false;
         $('#tagsLoader').addClass('d-none');
+        $('#tagsError').removeClass('d-none');
       }
     });
   }
 
-  $(window).on('scroll resize', checkScrollLoad);
+  $('#categoriesRetry').on('click', function() { fetchCategories(false); });
+  $('#tagsRetry').on('click', function() { fetchTags(false); });
+
+  if ('IntersectionObserver' in window) {
+    var catSent = document.getElementById('categoriesSentinel');
+    if (catSent) {
+      new IntersectionObserver(function(entries) {
+        if (entries[0].isIntersecting && currentTab === 'categories') fetchCategories(false);
+      }, { rootMargin: '350px 0px' }).observe(catSent);
+    }
+    var tagSent = document.getElementById('tagsSentinel');
+    if (tagSent) {
+      new IntersectionObserver(function(entries) {
+        if (entries[0].isIntersecting && currentTab === 'tags') fetchTags(false);
+      }, { rootMargin: '350px 0px' }).observe(tagSent);
+    }
+  } else {
+    $(window).on('scroll resize', checkActiveSentinel);
+  }
 })(jQuery);
 </script>
 @endsection

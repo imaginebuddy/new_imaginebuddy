@@ -333,7 +333,7 @@ body.dark-mode a.badge.bg-body-tertiary:hover {
                         <i class="bi bi-palette me-2 text-primary"></i>What Problem Does the {{ $skill->title }} AI Skill Solve?
                     </h2>
                     <div class="text-body prose-skill" style="line-height: 1.8; font-size: 1.02rem;">
-                        {!! \Illuminate\Support\Str::markdown($skill->description) !!}
+                        {!! \Illuminate\Support\Str::markdown((string) ($skill->description ?? '')) !!}
                     </div>
                 </div>
 

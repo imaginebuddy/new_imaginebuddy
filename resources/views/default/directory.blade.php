@@ -1070,7 +1070,7 @@
                     <i class="{{ $engine['icon'] }}"></i>
                   </div>
                   <h3 class="dir-card-title">
-                    <a href="{{ $engine['url'] }}">{{ $engine['name'] }}</a>
+                    <a href="{{ $engine['url'] }}" @if(str_contains($engine['url'], '/search')) rel="nofollow" @endif>{{ $engine['name'] }}</a>
                   </h3>
                 </div>
               </div>
@@ -1078,7 +1078,7 @@
               <ul class="dir-link-list list-unstyled">
                 @foreach ($engine['links'] as $link)
                 <li class="dir-link-item" data-search-text="{{ strtolower($link['title'] . ' ' . $link['keywords'] . ' ' . $engine['name']) }}">
-                  <a href="{{ $link['url'] }}" class="dir-link">
+                  <a href="{{ $link['url'] }}" class="dir-link" @if(str_contains($link['url'], '/search')) rel="nofollow" @endif>
                     <span class="dir-link-text">{{ $link['title'] }}</span>
                     <i class="bi-chevron-right dir-link-arrow"></i>
                   </a>
@@ -1088,7 +1088,7 @@
             </div>
 
             <div class="dir-card-footer">
-              <a href="{{ $engine['url'] }}" class="dir-view-all">
+              <a href="{{ $engine['url'] }}" class="dir-view-all" @if(str_contains($engine['url'], '/search')) rel="nofollow" @endif>
                 Explore {{ $engine['name'] }} <i class="bi-arrow-right"></i>
               </a>
             </div>
@@ -1162,7 +1162,7 @@
                 @else
                   @foreach ($catQueries as $queryTitle)
                   <li class="dir-link-item" data-search-text="{{ strtolower($cat->name . ' ' . $queryTitle . ' product photoshoot prompts') }}">
-                    <a href="{{ url('search?q=' . urlencode($cat->name . ' ' . $queryTitle)) }}" class="dir-link">
+                    <a href="{{ url('search?q=' . urlencode($cat->name . ' ' . $queryTitle)) }}" class="dir-link" rel="nofollow">
                       <span class="dir-link-text">{{ $queryTitle }}</span>
                       <i class="bi-chevron-right dir-link-arrow"></i>
                     </a>
@@ -1217,7 +1217,7 @@
               <ul class="dir-link-list list-unstyled">
                 @foreach ($styleGroup['links'] as $sLink)
                 <li class="dir-link-item" data-search-text="{{ strtolower($sLink['title'] . ' ' . $sLink['keywords'] . ' ' . $styleGroup['title']) }}">
-                  <a href="{{ $sLink['url'] }}" class="dir-link">
+                  <a href="{{ $sLink['url'] }}" class="dir-link" @if(str_contains($sLink['url'], '/search')) rel="nofollow" @endif>
                     <span class="dir-link-text">{{ $sLink['title'] }}</span>
                     <i class="bi-chevron-right dir-link-arrow"></i>
                   </a>
@@ -1266,7 +1266,7 @@
               <ul class="dir-link-list list-unstyled">
                 @foreach ($toolGroup['links'] as $tLink)
                 <li class="dir-link-item" data-search-text="{{ strtolower($tLink['title'] . ' ' . $tLink['keywords'] . ' ' . $toolGroup['title']) }}">
-                  <a href="{{ $tLink['url'] }}" class="dir-link fw-semibold">
+                  <a href="{{ $tLink['url'] }}" class="dir-link fw-semibold" @if(str_contains($tLink['url'], '/search')) rel="nofollow" @endif>
                     <span class="dir-link-text"><i class="bi-arrow-right-short text-mint me-1"></i>{{ $tLink['title'] }}</span>
                     <i class="bi-chevron-right dir-link-arrow"></i>
                   </a>
@@ -1276,7 +1276,7 @@
             </div>
 
             <div class="dir-card-footer">
-              <a href="{{ url('search') }}" class="dir-view-all">
+              <a href="{{ url('search') }}" class="dir-view-all" rel="nofollow">
                 Launch Tools <i class="bi-arrow-right"></i>
               </a>
             </div>

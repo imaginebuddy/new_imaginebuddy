@@ -36,7 +36,7 @@ class RedirectsController extends Controller
                         ->orWhere('notes', 'LIKE', "%{$query}%");
                 });
             })
-            ->when($type !== '' && in_array($type, ['301', '302']), function ($q) use ($type) {
+            ->when($type !== '' && in_array($type, ['301', '302', '410']), function ($q) use ($type) {
                 return $q->where('redirect_type', (int) $type);
             })
             ->when($status !== '' && in_array($status, ['0', '1']), function ($q) use ($status) {
@@ -81,13 +81,15 @@ class RedirectsController extends Controller
 
         $request->validate([
             'source_url' => 'required|string|max:500',
-            'destination_url' => 'required|string|max:1000',
-            'redirect_type' => 'required|in:301,302',
+            'destination_url' => 'required_unless:redirect_type,410|nullable|string|max:1000',
+            'redirect_type' => 'required|in:301,302,410',
             'notes' => 'nullable|string|max:255',
         ]);
 
         $source = UrlRedirect::normalizeSourceUrl($request->source_url);
-        $destination = UrlRedirect::normalizeDestinationUrl($request->destination_url);
+        $destination = (int) $request->redirect_type === 410
+            ? '/410'
+            : UrlRedirect::normalizeDestinationUrl((string) $request->destination_url);
 
         // Disallow redirecting the homepage or reserved routes
         $reservedError = $this->validateReservedRoutes($source);
@@ -148,13 +150,15 @@ class RedirectsController extends Controller
 
         $request->validate([
             'source_url' => 'required|string|max:500',
-            'destination_url' => 'required|string|max:1000',
-            'redirect_type' => 'required|in:301,302',
+            'destination_url' => 'required_unless:redirect_type,410|nullable|string|max:1000',
+            'redirect_type' => 'required|in:301,302,410',
             'notes' => 'nullable|string|max:255',
         ]);
 
         $source = UrlRedirect::normalizeSourceUrl($request->source_url);
-        $destination = UrlRedirect::normalizeDestinationUrl($request->destination_url);
+        $destination = (int) $request->redirect_type === 410
+            ? '/410'
+            : UrlRedirect::normalizeDestinationUrl((string) $request->destination_url);
 
         // Disallow reserved routes
         $reservedError = $this->validateReservedRoutes($source);

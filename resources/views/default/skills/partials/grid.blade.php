@@ -15,9 +15,9 @@
     @endforelse
 </div>
 
-{{-- Hidden traditional pagination container for SEO and fallback --}}
-<div id="skillsPaginationWrapper" class="d-none">
+{{-- Crawlable pagination for Googlebot and keyboard/no-JS fallback (visually hidden when JS infinite scroll runs) --}}
+<nav id="skillsPaginationWrapper" class="@if($skills->hasPages()) infinite-pagination-sr @endif" aria-label="Pagination">
     @if ($skills->hasPages())
-        {{ $skills->links() }}
+        {{ $skills->appends(request()->query())->onEachSide(1)->links() }}
     @endif
-</div>
+</nav>

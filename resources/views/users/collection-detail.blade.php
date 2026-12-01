@@ -49,7 +49,7 @@
 
         <div class="dataResult">
           @include('includes.images')
-          @include('includes.pagination-links')
+          @include('includes.infinite-scroll-footer', ['paginator' => $images, 'itemLabel' => 'prompts'])
         </div>
 
         @else
@@ -116,6 +116,15 @@
 @section('javascript')
 <script type="text/javascript">
   $('#imagesFlex').flexImages({ rowHeight: 320 });
+  if (window.ImagineInfiniteScroll && document.getElementById('imagesFlex')) {
+    window.ImagineInfiniteScroll.create({
+      containerSelector: '#imagesFlex',
+      itemSelector: '.item',
+      currentPage: {{ $images->currentPage() }},
+      hasMore: {{ $images->hasMorePages() ? 'true' : 'false' }},
+      nextPage: {{ $images->hasMorePages() ? ($images->currentPage() + 1) : 'null' }}
+    });
+  }
 
 @if (auth()->check() && auth()->id() == $collectionData->user_id )
 

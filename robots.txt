@@ -1,11 +1,17 @@
 User-agent: *
-Disallow: /search
-Disallow: /search*
-Disallow: /ajax/
+Allow: /
+Allow: /photoshoots/
+Allow: /prompts/
+Allow: /prompt/
+Allow: /photo/
 Disallow: /tags/
+Disallow: /search
+Disallow: /ajax/
 Disallow: /members
 Disallow: /collections
 Disallow: */collection/
+Disallow: /panel/
+Disallow: /admin/
+Disallow: /api/
 
 Sitemap: https://www.imaginebuddy.com/sitemap_index.xml
-Sitemap: https://www.imaginebuddy.com/sitemaps.xml

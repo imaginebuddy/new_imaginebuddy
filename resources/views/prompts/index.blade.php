@@ -622,12 +622,19 @@ html[data-bs-theme="dark"] .prompts-directory-page {
           @endforeach
         </div>
 
-        <!-- Crawlable Server-Side Pagination -->
-        @if ($collections->hasPages())
-          <div class="photoshoot-pagination-wrapper my-5 d-flex justify-content-center">
-            {{ $collections->links('vendor.pagination.bootstrap-4') }}
-          </div>
-        @endif
+        @include('includes.infinite-scroll-footer', [
+          'paginator' => $collections,
+          'paginationId' => 'promptsPagination',
+          'sentinelId' => 'promptsDirectorySentinel',
+          'loaderId' => 'promptsDirectoryLoader',
+          'errorId' => 'promptsDirectoryError',
+          'endId' => 'promptsDirectoryEnd',
+          'statusId' => 'promptsDirectoryStatus',
+          'loadMoreId' => 'promptsDirectoryLoadMore',
+          'retryId' => 'promptsDirectoryRetry',
+          'itemLabel' => 'prompt collections',
+          'paginationView' => 'vendor.pagination.bootstrap-4',
+        ])
 
       @else
         <!-- High-Quality Empty State -->
@@ -711,9 +718,33 @@ html[data-bs-theme="dark"] .prompts-directory-page {
             </a>
           </div>
         </div>
-      </div>
-    </div>
-  </section>
+  </div>
+</section>
 
 </div>
+@endsection
+
+@section('javascript')
+<script type="text/javascript">
+(function() {
+  "use strict";
+  if (window.ImagineInfiniteScroll && document.getElementById('promptsGridContainer')) {
+    window.ImagineInfiniteScroll.create({
+      containerSelector: '#promptsGridContainer',
+      itemSelector: '.prompt-collection-item',
+      paginationSelector: '#promptsPagination',
+      sentinelSelector: '#promptsDirectorySentinel',
+      loaderSelector: '#promptsDirectoryLoader',
+      errorSelector: '#promptsDirectoryError',
+      endSelector: '#promptsDirectoryEnd',
+      statusSelector: '#promptsDirectoryStatus',
+      loadMoreBtnSelector: '#promptsDirectoryLoadMore',
+      retryBtnSelector: '#promptsDirectoryRetry',
+      currentPage: {{ $collections->currentPage() }},
+      hasMore: {{ $collections->hasMorePages() ? 'true' : 'false' }},
+      nextPage: {{ $collections->hasMorePages() ? ($collections->currentPage() + 1) : 'null' }}
+    });
+  }
+})();
+</script>
 @endsection

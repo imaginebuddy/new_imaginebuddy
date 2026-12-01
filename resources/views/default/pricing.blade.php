@@ -538,10 +538,10 @@
           </div>
           <div class="card-body d-flex flex-column">
             <div class="text-center mb-4">
-              <h1 class="pricing-title my-0">
+              <div class="h1 pricing-title my-0">
                 <sup class="h4 fw-bold lh-1">{{ $curr['symbol'] }}</sup>0
                 <small class="pricing-subtitle fw-light f-size-18">/forever</small>
-              </h1>
+              </div>
               <div class="mt-2">
                 <span class="badge pricing-badge rounded-pill px-3 py-1 small fw-normal">
                   No credit card required
@@ -643,10 +643,10 @@
               <div class="text-center mb-4">
                 <!-- Monthly Price -->
                 <div class="planMonthly">
-                  <h1 class="pricing-title my-0">
+                  <div class="h1 pricing-title my-0">
                     <sup class="h4 fw-bold lh-1">{{ $curr['symbol'] }}</sup><span>{{ $isIndia ? number_format($proMonthlyPrice, 0) : number_format($proMonthlyPrice, 2) }}</span>
                     <small class="pricing-subtitle fw-light f-size-18">/{{ __('misc.mo') }}</small>
-                  </h1>
+                  </div>
                   <div class="mt-2">
                     <span class="badge pricing-daily-badge rounded-pill px-3 py-1.5 fw-bold" style="font-size: 0.82rem;">
                       <i class="bi bi-lightning-charge-fill text-warning me-1"></i> Just {{ $curr['symbol'] }}{{ $proDailyMonthlyPrice }}/day &bull; Less than a coffee
@@ -656,10 +656,10 @@
 
                 <!-- Yearly Price -->
                 <div class="planYearly display-none">
-                  <h1 class="pricing-title my-0">
+                  <div class="h1 pricing-title my-0">
                     <sup class="h4 fw-bold lh-1">{{ $curr['symbol'] }}</sup><span>{{ $isIndia ? number_format($proYearlyPrice, 0) : number_format($proYearlyPrice, 2) }}</span>
                     <small class="pricing-subtitle fw-light f-size-18">/{{ __('misc.yr') }}</small>
-                  </h1>
+                  </div>
                   <div class="mt-2">
                     <span class="badge pricing-save-badge rounded-pill px-3 py-1.5 fw-bold" style="font-size: 0.82rem;">
                       <i class="bi bi-check-circle-fill me-1"></i> Best Value &bull; Just {{ $curr['symbol'] }}{{ $proDailyYearlyPrice }}/day &bull; 2 Months Free
@@ -770,10 +770,10 @@
               <div class="text-center mb-4">
                 <!-- Monthly Price -->
                 <div class="planMonthly">
-                  <h1 class="pricing-title my-0">
+                  <div class="h1 pricing-title my-0">
                     <sup class="h4 fw-bold lh-1">{{ $curr['symbol'] }}</sup><span>{{ $isIndia ? number_format($sMonthlyPrice, 0) : number_format($sMonthlyPrice, 2) }}</span>
                     <small class="pricing-subtitle fw-light f-size-18">/{{ __('misc.mo') }}</small>
-                  </h1>
+                  </div>
                   <div class="mt-2">
                     <span class="badge pricing-daily-badge rounded-pill px-3 py-1.5 fw-bold" style="font-size: 0.82rem;">
                       <i class="bi bi-lightning-charge-fill text-warning me-1"></i> Just {{ $curr['symbol'] }}{{ $sDailyMonthlyPrice }}/day &bull; {{ $isIndia ? 'Complete Agency Blueprint' : 'Less than lunch' }}
@@ -783,10 +783,10 @@
 
                 <!-- Yearly Price -->
                 <div class="planYearly display-none">
-                  <h1 class="pricing-title my-0">
+                  <div class="h1 pricing-title my-0">
                     <sup class="h4 fw-bold lh-1">{{ $curr['symbol'] }}</sup><span>{{ $isIndia ? number_format($sYearlyPrice, 0) : number_format($sYearlyPrice, 2) }}</span>
                     <small class="pricing-subtitle fw-light f-size-18">/{{ __('misc.yr') }}</small>
-                  </h1>
+                  </div>
                   <div class="mt-2">
                     <span class="badge pricing-save-badge rounded-pill px-3 py-1.5 fw-bold" style="font-size: 0.82rem;">
                       <i class="bi bi-piggy-bank-fill text-success me-1"></i> Just {{ $curr['symbol'] }}{{ $sDailyYearlyPrice }}/day &bull; {{ $sPlanDiscount }}% OFF

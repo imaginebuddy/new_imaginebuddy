@@ -297,4 +297,37 @@ class SeoLandingPage extends Model
         }
         return url('guides/preview/' . $this->preview_token);
     }
+
+    /**
+     * Return CMS vertical hub definitions that currently have at least one published solution page.
+     *
+     * @return array<int, array{prefix: string, label: string, icon: string}>
+     */
+    public static function getAvailableVerticals(): array
+    {
+        $definitions = [
+            ['prefix' => 'industry', 'label' => 'Industry', 'icon' => 'bi-building'],
+            ['prefix' => 'use-case', 'label' => 'Use Case', 'icon' => 'bi-lightning-charge'],
+            ['prefix' => 'marketplace', 'label' => 'Marketplace', 'icon' => 'bi-shop'],
+            ['prefix' => 'product', 'label' => 'Product', 'icon' => 'bi-box-seam'],
+            ['prefix' => 'garment', 'label' => 'Garment', 'icon' => 'bi-bag'],
+            ['prefix' => 'platform-ai-ads', 'label' => 'Platform AI Ads', 'icon' => 'bi-megaphone'],
+        ];
+
+        $activePrefixes = static::published()
+            ->where(function ($q) {
+                $q->where('page_type', 'solution')
+                  ->orWhereNull('page_type');
+            })
+            ->whereIn('route_prefix', array_column($definitions, 'prefix'))
+            ->distinct()
+            ->pluck('route_prefix')
+            ->flip()
+            ->all();
+
+        return array_values(array_filter(
+            $definitions,
+            fn (array $item) => isset($activePrefixes[$item['prefix']])
+        ));
+    }
 }

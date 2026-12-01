@@ -263,24 +263,12 @@
       @if ($images->total() != 0)
         <div class="dataResult">
           @include('includes.images', ['images' => $images])
-
-          <!-- Crawlable Pagination for Googlebot & Progressive Fallback -->
-          @if ($images->hasPages())
-            <div id="linkPagination" class="my-4 d-flex justify-content-center">
-              {{ $images->appends(request()->query())->links('vendor.pagination.bootstrap-4') }}
-            </div>
-          @endif
-        </div>
-
-        <!-- Scroll Sentinel for Prompts Grid -->
-        <div id="promptsSentinel" class="w-100" style="height: 1px; visibility: hidden;"></div>
-
-        <!-- Infinite Scroll Loader -->
-        <div id="infiniteScrollLoader" class="text-center py-4 my-3 d-none">
-          <div class="spinner-border text-primary" role="status" style="width: 2.2rem; height: 2.2rem;">
-            <span class="visually-hidden">Loading...</span>
-          </div>
-          <p class="text-muted small mt-2 mb-0">Loading more prompts...</p>
+          @include('includes.infinite-scroll-footer', [
+            'paginator' => $images,
+            'sentinelId' => 'promptsSentinel',
+            'itemLabel' => 'prompts',
+            'paginationView' => 'vendor.pagination.bootstrap-4',
+          ])
         </div>
       @else
         <div class="text-center py-5 my-4 bg-card-custom rounded-4 border border-custom p-4 p-md-5">
@@ -797,125 +785,20 @@
 (function($) {
   "use strict";
 
-  var state = {
-    page: {{ $images->hasMorePages() ? ($images->currentPage() + 1) : 'null' }},
-    hasMore: {{ $images->hasMorePages() ? 'true' : 'false' }},
-    loading: false
-  };
-
-  // Hide server-rendered pagination when interactive infinite scroll is active
-  if (state.hasMore) {
-    $('#linkPagination').addClass('d-none');
-  }
-
-  function checkScrollLoad() {
-    if (state.loading || !state.hasMore || !state.page) return;
-
-    var $target = $('#promptsSentinel');
-    if (!$target.length) {
-      $target = $('#imagesFlex');
-    }
-    if (!$target.length) return;
-
-    var targetTop = $target.offset().top;
-    var currentScroll = $(window).scrollTop() + $(window).height();
-
-    // Trigger loading early (500px before reaching the end of the prompts grid)
-    if (currentScroll >= targetTop - 500) {
-      loadNextPage();
-    }
-  }
-
-  function loadNextPage() {
-    if (state.loading || !state.hasMore || !state.page) return;
-
-    state.loading = true;
-    $('#infiniteScrollLoader').removeClass('d-none');
-
-    var currentUrl = new URL(window.location.href);
-    currentUrl.searchParams.set('page', state.page);
-
-    $.ajax({
-      url: currentUrl.toString(),
-      type: 'GET',
-      dataType: 'json',
-      headers: {
-        'Accept': 'application/json',
-        'X-Requested-With': 'XMLHttpRequest'
-      },
-      success: function(response) {
-        if (response && response.html) {
-          var $wrapper = $('<div>').html(response.html);
-          var $newItems = $wrapper.find('.item');
-
-          if ($newItems.length > 0) {
-            $('#imagesFlex').append($newItems);
-
-            state.hasMore = !!response.hasMore;
-            state.page = response.nextPage;
-
-            var currentCount = $('#imagesFlex').find('.item').length;
-            $('#showingCount').text(currentCount);
-
-            // Check again after DOM update in case new end is already in view
-            setTimeout(checkScrollLoad, 150);
-          } else {
-            state.hasMore = false;
-          }
-        } else if (typeof response === 'string' && response.trim() !== '') {
-          var $wrapper = $('<div>').html(response);
-          var $newItems = $wrapper.find('.item');
-
-          if ($newItems.length > 0) {
-            $('#imagesFlex').append($newItems);
-            state.page++;
-
-            var hasNext = $wrapper.find('#linkPagination .pagination .next, #linkPagination .pagination [rel="next"]').length > 0;
-            state.hasMore = hasNext;
-
-            var currentCount = $('#imagesFlex').find('.item').length;
-            $('#showingCount').text(currentCount);
-
-            setTimeout(checkScrollLoad, 150);
-          } else {
-            state.hasMore = false;
-          }
-        } else {
-          state.hasMore = false;
-        }
-
-        state.loading = false;
-        $('#infiniteScrollLoader').addClass('d-none');
-      },
-      error: function() {
-        state.loading = false;
-        $('#infiniteScrollLoader').addClass('d-none');
-        // Show server-rendered pagination if AJAX fails
-        $('#linkPagination').removeClass('d-none');
+  if (window.ImagineInfiniteScroll && document.getElementById('imagesFlex')) {
+    window.ImagineInfiniteScroll.create({
+      containerSelector: '#imagesFlex',
+      itemSelector: '.item',
+      sentinelSelector: '#promptsSentinel',
+      currentPage: {{ $images->currentPage() }},
+      hasMore: {{ $images->hasMorePages() ? 'true' : 'false' }},
+      nextPage: {{ $images->hasMorePages() ? ($images->currentPage() + 1) : 'null' }},
+      rootMargin: '600px 0px 600px 0px',
+      onAfterAppend: function() {
+        $('#showingCount').text($('#imagesFlex').find('.item').length);
       }
     });
   }
-
-  // IntersectionObserver for early prompt grid infinite scroll
-  if ('IntersectionObserver' in window) {
-    var sentinelEl = document.getElementById('promptsSentinel');
-    if (sentinelEl) {
-      var observer = new IntersectionObserver(function(entries) {
-        if (entries[0].isIntersecting) {
-          loadNextPage();
-        }
-      }, {
-        rootMargin: '600px 0px 600px 0px'
-      });
-      observer.observe(sentinelEl);
-    }
-  }
-
-  $(window).on('scroll resize', checkScrollLoad);
-
-  $(document).ready(function() {
-    checkScrollLoad();
-  });
 })(jQuery);
 </script>
 @endsection

@@ -229,14 +229,27 @@
   <div class="container">
 
     <!-- Top Breadcrumb -->
+    @php
+      $primaryPromptCollection = ($response->relationLoaded('promptCollections') && $response->promptCollections->isNotEmpty())
+        ? $response->promptCollections->first()
+        : null;
+    @endphp
     <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
       <nav aria-label="breadcrumb" style="max-width: 100%;">
         <div class="breadcrumb-pill-box rounded-pill shadow-sm border px-3 px-md-4 py-2 d-inline-flex align-items-center">
           <ol class="breadcrumb mb-0 align-items-center list-unstyled">
             <li class="breadcrumb-item"><a href="{{ url('/') }}" class="text-decoration-none">Home</a></li>
-            <li class="breadcrumb-item d-none d-sm-inline-block"><a href="{{ url('categories') }}" class="text-decoration-none">Categories</a></li>
-            @if ($response->category)
-              <li class="breadcrumb-item"><a href="{{ url('category', $response->category->slug) }}" class="text-decoration-none">{{ $response->category->name }}</a></li>
+            @if ($primaryPromptCollection)
+              <li class="breadcrumb-item d-none d-sm-inline-block"><a href="{{ url('prompts') }}" class="text-decoration-none">Prompts</a></li>
+              <li class="breadcrumb-item"><a href="{{ url('prompts', $primaryPromptCollection->slug) }}" class="text-decoration-none">{{ $primaryPromptCollection->title }}</a></li>
+            @elseif ($response->photoshoot)
+              <li class="breadcrumb-item d-none d-sm-inline-block"><a href="{{ url('photoshoots') }}" class="text-decoration-none">Photoshoots</a></li>
+              <li class="breadcrumb-item"><a href="{{ url('photoshoots', $response->photoshoot->slug) }}" class="text-decoration-none">{{ $response->photoshoot->title }}</a></li>
+            @else
+              <li class="breadcrumb-item d-none d-sm-inline-block"><a href="{{ url('categories') }}" class="text-decoration-none">Categories</a></li>
+              @if ($response->category)
+                <li class="breadcrumb-item"><a href="{{ url('category', $response->category->slug) }}" class="text-decoration-none">{{ $response->category->name }}</a></li>
+              @endif
             @endif
             <li class="breadcrumb-item active" aria-current="page">
               <span class="badge bg-custom-mint text-white rounded-pill px-3 py-2 fw-bold" title="{{ $response->title }}" style="font-size: 0.85rem; letter-spacing: -0.2px;">{{ $response->title }}</span>
@@ -385,6 +398,33 @@
 
                   <div class="btn-photoshoot-action rounded-pill px-3 py-2 fw-semibold d-inline-flex align-items-center gap-2 flex-shrink-0 ms-2">
                     <span>View Entire Photoshoot</span>
+                    <i class="bi bi-arrow-right-short fs-5 lh-1"></i>
+                  </div>
+                </div>
+              </a>
+            </div>
+          @endif
+
+          @if ($primaryPromptCollection)
+            <div class="photoshoot-cta-widget mt-3">
+              <a href="{{ url('prompts', $primaryPromptCollection->slug) }}" class="photoshoot-cta-card d-block p-3 rounded-4 text-decoration-none shadow-sm position-relative overflow-hidden" title="{{ $primaryPromptCollection->title }}">
+                <div class="d-flex align-items-center justify-content-between gap-3">
+                  <div class="d-flex align-items-center gap-3 flex-grow-1">
+                    <div class="photoshoot-icon-badge rounded-circle d-flex align-items-center justify-content-center flex-shrink-0">
+                      <i class="bi bi-collection-fill"></i>
+                    </div>
+                    <div class="flex-grow-1">
+                      <div class="d-flex align-items-center gap-2 mb-1 flex-wrap">
+                        <span class="badge bg-mint-pill rounded-pill px-2.5 py-0.5 fw-bold" style="font-size: 0.7rem; letter-spacing: 0.4px;">PROMPT COLLECTION</span>
+                      </div>
+                      <div class="mb-0 fw-bold text-dark text-break title-custom" style="font-size: 0.95rem; line-height: 1.35;">
+                        {{ $primaryPromptCollection->title }}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="btn-photoshoot-action rounded-pill px-3 py-2 fw-semibold d-inline-flex align-items-center gap-2 flex-shrink-0 ms-2">
+                    <span>Explore Collection</span>
                     <i class="bi bi-arrow-right-short fs-5 lh-1"></i>
                   </div>
                 </div>
@@ -675,7 +715,7 @@
             @foreach ($tags as $index => $tag)
               @php $trimmedTag = trim($tag); @endphp
               @if ($trimmedTag != '')
-                <a href="{{ url('tags', str_replace(' ', '_', $trimmedTag)) }}" class="btn btn-sm btn-outline-custom rounded-pill px-3 py-1 text-decoration-none">
+                <a href="{{ url('tags', str_replace(' ', '_', $trimmedTag)) }}" rel="nofollow" class="btn btn-sm btn-outline-custom rounded-pill px-3 py-1 text-decoration-none">
                   {{ $trimmedTag }}
                 </a>
               @endif

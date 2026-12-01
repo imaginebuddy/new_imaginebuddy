@@ -155,6 +155,9 @@
       @include('includes.home-latest-photoshoots')
     @endif
 
+    {{-- 1b. Featured Prompt Collections Section (P2 Landing Pages) --}}
+    @include('includes.home-featured-prompt-collections')
+
     {{-- 2. How It Works Section --}}
     @if ($homeContent->how_it_works_enabled)
       @include('includes.home-how-it-works')

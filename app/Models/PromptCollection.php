@@ -224,26 +224,30 @@ class PromptCollection extends Model
 
     public function getDefaultMetricsItems(): array
     {
+        $categoryName = ($this->relationLoaded('category') && $this->category)
+            ? $this->category->name
+            : 'commercial product';
+
         return [
             [
                 'stat' => '12x',
                 'title' => 'Faster Campaign Turnaround',
-                'description' => 'Produce entire editorial lookbooks in hours instead of four weeks of production planning',
+                'description' => 'Produce cohesive ' . strtolower($categoryName) . ' lookbooks in hours instead of weeks of studio scheduling',
             ],
             [
                 'stat' => '90%',
                 'title' => 'Production Cost Reduction',
-                'description' => 'Eliminate model agency bookings, location permits, gear hire, and crew day rates',
+                'description' => 'Eliminate recurring studio rentals, prop sourcing, gear hire, and crew day rates',
             ],
             [
                 'stat' => '3.8x',
                 'title' => 'Higher Paid Social CTR',
-                'description' => 'Driven by vibrant on-model editorial storytelling and high-frequency ad creative refreshes',
+                'description' => 'Driven by consistent visual storytelling and rapid ad creative refreshes across channels',
             ],
             [
                 'stat' => '99.8%',
                 'title' => 'Catalog Acceptance Rate',
-                'description' => 'Zero image suppressions across Amazon Fashion, Myntra, ASOS, and Shopify channels',
+                'description' => 'Marketplace-ready framing and lighting calibrated for Amazon, Shopify, and D2C storefronts',
             ],
         ];
     }
