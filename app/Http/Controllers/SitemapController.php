@@ -32,9 +32,21 @@ class SitemapController extends Controller
     const CHUNK_SIZE = 5000;
 
     /**
-     * Cache duration in minutes (2 hours).
+     * Cache duration in minutes (short TTL to keep sitemaps fresh while protecting DB under bursts).
      */
-    const CACHE_MINUTES = 120;
+    const CACHE_MINUTES = 5;
+
+    /**
+     * Build an XML sitemap response with no-store headers so CDNs, proxies, and browsers never serve stale XML.
+     */
+    protected function xmlResponse(string $xml)
+    {
+        return response($xml, 200)
+            ->header('Content-Type', 'application/xml; charset=UTF-8')
+            ->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0')
+            ->header('Pragma', 'no-cache')
+            ->header('Expires', '0');
+    }
 
     /**
      * Invalidate all cached XML sitemaps.
@@ -187,7 +199,7 @@ class SitemapController extends Controller
             ])->render();
         });
 
-        return response($xml, 200)->header('Content-Type', 'application/xml; charset=UTF-8');
+        return $this->xmlResponse($xml);
     }
 
     /**
@@ -335,7 +347,7 @@ class SitemapController extends Controller
             return view('default.sitemap-urlset', ['urls' => $urls])->render();
         });
 
-        return response($xml, 200)->header('Content-Type', 'application/xml; charset=UTF-8');
+        return $this->xmlResponse($xml);
     }
 
     /**
@@ -373,7 +385,7 @@ class SitemapController extends Controller
             return view('default.sitemap-urlset', ['urls' => $urls])->render();
         });
 
-        return response($xml, 200)->header('Content-Type', 'application/xml; charset=UTF-8');
+        return $this->xmlResponse($xml);
     }
 
     /**
@@ -412,7 +424,7 @@ class SitemapController extends Controller
             return view('default.sitemap-urlset', ['urls' => $urls])->render();
         });
 
-        return response($xml, 200)->header('Content-Type', 'application/xml; charset=UTF-8');
+        return $this->xmlResponse($xml);
     }
 
     /**
@@ -450,7 +462,7 @@ class SitemapController extends Controller
             return view('default.sitemap-urlset', ['urls' => $urls])->render();
         });
 
-        return response($xml, 200)->header('Content-Type', 'application/xml; charset=UTF-8');
+        return $this->xmlResponse($xml);
     }
 
     /**
@@ -517,6 +529,6 @@ class SitemapController extends Controller
             abort(404);
         }
 
-        return response($xml, 200)->header('Content-Type', 'application/xml; charset=UTF-8');
+        return $this->xmlResponse($xml);
     }
 }
