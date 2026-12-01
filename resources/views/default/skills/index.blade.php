@@ -833,16 +833,46 @@ html[data-bs-theme="light"] .imaginebuddy-body-text,
   margin: 0 !important;
 }
 
+#skillsFlexGrid:not(:has(> .skill-card-masonry-item:nth-child(6))),
+.skills-masonry-grid:not(:has(> .skill-card-masonry-item:nth-child(6))) {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 1.25rem !important;
+  align-items: start !important;
+  column-count: unset !important;
+  column-gap: normal !important;
+}
+
+#skillsFlexGrid:not(:has(> .skill-card-masonry-item:nth-child(6))) > .skill-card-masonry-item,
+.skills-masonry-grid:not(:has(> .skill-card-masonry-item:nth-child(6))) > .skill-card-masonry-item {
+  padding: 0 !important;
+  display: block !important;
+}
+
+#skillsFlexGrid:not(:has(> .skill-card-masonry-item:nth-child(6))) > :not(.skill-card-masonry-item),
+.skills-masonry-grid:not(:has(> .skill-card-masonry-item:nth-child(6))) > :not(.skill-card-masonry-item) {
+  grid-column: 1 / -1;
+}
+
 @media (max-width: 991px) {
   #skillsFlexGrid,
   .skills-masonry-grid {
     column-count: 2 !important;
     column-gap: 1.25rem !important;
   }
+  #skillsFlexGrid:not(:has(> .skill-card-masonry-item:nth-child(6))),
+  .skills-masonry-grid:not(:has(> .skill-card-masonry-item:nth-child(6))) {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 1.25rem !important;
+  }
   #skillsFlexGrid .item,
   #skillsFlexGrid .skill-card-masonry-item,
   .skills-masonry-grid .skill-card-masonry-item {
     padding: 0 0 1.25rem 0 !important;
+  }
+  #skillsFlexGrid:not(:has(> .skill-card-masonry-item:nth-child(6))) > .skill-card-masonry-item,
+  .skills-masonry-grid:not(:has(> .skill-card-masonry-item:nth-child(6))) > .skill-card-masonry-item {
+    padding: 0 !important;
   }
 }
 
@@ -852,10 +882,19 @@ html[data-bs-theme="light"] .imaginebuddy-body-text,
     column-count: 1 !important;
     column-gap: 0 !important;
   }
+  #skillsFlexGrid:not(:has(> .skill-card-masonry-item:nth-child(6))),
+  .skills-masonry-grid:not(:has(> .skill-card-masonry-item:nth-child(6))) {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 1rem !important;
+  }
   #skillsFlexGrid .item,
   #skillsFlexGrid .skill-card-masonry-item,
   .skills-masonry-grid .skill-card-masonry-item {
     padding: 0 0 1rem 0 !important;
+  }
+  #skillsFlexGrid:not(:has(> .skill-card-masonry-item:nth-child(6))) > .skill-card-masonry-item,
+  .skills-masonry-grid:not(:has(> .skill-card-masonry-item:nth-child(6))) > .skill-card-masonry-item {
+    padding: 0 !important;
   }
 }
 
