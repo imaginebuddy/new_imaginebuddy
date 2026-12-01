@@ -577,24 +577,213 @@ html[data-bs-theme="light"] .imaginebuddy-body-text,
   border-color: var(--imaginebuddy-brand) !important;
 }
 
-/* Category Chips */
-.imaginebuddy-chip-active {
-  background: var(--imaginebuddy-brand) !important;
-  color: #ffffff !important;
-  border: 1px solid var(--imaginebuddy-brand) !important;
-  font-weight: 700;
-  text-decoration: none !important;
+/* Skill Categories Modern Dropdown Filter */
+.skill-filter-toolbar .form-select.imaginebuddy-input,
+.skill-filter-toolbar .skill-cat-trigger {
+  height: 42px;
+  padding: 0.5rem 0.95rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  border-radius: 12px;
+  line-height: 1.4;
 }
-.imaginebuddy-chip-inactive {
-  background: rgba(255, 255, 255, 0.05);
-  color: var(--imaginebuddy-text-muted);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  text-decoration: none !important;
+.skill-filter-toolbar .form-select.imaginebuddy-input {
+  padding-right: 2.25rem;
 }
-[data-bs-theme="light"] .imaginebuddy-chip-inactive {
+.skill-filter-toolbar .input-group .imaginebuddy-input,
+.skill-filter-toolbar .input-group-text {
+  height: 42px;
+}
+.skill-cat-dropdown {
+  position: relative;
+  display: inline-block;
+  width: 100%;
+}
+.skill-cat-trigger {
+  width: 100%;
+  min-width: 160px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: var(--imaginebuddy-text-light);
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+[data-bs-theme="light"] .skill-cat-trigger {
   background: #ffffff;
-  color: #475569;
   border-color: #cbd5e1;
+  color: #0f172a;
+}
+.skill-cat-trigger:hover {
+  border-color: rgba(0, 214, 144, 0.55);
+}
+[data-bs-theme="light"] .skill-cat-trigger:hover {
+  border-color: #94a3b8;
+  background: #f8fafc;
+}
+.skill-cat-trigger:focus-visible,
+.skill-cat-dropdown.is-open .skill-cat-trigger {
+  outline: none;
+  border-color: var(--imaginebuddy-brand) !important;
+  box-shadow: 0 0 0 3px var(--imaginebuddy-lime-glow) !important;
+}
+.skill-cat-trigger.has-selection {
+  border-color: rgba(0, 214, 144, 0.6);
+}
+.skill-cat-trigger-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  overflow: hidden;
+}
+.skill-cat-trigger-icon {
+  color: var(--imaginebuddy-brand);
+  font-size: 0.9rem;
+  flex-shrink: 0;
+}
+.skill-cat-trigger-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.skill-cat-chevron {
+  font-size: 0.75rem;
+  color: var(--imaginebuddy-text-muted);
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  flex-shrink: 0;
+}
+.skill-cat-dropdown.is-open .skill-cat-chevron {
+  transform: rotate(180deg);
+  color: var(--imaginebuddy-brand);
+}
+.skill-cat-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  min-width: 100%;
+  width: max-content;
+  max-width: min(300px, 88vw);
+  max-height: 310px;
+  overflow-y: auto;
+  padding: 6px;
+  border-radius: 14px;
+  background: #0e1422;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+  z-index: 1055;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-6px);
+  transition: opacity 0.18s ease, transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.18s ease;
+}
+.skill-cat-menu-end {
+  left: auto;
+  right: 0;
+}
+[data-bs-theme="light"] .skill-cat-menu {
+  background: #ffffff;
+  border-color: #e2e8f0;
+  box-shadow: 0 16px 36px rgba(15, 23, 42, 0.12), 0 4px 12px rgba(15, 23, 42, 0.06);
+}
+.skill-cat-dropdown.is-open .skill-cat-menu {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+.skill-cat-option {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.52rem 0.75rem;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--imaginebuddy-text-light);
+  font-size: 0.86rem;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+[data-bs-theme="light"] .skill-cat-option {
+  color: #1e293b;
+}
+.skill-cat-option:hover,
+.skill-cat-option:focus-visible {
+  outline: none;
+  background: rgba(255, 255, 255, 0.07);
+}
+[data-bs-theme="light"] .skill-cat-option:hover,
+[data-bs-theme="light"] .skill-cat-option:focus-visible {
+  background: #f1f5f9;
+}
+.skill-cat-option.is-selected {
+  background: rgba(0, 214, 144, 0.14);
+  color: var(--imaginebuddy-brand);
+  font-weight: 600;
+}
+[data-bs-theme="light"] .skill-cat-option.is-selected {
+  background: rgba(0, 214, 144, 0.12);
+  color: #059669;
+}
+.skill-cat-check {
+  font-size: 0.95rem;
+  opacity: 0;
+  flex-shrink: 0;
+}
+.skill-cat-option.is-selected .skill-cat-check {
+  opacity: 1;
+}
+.skill-cat-divider {
+  height: 1px;
+  margin: 4px 6px;
+  background: rgba(255, 255, 255, 0.08);
+}
+[data-bs-theme="light"] .skill-cat-divider {
+  background: #e2e8f0;
+}
+.skill-filter-reset-btn {
+  height: 42px;
+  padding: 0 0.95rem;
+  border-radius: 12px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: var(--imaginebuddy-text-muted);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease, opacity 0.2s ease, box-shadow 0.2s ease;
+}
+[data-bs-theme="light"] .skill-filter-reset-btn {
+  background: #ffffff;
+  border-color: #cbd5e1;
+  color: #475569;
+}
+.skill-filter-reset-btn:hover:not(:disabled) {
+  border-color: var(--imaginebuddy-brand);
+  color: var(--imaginebuddy-brand);
+  background: rgba(0, 214, 144, 0.08);
+}
+.skill-filter-reset-btn:focus-visible {
+  outline: none;
+  border-color: var(--imaginebuddy-brand);
+  box-shadow: 0 0 0 3px var(--imaginebuddy-lime-glow);
+}
+.skill-filter-reset-btn:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
 }
 
 /* ==========================================================================
@@ -1527,15 +1716,18 @@ html[data-bs-theme="light"] .imaginebuddy-verified-badge i,
     padding-bottom: 2.75rem !important;
   }
 
-  /* Tabs & Category Chips */
+  /* Tabs & Category Dropdown */
   .imaginebuddy-tab-pill {
     padding: 0.5rem 0.95rem;
     font-size: 0.84rem;
     white-space: nowrap;
   }
-  .category-chip-btn {
-    padding: 0.4rem 0.85rem !important;
-    font-size: 0.78rem !important;
+  .skill-cat-trigger {
+    min-width: 0;
+  }
+  .skill-cat-menu {
+    width: 100%;
+    max-width: 100%;
   }
 
   /* Step Cards, Comparison & Anatomy Boxes */
@@ -1803,48 +1995,178 @@ html[data-bs-theme="light"] .imaginebuddy-verified-badge i,
           </a>
         </div>
 
-        <!-- Thematic Category Chips Bar -->
-        @if ($categories->count() > 0)
-          <div class="d-flex flex-wrap justify-content-center gap-2 mt-3">
-            <a href="javascript:void(0)" class="badge rounded-pill px-3 py-2 category-chip-btn {{ !request('category') ? 'imaginebuddy-chip-active' : 'imaginebuddy-chip-inactive' }}" data-category="all">
-              All Categories
-            </a>
-            @foreach ($categories as $cat)
-              <a href="javascript:void(0)" class="badge rounded-pill px-3 py-2 category-chip-btn {{ request('category') == $cat->slug ? 'imaginebuddy-chip-active' : 'imaginebuddy-chip-inactive' }}" data-category="{{ $cat->slug }}">
-                {{ $cat->name }}
-              </a>
-            @endforeach
-          </div>
-        @endif
       </div>
 
 
       <!-- Search & Sorting Filter Bar -->
-      <div class="row g-2 mb-4 align-items-center justify-content-between">
-        <div class="col-md-5">
+      @php
+        $selectedCatSlug = request('category', 'all');
+        $selectedCatObj = ($selectedCatSlug && $selectedCatSlug !== 'all' && $categories->count() > 0)
+            ? $categories->firstWhere('slug', $selectedCatSlug)
+            : null;
+        $selectedCatLabel = $selectedCatObj ? $selectedCatObj->name : 'All Categories';
+        $activeCatSlug = $selectedCatObj ? $selectedCatObj->slug : 'all';
+
+        $hasAnyActiveFilter = request()->filled('type')
+            || ($activeCatSlug !== 'all')
+            || (request('platform', 'all') !== 'all')
+            || (request('sort', 'newest') !== 'newest')
+            || request()->filled('q');
+      @endphp
+      <div class="row g-2 mb-4 align-items-center justify-content-between skill-filter-toolbar">
+        <div class="col-12 col-lg-3">
           <div class="input-group">
             <span class="input-group-text bg-transparent border-end-0 text-muted"><i class="bi bi-search"></i></span>
             <input type="text" id="skill-search-input" class="form-control imaginebuddy-input border-start-0" placeholder="Search by skill name, brand, or tag..." value="{{ request('q') }}">
           </div>
         </div>
-        <div class="col-md-7 mt-2 mt-md-0">
-          <div class="row g-2 justify-content-md-end">
+        <div class="col-12 col-lg-9 mt-2 mt-lg-0">
+          <div class="row g-2 justify-content-lg-end align-items-center">
+            @if ($categories->count() > 0)
+              <div class="col-6 col-md-auto">
+                <div class="skill-cat-dropdown" id="skill-category-dropdown" data-selected="{{ $activeCatSlug }}">
+                  <button type="button"
+                          id="skill-category-trigger"
+                          class="skill-cat-trigger {{ $activeCatSlug !== 'all' ? 'has-selection' : '' }}"
+                          aria-haspopup="listbox"
+                          aria-expanded="false"
+                          aria-controls="skill-category-menu"
+                          aria-label="Filter by skill category">
+                    <span class="skill-cat-trigger-left">
+                      <i class="bi bi-grid skill-cat-trigger-icon" aria-hidden="true"></i>
+                      <span class="skill-cat-trigger-label" id="skill-category-label">{{ $selectedCatLabel }}</span>
+                    </span>
+                    <i class="bi bi-chevron-down skill-cat-chevron" aria-hidden="true"></i>
+                  </button>
+                  <div class="skill-cat-menu" id="skill-category-menu" role="listbox" aria-labelledby="skill-category-trigger" tabindex="-1">
+                    <button type="button"
+                            role="option"
+                            class="skill-cat-option {{ $activeCatSlug === 'all' ? 'is-selected' : '' }}"
+                            data-category="all"
+                            data-label="All Categories"
+                            aria-selected="{{ $activeCatSlug === 'all' ? 'true' : 'false' }}">
+                      <span>All Categories</span>
+                      <i class="bi bi-check2 skill-cat-check" aria-hidden="true"></i>
+                    </button>
+                    <div class="skill-cat-divider" role="separator"></div>
+                    @foreach ($categories as $cat)
+                      <button type="button"
+                              role="option"
+                              class="skill-cat-option {{ $activeCatSlug === $cat->slug ? 'is-selected' : '' }}"
+                              data-category="{{ $cat->slug }}"
+                              data-label="{{ $cat->name }}"
+                              aria-selected="{{ $activeCatSlug === $cat->slug ? 'true' : 'false' }}">
+                        <span>{{ $cat->name }}</span>
+                        <i class="bi bi-check2 skill-cat-check" aria-hidden="true"></i>
+                      </button>
+                    @endforeach
+                  </div>
+                </div>
+              </div>
+            @endif
+
+            @php
+              $selectedPlatform = request('platform', 'all');
+              $activePlatform = ($selectedPlatform && $selectedPlatform !== 'all' && $platforms->contains($selectedPlatform))
+                  ? $selectedPlatform
+                  : 'all';
+              $selectedPlatformLabel = $activePlatform !== 'all' ? $activePlatform : 'All AI Platforms';
+
+              $sortOptions = [
+                  'newest' => 'Newest Releases',
+                  'popular' => 'Most Viewed',
+                  'downloads' => 'Most Downloaded',
+                  'title_asc' => 'A to Z',
+              ];
+              $selectedSort = request('sort', 'newest');
+              $activeSort = array_key_exists($selectedSort, $sortOptions) ? $selectedSort : 'newest';
+              $selectedSortLabel = $sortOptions[$activeSort];
+            @endphp
+
             <div class="col-6 col-md-auto">
-              <select id="skill-platform-select" class="form-select form-select-sm imaginebuddy-input w-100">
-                <option value="all">All AI Platforms</option>
-                @foreach ($platforms as $plat)
-                  <option value="{{ $plat }}" {{ request('platform') == $plat ? 'selected' : '' }}>{{ $plat }}</option>
-                @endforeach
-              </select>
+              <div class="skill-cat-dropdown" id="skill-platform-dropdown" data-selected="{{ $activePlatform }}">
+                <button type="button"
+                        id="skill-platform-trigger"
+                        class="skill-cat-trigger {{ $activePlatform !== 'all' ? 'has-selection' : '' }}"
+                        aria-haspopup="listbox"
+                        aria-expanded="false"
+                        aria-controls="skill-platform-menu"
+                        aria-label="Filter by AI Platform">
+                  <span class="skill-cat-trigger-left">
+                    <i class="bi bi-cpu skill-cat-trigger-icon" aria-hidden="true"></i>
+                    <span class="skill-cat-trigger-label">{{ $selectedPlatformLabel }}</span>
+                  </span>
+                  <i class="bi bi-chevron-down skill-cat-chevron" aria-hidden="true"></i>
+                </button>
+                <div class="skill-cat-menu" id="skill-platform-menu" role="listbox" aria-labelledby="skill-platform-trigger" tabindex="-1">
+                  <button type="button"
+                          role="option"
+                          class="skill-cat-option {{ $activePlatform === 'all' ? 'is-selected' : '' }}"
+                          data-value="all"
+                          data-label="All AI Platforms"
+                          aria-selected="{{ $activePlatform === 'all' ? 'true' : 'false' }}">
+                    <span>All AI Platforms</span>
+                    <i class="bi bi-check2 skill-cat-check" aria-hidden="true"></i>
+                  </button>
+                  @if ($platforms->count() > 0)
+                    <div class="skill-cat-divider" role="separator"></div>
+                    @foreach ($platforms as $plat)
+                      <button type="button"
+                              role="option"
+                              class="skill-cat-option {{ $activePlatform === $plat ? 'is-selected' : '' }}"
+                              data-value="{{ $plat }}"
+                              data-label="{{ $plat }}"
+                              aria-selected="{{ $activePlatform === $plat ? 'true' : 'false' }}">
+                        <span>{{ $plat }}</span>
+                        <i class="bi bi-check2 skill-cat-check" aria-hidden="true"></i>
+                      </button>
+                    @endforeach
+                  @endif
+                </div>
+              </div>
             </div>
 
             <div class="col-6 col-md-auto">
-              <select id="skill-sort-select" class="form-select form-select-sm imaginebuddy-input w-100">
-                <option value="newest" {{ request('sort') == 'newest' ? 'selected' : '' }}>Newest Releases</option>
-                <option value="popular" {{ request('sort') == 'popular' ? 'selected' : '' }}>Most Viewed</option>
-                <option value="downloads" {{ request('sort') == 'downloads' ? 'selected' : '' }}>Most Downloaded</option>
-                <option value="title_asc" {{ request('sort') == 'title_asc' ? 'selected' : '' }}>A to Z</option>
-              </select>
+              <div class="skill-cat-dropdown" id="skill-sort-dropdown" data-selected="{{ $activeSort }}">
+                <button type="button"
+                        id="skill-sort-trigger"
+                        class="skill-cat-trigger {{ $activeSort !== 'newest' ? 'has-selection' : '' }}"
+                        aria-haspopup="listbox"
+                        aria-expanded="false"
+                        aria-controls="skill-sort-menu"
+                        aria-label="Sort skills">
+                  <span class="skill-cat-trigger-left">
+                    <i class="bi bi-arrow-down-up skill-cat-trigger-icon" aria-hidden="true"></i>
+                    <span class="skill-cat-trigger-label">{{ $selectedSortLabel }}</span>
+                  </span>
+                  <i class="bi bi-chevron-down skill-cat-chevron" aria-hidden="true"></i>
+                </button>
+                <div class="skill-cat-menu skill-cat-menu-end" id="skill-sort-menu" role="listbox" aria-labelledby="skill-sort-trigger" tabindex="-1">
+                  @foreach ($sortOptions as $sortVal => $sortText)
+                    <button type="button"
+                            role="option"
+                            class="skill-cat-option {{ $activeSort === $sortVal ? 'is-selected' : '' }}"
+                            data-value="{{ $sortVal }}"
+                            data-label="{{ $sortText }}"
+                            aria-selected="{{ $activeSort === $sortVal ? 'true' : 'false' }}">
+                      <span>{{ $sortText }}</span>
+                      <i class="bi bi-check2 skill-cat-check" aria-hidden="true"></i>
+                    </button>
+                  @endforeach
+                </div>
+              </div>
+            </div>
+
+            <div class="col-6 col-md-auto">
+              <button type="button"
+                      id="skill-filter-reset-btn"
+                      class="skill-filter-reset-btn w-100"
+                      title="Reset all filters"
+                      aria-label="Reset all filters"
+                      {{ $hasAnyActiveFilter ? '' : 'disabled' }}>
+                <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
+                <span>Reset</span>
+              </button>
             </div>
           </div>
         </div>
@@ -2745,10 +3067,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const gridContent = document.getElementById('skills-grid-content');
     const loader = document.getElementById('skills-grid-loader');
     const searchInput = document.getElementById('skill-search-input');
-    const platformSelect = document.getElementById('skill-platform-select');
-    const sortSelect = document.getElementById('skill-sort-select');
     const typeButtons = document.querySelectorAll('.filter-type-btn');
-    const categoryChips = document.querySelectorAll('.category-chip-btn');
     const modalEl = document.getElementById('quickViewModal');
     let quickViewModal = null;
     if (modalEl && typeof bootstrap !== 'undefined' && bootstrap.Modal) {
@@ -2801,6 +3120,7 @@ document.addEventListener('DOMContentLoaded', function () {
     initSkillsInfiniteScroll();
 
     function fetchSkills() {
+        updateResetButtonState();
         if (loader) loader.classList.remove('d-none');
         if (gridContent) gridContent.style.opacity = '0.4';
 
@@ -2869,35 +3189,182 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
 
-    // Category Chips
-    categoryChips.forEach(chip => {
-        chip.addEventListener('click', function () {
-            categoryChips.forEach(c => {
-                c.classList.remove('imaginebuddy-chip-active');
-                c.classList.add('imaginebuddy-chip-inactive');
+    // Unified Custom Filter Dropdowns (Category, AI Platform, Sort)
+    const allFilterDropdowns = [];
+
+    function closeAllFilterDropdowns(exceptDropdown) {
+        allFilterDropdowns.forEach(item => {
+            if (item.dropdown !== exceptDropdown) {
+                item.close(false);
+            }
+        });
+    }
+
+    function initFilterDropdown(dropdownId, filterKey, defaultValue, defaultLabel) {
+        const dropdown = document.getElementById(dropdownId);
+        if (!dropdown) return;
+
+        const trigger = dropdown.querySelector('.skill-cat-trigger');
+        const menu = dropdown.querySelector('.skill-cat-menu');
+        const labelEl = dropdown.querySelector('.skill-cat-trigger-label');
+        const options = Array.from(dropdown.querySelectorAll('.skill-cat-option'));
+        if (!trigger || !menu || !options.length) return;
+
+        function open(focusTarget) {
+            closeAllFilterDropdowns(dropdown);
+            dropdown.classList.add('is-open');
+            trigger.setAttribute('aria-expanded', 'true');
+            if (focusTarget === 'selected') {
+                const activeOpt = options.find(o => o.classList.contains('is-selected')) || options[0];
+                if (activeOpt) activeOpt.focus();
+            } else if (focusTarget === 'first') {
+                options[0].focus();
+            } else if (focusTarget === 'last') {
+                options[options.length - 1].focus();
+            }
+        }
+
+        function close(returnFocus) {
+            dropdown.classList.remove('is-open');
+            trigger.setAttribute('aria-expanded', 'false');
+            if (returnFocus) trigger.focus();
+        }
+
+        function applyOptionUI(optionEl) {
+            if (!optionEl) return;
+            const val = optionEl.dataset.value || optionEl.dataset.category || defaultValue;
+            const label = optionEl.dataset.label || defaultLabel;
+
+            options.forEach(opt => {
+                const isMatch = opt === optionEl;
+                opt.classList.toggle('is-selected', isMatch);
+                opt.setAttribute('aria-selected', isMatch ? 'true' : 'false');
             });
-            this.classList.remove('imaginebuddy-chip-inactive');
-            this.classList.add('imaginebuddy-chip-active');
-            currentFilters.category = this.dataset.category;
+
+            if (labelEl) labelEl.textContent = label;
+            trigger.classList.toggle('has-selection', val !== defaultValue);
+            dropdown.dataset.selected = val;
+            return val;
+        }
+
+        function selectOption(optionEl) {
+            const val = applyOptionUI(optionEl);
+            if (!val) return;
+
+            close(true);
+
+            if (currentFilters[filterKey] !== val) {
+                currentFilters[filterKey] = val;
+                fetchSkills();
+            }
+        }
+
+        function reset() {
+            const defaultOpt = options.find(o => (o.dataset.value || o.dataset.category) === defaultValue) || options[0];
+            applyOptionUI(defaultOpt);
+            close(false);
+        }
+
+        allFilterDropdowns.push({ dropdown, close, reset });
+
+        trigger.addEventListener('click', function (e) {
+            e.stopPropagation();
+            if (dropdown.classList.contains('is-open')) {
+                close(false);
+            } else {
+                open();
+            }
+        });
+
+        trigger.addEventListener('keydown', function (e) {
+            if (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                open('selected');
+            } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                open('last');
+            } else if (e.key === 'Escape') {
+                close(false);
+            }
+        });
+
+        options.forEach((opt, idx) => {
+            opt.addEventListener('click', function (e) {
+                e.stopPropagation();
+                selectOption(this);
+            });
+
+            opt.addEventListener('keydown', function (e) {
+                if (e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    options[(idx + 1) % options.length].focus();
+                } else if (e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    options[(idx - 1 + options.length) % options.length].focus();
+                } else if (e.key === 'Home') {
+                    e.preventDefault();
+                    options[0].focus();
+                } else if (e.key === 'End') {
+                    e.preventDefault();
+                    options[options.length - 1].focus();
+                } else if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    selectOption(this);
+                } else if (e.key === 'Escape') {
+                    e.preventDefault();
+                    close(true);
+                } else if (e.key === 'Tab') {
+                    close(false);
+                }
+            });
+        });
+    }
+
+    initFilterDropdown('skill-category-dropdown', 'category', 'all', 'All Categories');
+    initFilterDropdown('skill-platform-dropdown', 'platform', 'all', 'All AI Platforms');
+    initFilterDropdown('skill-sort-dropdown', 'sort', 'newest', 'Newest Releases');
+
+    const resetFiltersBtn = document.getElementById('skill-filter-reset-btn');
+    function updateResetButtonState() {
+        if (!resetFiltersBtn) return;
+        const hasActive = Boolean(
+            currentFilters.type ||
+            (currentFilters.category && currentFilters.category !== 'all') ||
+            (currentFilters.platform && currentFilters.platform !== 'all') ||
+            (currentFilters.sort && currentFilters.sort !== 'newest') ||
+            currentFilters.q
+        );
+        resetFiltersBtn.disabled = !hasActive;
+    }
+    updateResetButtonState();
+
+    if (resetFiltersBtn) {
+        resetFiltersBtn.addEventListener('click', function () {
+            if (this.disabled) return;
+            currentFilters = {
+                type: '',
+                category: 'all',
+                platform: 'all',
+                sort: 'newest',
+                q: ''
+            };
+            if (searchInput) searchInput.value = '';
+            typeButtons.forEach(btn => {
+                btn.classList.toggle('active', (btn.dataset.type || '') === '');
+            });
+            allFilterDropdowns.forEach(item => item.reset());
+            updateResetButtonState();
             fetchSkills();
+        });
+    }
+
+    document.addEventListener('click', function (e) {
+        allFilterDropdowns.forEach(item => {
+            if (item.dropdown.classList.contains('is-open') && !item.dropdown.contains(e.target)) {
+                item.close(false);
+            }
         });
     });
-
-    // Platform Select
-    if (platformSelect) {
-        platformSelect.addEventListener('change', function () {
-            currentFilters.platform = this.value;
-            fetchSkills();
-        });
-    }
-
-    // Sort Select
-    if (sortSelect) {
-        sortSelect.addEventListener('change', function () {
-            currentFilters.sort = this.value;
-            fetchSkills();
-        });
-    }
 
     // Search Input
     if (searchInput) {
