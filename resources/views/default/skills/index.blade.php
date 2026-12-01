@@ -3170,7 +3170,7 @@ document.addEventListener('DOMContentLoaded', function () {
         if (currentFilters.type) params.set('type', currentFilters.type);
         if (currentFilters.category && currentFilters.category !== 'all') params.set('category', currentFilters.category);
         if (currentFilters.platform && currentFilters.platform !== 'all') params.set('platform', currentFilters.platform);
-        if (currentFilters.sort) params.set('sort', currentFilters.sort);
+        if (currentFilters.sort && currentFilters.sort !== 'newest') params.set('sort', currentFilters.sort);
         if (currentFilters.q) params.set('q', currentFilters.q);
 
         const newUrl = window.location.pathname + (params.toString() ? '?' + params.toString() : '');
