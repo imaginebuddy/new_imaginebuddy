@@ -251,6 +251,11 @@ html[data-bs-theme="light"] .imaginebuddy-body-text,
   color: #059669 !important;
   background: rgba(5, 150, 105, 0.06) !important;
 }
+.btn-imaginebuddy-primary:focus-visible,
+.btn-imaginebuddy-outline:focus-visible {
+  outline: 3px solid rgba(16, 185, 129, 0.45) !important;
+  outline-offset: 2px !important;
+}
 
 /* Hero Model Compatibility Badges */
 .imaginebuddy-model-badge {
@@ -1683,11 +1688,17 @@ html[data-bs-theme="light"] .imaginebuddy-verified-badge i,
 
       <!-- CTA Row -->
       <div class="d-flex flex-wrap justify-content-center align-items-center gap-2 gap-sm-3 mb-3 imaginebuddy-hero-cta-row">
+        <button type="button"
+                id="seeHowItWorksBtn"
+                class="btn-imaginebuddy-outline"
+                data-bs-toggle="modal"
+                data-bs-target="#howItWorksVideoModal"
+                aria-haspopup="dialog"
+                aria-controls="howItWorksVideoModal">
+          <i class="bi bi-play-circle-fill me-2 text-success"></i> See How It Works
+        </button>
         <a href="{{ url('pricing?plan=pro_skills_399') }}" class="btn-imaginebuddy-primary shadow-lg">
           <i class="bi bi-lightning-charge-fill me-2"></i> Unlock All AI Skills — {{ $isIndia ? '₹399/mo' : '$9/mo' }}
-        </a>
-        <a href="#skills-catalog" class="btn-imaginebuddy-outline">
-          <i class="bi bi-arrow-down-circle me-2"></i> Browse Problem Skills &darr;
         </a>
       </div>
 
@@ -1919,6 +1930,42 @@ html[data-bs-theme="light"] .imaginebuddy-verified-badge i,
         <p class="imaginebuddy-subheading mx-auto" style="max-width: 640px; font-size: 1.05rem;">
           Set up the skill once, then use it whenever you need. Just provide your product photo and let the skill guide AI through the creative process.
         </p>
+      </div>
+
+      <!-- Embedded Setup & Workflow Demonstration Video -->
+      <div class="mx-auto mb-5 imaginebuddy-showcase-box" style="max-width: 860px;">
+        <div class="ratio ratio-16x9 bg-black position-relative">
+          <video id="howItWorksSectionVideo"
+                 class="w-100 h-100"
+                 src="{{ asset('public/uploads/skills/How-To-Install.mp4') }}"
+                 controls
+                 playsinline
+                 preload="none"
+                 aria-label="How ImagineBuddy AI Skills Work demonstration video"
+                 style="object-fit: contain; background: #000;">
+            Your browser does not support HTML5 video playback.
+          </video>
+
+          <!-- Branded Poster/Play Overlay (visible until user clicks Play; avoids black screen with preload="none") -->
+          <button type="button"
+                  id="howItWorksSectionPlayOverlay"
+                  aria-label="Play How It Works demonstration video"
+                  class="position-absolute top-0 start-0 w-100 h-100 border-0 d-flex flex-column align-items-center justify-content-center text-center p-4"
+                  style="background: radial-gradient(circle at 50% 35%, rgba(16, 185, 129, 0.24) 0%, rgba(11, 17, 32, 0.94) 68%, #070b14 100%); cursor: pointer; z-index: 2; transition: opacity 0.25s ease;">
+            <span class="d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill mb-3" style="background: rgba(16, 185, 129, 0.16); border: 1px solid rgba(16, 185, 129, 0.38); color: #34d399; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase;">
+              <i class="bi bi-camera-video-fill"></i> Step-by-Step Walkthrough
+            </span>
+            <span class="d-inline-flex align-items-center justify-content-center rounded-circle mb-3 shadow-lg" style="width: 72px; height: 72px; background: linear-gradient(135deg, #059669 0%, #00d690 100%); color: #ffffff; box-shadow: 0 0 0 10px rgba(16, 185, 129, 0.18), 0 12px 30px rgba(0, 214, 144, 0.4);">
+              <i class="bi bi-play-fill fs-1" style="margin-left: 4px;"></i>
+            </span>
+            <span class="fw-bold text-white mb-1" style="font-size: clamp(1.05rem, 2.5vw, 1.35rem);">
+              Watch How to Install &amp; Run AI Skills
+            </span>
+            <span class="small text-white-50">
+              Click to play demonstration video
+            </span>
+          </button>
+        </div>
       </div>
 
       <!-- PART 1: Set up in Claude / ChatGPT (4 Cards) -->
@@ -2651,6 +2698,45 @@ html[data-bs-theme="light"] .imaginebuddy-verified-badge i,
     </div>
   </div>
 </div>
+
+<!-- How It Works Video Demonstration Modal -->
+<div class="modal fade" id="howItWorksVideoModal" tabindex="-1" aria-labelledby="howItWorksVideoModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content border-0 rounded-4 shadow-lg overflow-hidden bg-dark text-white">
+      <div class="modal-header border-bottom border-secondary border-opacity-25 px-3 px-sm-4 py-3">
+        <div class="d-flex align-items-center gap-2">
+          <span class="d-inline-flex align-items-center justify-content-center rounded-circle" style="width: 30px; height: 30px; background: rgba(16, 185, 129, 0.18); color: #34d399;">
+            <i class="bi bi-play-fill"></i>
+          </span>
+          <h5 class="modal-title fw-bold mb-0 fs-6" id="howItWorksVideoModalLabel">How ImagineBuddy AI Skills Work</h5>
+        </div>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close video demonstration"></button>
+      </div>
+      <div class="modal-body p-0 bg-black position-relative">
+        <div class="ratio ratio-16x9">
+          <video id="howItWorksVideo"
+                 class="w-100 h-100"
+                 controls
+                 playsinline
+                 muted
+                 preload="none"
+                 data-video-src="{{ asset('public/uploads/skills/How-To-Install.mp4') }}"
+                 style="object-fit: contain; background: #000;">
+            Your browser does not support HTML5 video playback.
+          </video>
+        </div>
+        <div id="howItWorksVideoError" class="d-none position-absolute top-0 start-0 w-100 h-100 d-flex flex-column align-items-center justify-content-center text-center p-4 bg-dark bg-opacity-95">
+          <i class="bi bi-exclamation-triangle-fill text-warning fs-2 mb-2"></i>
+          <p class="fw-semibold mb-1 text-white">Unable to load the demonstration video.</p>
+          <p class="small text-secondary mb-3">Please check your connection and try again.</p>
+          <button type="button" id="howItWorksVideoRetry" class="btn btn-sm btn-success rounded-pill px-4">
+            <i class="bi bi-arrow-clockwise me-1"></i> Retry Video
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
 @endsection
 
 @section('javascript')
@@ -2975,6 +3061,93 @@ document.addEventListener('DOMContentLoaded', function () {
         }
         countEl.textContent = count;
     });
+
+    // 3. "See How It Works" Video Demonstration Modal (lazy load, muted autoplay, stop & reset on close)
+    const howItWorksModalEl = document.getElementById('howItWorksVideoModal');
+    const howItWorksVideo = document.getElementById('howItWorksVideo');
+    const howItWorksError = document.getElementById('howItWorksVideoError');
+    const howItWorksRetry = document.getElementById('howItWorksVideoRetry');
+    const seeHowItWorksBtn = document.getElementById('seeHowItWorksBtn');
+
+    function loadAndPlayDemoVideo() {
+        if (!howItWorksVideo) return;
+        if (howItWorksError) howItWorksError.classList.add('d-none');
+
+        const videoSrc = howItWorksVideo.getAttribute('data-video-src');
+        if (videoSrc && howItWorksVideo.getAttribute('src') !== videoSrc) {
+            howItWorksVideo.setAttribute('src', videoSrc);
+            howItWorksVideo.load();
+        }
+
+        howItWorksVideo.muted = true;
+        const playPromise = howItWorksVideo.play();
+        if (playPromise && typeof playPromise.catch === 'function') {
+            playPromise.catch(() => {
+                // Browser blocked autoplay; native controls remain visible for manual play.
+            });
+        }
+    }
+
+    if (howItWorksModalEl && howItWorksVideo) {
+        howItWorksModalEl.addEventListener('show.bs.modal', function () {
+            const inlineVideo = document.getElementById('howItWorksSectionVideo');
+            if (inlineVideo && !inlineVideo.paused) {
+                inlineVideo.pause();
+            }
+            if (howItWorksError) howItWorksError.classList.add('d-none');
+            const videoSrc = howItWorksVideo.getAttribute('data-video-src');
+            if (videoSrc && !howItWorksVideo.getAttribute('src')) {
+                howItWorksVideo.setAttribute('src', videoSrc);
+                howItWorksVideo.load();
+            }
+        });
+
+        howItWorksModalEl.addEventListener('shown.bs.modal', function () {
+            loadAndPlayDemoVideo();
+        });
+
+        howItWorksModalEl.addEventListener('hidden.bs.modal', function () {
+            howItWorksVideo.pause();
+            howItWorksVideo.currentTime = 0;
+            howItWorksVideo.removeAttribute('src');
+            howItWorksVideo.load();
+            if (howItWorksError) howItWorksError.classList.add('d-none');
+            if (seeHowItWorksBtn) seeHowItWorksBtn.focus();
+        });
+
+        howItWorksVideo.addEventListener('error', function () {
+            if (howItWorksVideo.getAttribute('src') && howItWorksError) {
+                howItWorksError.classList.remove('d-none');
+            }
+        });
+
+        if (howItWorksRetry) {
+            howItWorksRetry.addEventListener('click', function () {
+                howItWorksVideo.removeAttribute('src');
+                loadAndPlayDemoVideo();
+            });
+        }
+    }
+
+    // 4. Inline "HOW IT WORKS" Video Play Overlay
+    const inlineSectionVideo = document.getElementById('howItWorksSectionVideo');
+    const inlinePlayOverlay = document.getElementById('howItWorksSectionPlayOverlay');
+
+    if (inlineSectionVideo && inlinePlayOverlay) {
+        function hideInlineOverlay() {
+            inlinePlayOverlay.classList.add('d-none');
+        }
+
+        inlinePlayOverlay.addEventListener('click', function () {
+            hideInlineOverlay();
+            const playPromise = inlineSectionVideo.play();
+            if (playPromise && typeof playPromise.catch === 'function') {
+                playPromise.catch(() => {});
+            }
+        });
+
+        inlineSectionVideo.addEventListener('play', hideInlineOverlay);
+    }
 });
 </script>
 @endsection
