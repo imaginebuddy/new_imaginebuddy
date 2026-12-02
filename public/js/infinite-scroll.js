@@ -64,6 +64,7 @@
       currentPage: Number(this.opts.currentPage) || 1,
       nextPage: this.opts.nextPage ? Number(this.opts.nextPage) : null,
       hasMore: Boolean(this.opts.hasMore),
+      loadedMore: false,
       loading: false,
       failed: false,
       lastSyncedPage: Number(this.opts.currentPage) || 1
@@ -141,7 +142,7 @@
 
     if (els.end) {
       var hasContainerItems = els.container && els.container.querySelectorAll(this.opts.itemSelector).length > 0;
-      els.end.classList.toggle('d-none', this.state.hasMore || this.state.loading || this.state.failed || !hasContainerItems);
+      els.end.classList.toggle('d-none', !this.state.loadedMore || this.state.hasMore || this.state.loading || this.state.failed || !hasContainerItems);
     }
   };
 
@@ -331,6 +332,7 @@
       })
       .then(function (rawData) {
         if (self.destroyed) return;
+        self.state.loadedMore = true;
 
         var payload = self._normalizePayload(rawData, requestedPage);
         var fragment = parseHtmlFragment(payload.html);

@@ -23,7 +23,7 @@
 
 /* Light Theme Variables */
 html[data-bs-theme="light"] .prompts-directory-page {
-  --prompt-page-bg: #FBF9F5;
+  --prompt-page-bg: var(--bs-body-bg, #FFFFFF);
   --prompt-card-bg: #FFFFFF;
   --prompt-card-border: rgba(0, 0, 0, 0.08);
   --prompt-card-hover-border: rgba(0, 223, 129, 0.6);
@@ -32,7 +32,7 @@ html[data-bs-theme="light"] .prompts-directory-page {
   --prompt-text-title: #0F172A;
   --prompt-text-body: #475569;
   --prompt-text-muted: #64748B;
-  --prompt-tag-bg: #F1EFEA;
+  --prompt-tag-bg: #F1F5F9;
   --prompt-tag-text: #334155;
   --prompt-tag-border: rgba(0, 0, 0, 0.06);
   --prompt-btn-bg: #0F172A;
@@ -41,8 +41,8 @@ html[data-bs-theme="light"] .prompts-directory-page {
 
 /* Dark Theme Variables */
 html[data-bs-theme="dark"] .prompts-directory-page {
-  --prompt-page-bg: #080D0A;
-  --prompt-card-bg: #111A15;
+  --prompt-page-bg: var(--bs-body-bg, #212529);
+  --prompt-card-bg: #1a1e24;
   --prompt-card-border: rgba(255, 255, 255, 0.08);
   --prompt-card-hover-border: rgba(0, 223, 129, 0.45);
   --prompt-card-shadow: 0 6px 24px -4px rgba(0, 0, 0, 0.4);
@@ -662,6 +662,9 @@ html[data-bs-theme="dark"] .prompts-directory-page {
 
     </div>
   </section>
+
+  {{-- How It Works Section --}}
+  @include('includes.home-how-it-works')
 
   <!-- ========================================================================
        4. CONVERSION BRIDGE BANNER (PRODUCT-LED SaaS UPSELL)
