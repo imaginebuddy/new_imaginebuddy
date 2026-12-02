@@ -150,6 +150,9 @@
       @include('includes.home-show-difference')
     @endif
 
+    {{-- Latest Uploaded Skills Section --}}
+    @include('includes.home-latest-skills')
+
     {{-- 1. Latest Photoshoots Section --}}
     @if ($homeContent->photoshoots_enabled)
       @include('includes.home-latest-photoshoots')
@@ -237,30 +240,29 @@
       <div class="container">
         <div class="row">
           <div class="col-md-4">
-            <div class="d-flex py-3 my-1 my-lg-0 justify-content-center">
+            <div class="d-flex py-3 my-1 my-lg-0 justify-content-center align-items-center">
               <span class="me-3 display-4"><i class="bi bi-people align-baseline"></i></span>
               <div>
-                <h3 class="mb-0"><span class="counter">{{ $userCount }}</span></h3>
-                <h5>{{__('misc.members')}}</h5>
-              </div>
-            </div>
-
-          </div>
-          <div class="col-md-4">
-            <div class="d-flex py-3 my-1 my-lg-0 justify-content-center">
-              <span class="me-3 display-4"><i class="bi bi-download align-baseline"></i></span>
-              <div>
-                <h3 class="mb-0"><span class="counter">{{ $downloadsCount }}</span></h3>
-                <h5 class="font-weight-light">{{__('misc.downloads')}}</h5>
+                <h3 class="mb-0"><span class="counter">{{ number_format((int) ($userCount ?? 0)) }}</span></h3>
+                <h5 class="font-weight-light mb-0">Total Members</h5>
               </div>
             </div>
           </div>
           <div class="col-md-4">
-            <div class="d-flex py-3 my-1 my-lg-0 justify-content-center">
+            <div class="d-flex py-3 my-1 my-lg-0 justify-content-center align-items-center">
               <span class="me-3 display-4"><i class="bi bi-images align-baseline"></i></span>
               <div>
-                <h3 class="mb-0"> <span class="counterStats">{{ $imagesCount }}</span></h3>
-                <h5 class="font-weight-light">{{__('misc.stock_photos')}}</h5>
+                <h3 class="mb-0"><span class="counter">{{ number_format((int) ($imagesCount ?? 0)) }}</span></h3>
+                <h5 class="font-weight-light mb-0">Total Prompts</h5>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="d-flex py-3 my-1 my-lg-0 justify-content-center align-items-center">
+              <span class="me-3 display-4"><i class="bi bi-collection-play align-baseline"></i></span>
+              <div>
+                <h3 class="mb-0"><span class="counterStats">{{ number_format((int) ($skillsCount ?? 0)) }}</span></h3>
+                <h5 class="font-weight-light mb-0">Total Skills</h5>
               </div>
             </div>
           </div>
@@ -273,6 +275,9 @@
     @if ($homeContent->transformation_enabled)
       @include('includes.transformation-section')
     @endif
+
+    {{-- Compare Plans & Feature Matrix Section --}}
+    @include('includes.compare-plans-matrix', ['showMatrixCta' => true])
 
     @if (isset($testimonials) && $testimonials->isNotEmpty())
     <section class="section py-5 py-large bg-light testimonials-section">
@@ -522,6 +527,14 @@
 
 @section('javascript')
 	<script type="text/javascript">
+		$(document).ready(function() {
+			if ($.fn.counterUp) {
+				$('.counter, .counterStats').counterUp({
+					delay: 10,
+					time: 800
+				});
+			}
+		});
 
 		@if (session('success_verify'))
 		swal({

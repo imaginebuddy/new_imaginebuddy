@@ -12,6 +12,7 @@ use App\Models\Languages;
 use App\Models\Categories;
 use App\Models\Withdrawals;
 use App\Models\AdminSettings;
+use App\Models\Skill;
 use App\Models\UsersReported;
 use App\Models\ImagesReported;
 use App\Models\SeoLandingPage;
@@ -35,6 +36,7 @@ class ViewServiceProvider extends ServiceProvider
 			$userCount = User::whereStatus('active')->count();
 			$downloadsCount = Downloads::count();
 			$imagesCount = Images::whereStatus('active')->count();
+			$skillsCount = \Illuminate\Support\Facades\Schema::hasTable('skills') ? Skill::published()->count() : 0;
 			$plansActive = Plans::whereStatus('1')->count();
 			$depositsPendingCount = Deposits::selectRaw('COUNT(id) as total')->whereStatus('pending')->pluck('total')->first();
 			$withdrawalsPendingCount = Withdrawals::selectRaw('COUNT(id) as total')->whereStatus('pending')->pluck('total')->first();
@@ -52,6 +54,7 @@ class ViewServiceProvider extends ServiceProvider
 				'userCount',
 				'downloadsCount',
 				'imagesCount',
+				'skillsCount',
 				'plansActive',
 				'depositsPendingCount',
 				'withdrawalsPendingCount',

@@ -611,8 +611,8 @@
       @if ($planPro)
         @php
           $isCurrentProPlan = auth()->check() && $getSubscription && ($getSubscription->stripe_price == $planPro->plan_id || preg_replace('/_(month|year).*$/', '', $getSubscription->stripe_price) == $planPro->plan_id);
-          $proMonthlyPrice = $isIndia ? ($planPro->price_inr ?: 250.00) : ($planPro->price ?: 3.00);
-          $proYearlyPrice  = $isIndia ? ($planPro->price_year_inr ?: 2500.00) : ($planPro->price_year ?: 27.00);
+          $proMonthlyPrice = $isIndia ? ($planPro->price_inr ?: 284.00) : ($planPro->price ?: 3.00);
+          $proYearlyPrice  = $isIndia ? ($planPro->price_year_inr ?: 2550.00) : ($planPro->price_year ?: 27.00);
           $proPlanDiscount = Helper::calculateSubscriptionDiscount($proMonthlyPrice, $proYearlyPrice);
           $proDailyMonthlyPrice = number_format($proMonthlyPrice / 30, 2);
           $proDailyYearlyPrice  = number_format($proYearlyPrice / 365, 2);
@@ -903,154 +903,8 @@
   @include('includes.transformation-section')
 </div>
 
-<!-- FREE VS PRO FEATURE COMPARISON TABLE -->
-<section class="section py-5 pricing-section-alt border-top border-bottom">
-  <div class="container">
-    <div class="text-center mb-5">
-      <span class="badge rounded-pill pricing-badge px-3 py-1.5 fw-bold text-uppercase mb-2" style="font-size: 0.75rem; letter-spacing: 0.5px;">
-        SIDE-BY-SIDE
-      </span>
-      <h2 class="display-6 fw-bold title-custom mb-3">{{ $pageSettings->getExtra('table_heading', 'Compare Plans & Features') }}</h2>
-      <p class="pricing-hero-subtitle lead mx-auto" style="max-width: 620px;">
-        See exactly what you get when you step up to ImagineBuddy Pro.
-      </p>
-    </div>
-
-    <!-- Mobile Scroll Hint -->
-    <div class="d-md-none text-center mb-3 pricing-subtitle small">
-      <i class="bi bi-arrow-left-right text-primary me-1"></i> Scroll horizontally to compare features
-    </div>
-
-    <div class="row justify-content-center">
-      <div class="col-lg-10">
-        <div class="card border-0 shadow-sm rounded-4 overflow-hidden pricing-table-wrap">
-          <div class="table-responsive">
-            <table class="table align-middle mb-0 pricing-table" style="font-size: 0.95rem;">
-              <thead>
-                <tr>
-                  <th scope="col" class="py-3 ps-4 pricing-th" style="width: 48%; min-width: 220px;">Feature / Capability</th>
-                  <th scope="col" class="py-3 text-center pricing-th" style="width: 26%; min-width: 130px;">Starter Free</th>
-                  <th scope="col" class="py-3 text-center pricing-th-pro" style="width: 26%; min-width: 140px;">
-                    <i class="bi bi-stars text-warning me-1"></i> Pro Plan
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td class="py-3 ps-4 fw-semibold pricing-table-title">
-                    <i class="bi bi-copy text-primary me-2"></i> Daily Prompt Copies
-                  </td>
-                  <td class="text-center pricing-table-val">
-                    {{ isset($settings->daily_limit_prompts) && $settings->daily_limit_prompts == 0 ? 'Unlimited' : ($settings->daily_limit_prompts ?? 3) }} / day
-                  </td>
-                  <td class="text-center fw-bold pricing-table-pro-val">
-                    <span class="badge pricing-save-badge px-2.5 py-1">100 / day</span>
-                  </td>
-                </tr>
-
-                <tr>
-                  <td class="py-3 ps-4 fw-semibold pricing-table-title">
-                    <i class="bi bi-collection text-primary me-2"></i> Premium Prompts Access
-                  </td>
-                  <td class="text-center pricing-table-val">
-                    <span class="text-danger fw-semibold"><i class="bi bi-x-circle me-1"></i> Locked</span>
-                  </td>
-                  <td class="text-center fw-bold text-success pricing-table-pro-val">
-                    <i class="bi bi-check-circle-fill me-1"></i> 100% Full Library
-                  </td>
-                </tr>
-
-                <tr>
-                  <td class="py-3 ps-4 fw-semibold pricing-table-title">
-                    <i class="bi bi-camera text-primary me-2"></i> Real Studio Camera Parameters (Lens, Aperture, ISO)
-                  </td>
-                  <td class="text-center pricing-table-val">
-                    <i class="bi bi-dash fs-5"></i>
-                  </td>
-                  <td class="text-center fw-bold text-success pricing-table-pro-val">
-                    <i class="bi bi-check-circle-fill me-1"></i> Included
-                  </td>
-                </tr>
-
-                <tr>
-                  <td class="py-3 ps-4 fw-semibold pricing-table-title">
-                    <i class="bi bi-brightness-high text-primary me-2"></i> Studio Lighting Setups (Softbox, Rim, Spot)
-                  </td>
-                  <td class="text-center pricing-table-val">
-                    <i class="bi bi-dash fs-5"></i>
-                  </td>
-                  <td class="text-center fw-bold text-success pricing-table-pro-val">
-                    <i class="bi bi-check-circle-fill me-1"></i> Included
-                  </td>
-                </tr>
-
-                <tr>
-                  <td class="py-3 ps-4 fw-semibold pricing-table-title">
-                    <i class="bi bi-download text-primary me-2"></i> Daily High-Res Photo Downloads
-                  </td>
-                  <td class="text-center pricing-table-val">
-                    {{ isset($settings->daily_limit_downloads) && $settings->daily_limit_downloads == 0 ? 'Unlimited' : ($settings->daily_limit_downloads ?? 3) }} / day
-                  </td>
-                  <td class="text-center fw-bold pricing-table-pro-val">
-                    100 / day <span class="small pricing-subtitle font-monospace">(3,000/mo)</span>
-                  </td>
-                </tr>
-
-                <tr>
-                  <td class="py-3 ps-4 fw-semibold pricing-table-title">
-                    <i class="bi bi-grid-3x3 text-primary me-2"></i> Multi-Angle Generated Output Gallery
-                  </td>
-                  <td class="text-center pricing-table-val">
-                    <i class="bi bi-dash fs-5"></i>
-                  </td>
-                  <td class="text-center fw-bold text-success pricing-table-pro-val">
-                    <i class="bi bi-check-circle-fill me-1"></i> Included
-                  </td>
-                </tr>
-
-                <tr>
-                  <td class="py-3 ps-4 fw-semibold pricing-table-title">
-                    <i class="bi bi-briefcase text-primary me-2"></i> Commercial Client Rights (Ads, Amazon, Shopify)
-                  </td>
-                  <td class="text-center pricing-table-val small">
-                    Personal use only
-                  </td>
-                  <td class="text-center fw-bold text-success pricing-table-pro-val">
-                    <i class="bi bi-shield-check me-1"></i> 100% Commercial Clearance
-                  </td>
-                </tr>
-
-                <tr>
-                  <td class="py-3 ps-4 fw-semibold pricing-table-title">
-                    <i class="bi bi-cpu text-primary me-2"></i> Multi-Model Optimization (Midjourney, Gemini, ChatGPT)
-                  </td>
-                  <td class="text-center pricing-table-val">
-                    Basic
-                  </td>
-                  <td class="text-center fw-bold text-success pricing-table-pro-val">
-                    <i class="bi bi-check-circle-fill me-1"></i> Model-Specific Parameters
-                  </td>
-                </tr>
-
-                <tr>
-                  <td class="py-3 ps-4 fw-semibold pricing-table-title">
-                    <i class="bi bi-headset text-primary me-2"></i> Customer Support
-                  </td>
-                  <td class="text-center pricing-table-val">
-                    Standard
-                  </td>
-                  <td class="text-center fw-bold pricing-table-pro-val">
-                    <span class="badge bg-primary text-white px-2.5 py-1">Priority Fast-Track</span>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
+<!-- COMPARE PLANS & FEATURE MATRIX -->
+@include('includes.compare-plans-matrix', ['matrixHeading' => $pageSettings->getExtra('table_heading', 'Compare Plans & Feature Matrix')])
 
 <!-- CREATOR TESTIMONIALS SLIDER SECTION -->
 @if (isset($testimonials) && $testimonials->isNotEmpty())
@@ -1219,7 +1073,7 @@
         @endif
 
         <!-- Trust Badges Strip -->
-        <div class="row g-2 justify-content-center pt-2">
+        <div class="row g-2 justify-content-center align-items-center pt-2">
           <div class="col-auto">
             <span class="small text-white-50 d-inline-flex align-items-center">
               <i class="bi bi-shield-check text-success me-1"></i> 256-Bit SSL Checkout
@@ -1231,7 +1085,6 @@
               <i class="bi bi-arrow-repeat text-info me-1"></i> {{ $pageSettings->getExtra('cta_guarantee', 'Cancel anytime with one click. No questions asked.') }}
             </span>
           </div>
-        </div>
           <div class="col-auto d-none d-sm-inline text-white-50">&bull;</div>
           <div class="col-auto">
             <span class="small text-white-50 d-inline-flex align-items-center">

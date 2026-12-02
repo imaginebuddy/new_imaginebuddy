@@ -14,6 +14,7 @@ use App\Models\Categories;
 use App\Models\Collections;
 use App\Models\Photoshoot;
 use App\Models\PromptCollection;
+use App\Models\Skill;
 use App\Models\Testimonial;
 use App\Models\ClientLogo;
 use App\Models\HomepageSetting;
@@ -101,6 +102,11 @@ class HomeController extends Controller
       ->take(6)
       ->get();
 
+    $latestSkills = Schema::hasTable('skills')
+      ? Skill::published()->with(['categoryRel', 'media'])->latest('id')->take(6)->get()
+      : collect();
+    $canDownloadSkills = Auth::check() ? Auth::user()->canDownloadSkills() : false;
+
     return view(
       'index.home',
       [
@@ -113,6 +119,8 @@ class HomeController extends Controller
         'clientLogos' => $clientLogos,
         'latestPhotoshoots' => $latestPhotoshoots,
         'featuredPromptCollections' => $featuredPromptCollections,
+        'latestSkills' => $latestSkills,
+        'canDownloadSkills' => $canDownloadSkills,
         'homeContent' => HomepageSetting::getSettings()
       ]
     );

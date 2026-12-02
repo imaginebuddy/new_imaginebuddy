@@ -56,13 +56,28 @@
     'Instant concept iterations in minutes',
     'Zero studio bookings or physical logistics',
   ];
-  $libPrice = $isIndia 
-    ? $homeContent->getVal('transformation_library_price_inr', '₹250 /month')
-    : $homeContent->getVal('transformation_library_price_usd', '$3 /month');
 
-  $ctaTitle = $homeContent->getVal('transformation_cta_title', 'Never Pay Per Prompt');
+  $activePlans = \App\Models\Plans::whereStatus('1')->get();
+  $planPro = $activePlans->firstWhere('plan_id', 'pro_149') ?? $activePlans->first(fn($p) => !$p->skills_download_access);
+  $planSkills = $activePlans->firstWhere('plan_id', 'pro_skills_399') ?? $activePlans->first(fn($p) => (bool) $p->skills_download_access);
+
+  $proMonthly = $planPro ? ($isIndia ? ($planPro->price_inr ?: 284.00) : ($planPro->price ?: 3.00)) : ($isIndia ? 284.00 : 3.00);
+  $proYearly  = $planPro ? ($isIndia ? ($planPro->price_year_inr ?: 2550.00) : ($planPro->price_year ?: 27.00)) : ($isIndia ? 2550.00 : 27.00);
+  $proPromptLimit = $planPro->download_limits ?? 100;
+  $proMonthlyDownloads = $planPro->downloads_per_month ?? 3000;
+
+  $skillsMonthly = $planSkills ? ($isIndia ? ($planSkills->price_inr ?: 399.00) : ($planSkills->price ?: 9.00)) : ($isIndia ? 399.00 : 9.00);
+  $skillsYearly  = $planSkills ? ($isIndia ? ($planSkills->price_year_inr ?: 3590.00) : ($planSkills->price_year ?: 89.00)) : ($isIndia ? 3590.00 : 89.00);
+
+  $formatPlanAmt = function ($amount) use ($isIndia, $curr) {
+    return $curr['symbol'] . ($isIndia ? number_format((float) $amount, 0) : rtrim(rtrim(number_format((float) $amount, 2), '0'), '.'));
+  };
+
+  $libPrice = $formatPlanAmt($proMonthly) . ' /' . __('misc.mo');
+
+  $ctaTitle = $homeContent->getVal('transformation_cta_title', 'Never Pay Per Prompt or Skill');
   $ctaSubtitle = $homeContent->getVal('transformation_cta_subtitle');
-  $ctaBtnText = $homeContent->getVal('transformation_cta_btn_text', 'Explore Premium Prompts');
+  $ctaBtnText = $homeContent->getVal('transformation_cta_btn_text', 'View All Plans & Pricing');
   $ctaBtnUrl = $homeContent->getVal('transformation_cta_btn_url', 'pricing');
 @endphp
 
@@ -184,23 +199,25 @@
             </p>
 
             <!-- Cost, Speed & Flexibility Comparison Matrix -->
-            <div class="comparison-matrix-card p-3 rounded-4 bg-subtle-custom border border-custom mb-4">
-              <div class="row g-3">
+            <div class="comparison-matrix-card p-3 p-md-4 rounded-4 bg-subtle-custom border border-custom mb-4">
+              <div class="row g-3 g-md-4 align-items-stretch">
                 <!-- Traditional Photoshoot Column -->
-                <div class="col-12 col-sm-6 border-end-sm border-custom">
-                  <div class="pe-sm-2">
-                    <div class="d-flex align-items-center justify-content-between mb-2">
-                      <span class="fw-bold text-dark title-custom small text-uppercase" style="letter-spacing: 0.5px;">
-                        <i class="bi bi-x-circle text-danger me-1"></i> Traditional Shoot
-                      </span>
+                <div class="col-12 col-sm-5 border-end-sm border-custom">
+                  <div class="pe-sm-2 d-flex flex-column justify-content-between h-100">
+                    <div>
+                      <div class="d-flex align-items-center justify-content-between mb-2">
+                        <span class="fw-bold text-dark title-custom small text-uppercase" style="letter-spacing: 0.5px;">
+                          <i class="bi bi-x-circle text-danger me-1"></i> Traditional Shoot
+                        </span>
+                      </div>
+                      <ul class="list-unstyled mb-3 small text-muted" style="font-size: 0.82rem; line-height: 1.55;">
+                        @foreach ($tradItems as $item)
+                        <li class="mb-1.5">• {{ $item }}</li>
+                        @endforeach
+                      </ul>
                     </div>
-                    <ul class="list-unstyled mb-2 small text-muted" style="font-size: 0.82rem; line-height: 1.5;">
-                      @foreach ($tradItems as $item)
-                      <li class="mb-1">• {{ $item }}</li>
-                      @endforeach
-                    </ul>
-                    <div class="pt-2 border-top border-custom">
-                      <small class="text-muted d-block" style="font-size: 0.75rem;">Est. Production Cost:</small>
+                    <div class="pt-2 border-top border-custom mt-auto">
+                      <small class="text-muted d-block mb-1" style="font-size: 0.75rem;">Est. Production Cost:</small>
                       <span class="text-danger fw-bold text-decoration-line-through small">
                         {{ $tradPrice }}
                       </span>
@@ -208,25 +225,44 @@
                   </div>
                 </div>
 
-                <!-- AI Prompt Library Column -->
-                <div class="col-12 col-sm-6">
-                  <div class="ps-sm-2">
-                    <div class="d-flex align-items-center justify-content-between mb-2">
-                      <span class="fw-bold text-mint small text-uppercase" style="letter-spacing: 0.5px;">
-                        <i class="bi bi-check-circle-fill text-mint me-1"></i> Prompt Library
-                      </span>
+                <!-- Prompts & Skills Plans Column -->
+                <div class="col-12 col-sm-7">
+                  <div class="d-flex flex-column gap-3 h-100 justify-content-between">
+                    <!-- Prompts Plan -->
+                    <div class="p-3 rounded-3 bg-card-custom border border-custom">
+                      <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
+                        <span class="fw-bold text-mint small text-uppercase" style="letter-spacing: 0.4px; line-height: 1.3;">
+                          <i class="bi bi-check-circle-fill text-mint me-1"></i> {{ $planPro->name ?? 'Pro Photography' }}
+                        </span>
+                        <span class="badge rounded-pill bg-subtle-custom text-secondary border border-custom flex-shrink-0" style="font-size: 0.68rem;">Prompts</span>
+                      </div>
+                      <div class="d-flex align-items-baseline flex-wrap gap-2 my-1">
+                        <span class="text-mint fw-bolder fs-5 lh-1">{{ $formatPlanAmt($proMonthly) }}/{{ __('misc.mo') }}</span>
+                        <small class="text-muted" style="font-size: 0.76rem;">or {{ $formatPlanAmt($proYearly) }}/{{ __('misc.yr') }}</small>
+                      </div>
+                      <div class="small text-muted" style="font-size: 0.78rem; line-height: 1.45;">
+                        {{ $proPromptLimit }} prompt copies/day &bull; {{ number_format($proMonthlyDownloads) }} downloads/mo &bull; Commercial license
+                      </div>
                     </div>
-                    <ul class="list-unstyled mb-2 small text-muted" style="font-size: 0.82rem; line-height: 1.5;">
-                      @foreach ($libItems as $item)
-                      <li class="mb-1 text-dark title-custom fw-semibold">• <strong>{{ $item }}</strong></li>
-                      @endforeach
-                    </ul>
-                    <div class="pt-2 border-top border-custom">
-                      <small class="text-muted d-block" style="font-size: 0.75rem;">Full Unlimited Access:</small>
-                      <span class="text-mint fw-bolder fs-5 lh-1">
-                        {{ $libPrice }}
-                      </span>
+
+                    <!-- Prompts + Skills Plan -->
+                    @if ($planSkills)
+                    <div class="p-3 rounded-3 bg-card-custom border border-success border-opacity-50">
+                      <div class="d-flex align-items-start justify-content-between gap-2 mb-1">
+                        <span class="fw-bold text-mint small text-uppercase" style="letter-spacing: 0.4px; line-height: 1.3;">
+                          <i class="bi bi-stars text-mint me-1"></i> {{ $planSkills->name }}
+                        </span>
+                        <span class="badge rounded-pill bg-success text-white flex-shrink-0" style="font-size: 0.68rem;">Prompts + Skills</span>
+                      </div>
+                      <div class="d-flex align-items-baseline flex-wrap gap-2 my-1">
+                        <span class="text-mint fw-bolder fs-5 lh-1">{{ $formatPlanAmt($skillsMonthly) }}/{{ __('misc.mo') }}</span>
+                        <small class="text-muted" style="font-size: 0.76rem;">or {{ $formatPlanAmt($skillsYearly) }}/{{ __('misc.yr') }}</small>
+                      </div>
+                      <div class="small text-muted" style="font-size: 0.78rem; line-height: 1.45;">
+                        All Pro Prompts + Unlimited AI Skills ZIP downloads &bull; Weekly new skills &bull; Commercial license
+                      </div>
                     </div>
+                    @endif
                   </div>
                 </div>
               </div>
@@ -235,8 +271,8 @@
             <!-- Unlimited Access Highlight & Conversion CTA Box -->
             <div class="pricing-cta-card p-3 p-md-4 rounded-4 bg-card-custom border border-custom d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3 shadow-sm">
               <div>
-                <div class="d-flex align-items-center gap-2 mb-1">
-                  <span class="badge badge-tier rounded-pill px-2 py-1 fw-bold">
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                  <span class="badge badge-tier rounded-pill px-2 py-1 fw-bold flex-shrink-0">
                     <i class="bi bi-infinity me-1"></i> Unlimited Access
                   </span>
                   <span class="fw-bold title-custom fs-6">{{ $ctaTitle }}</span>
@@ -245,7 +281,10 @@
                   @if (!empty($ctaSubtitle))
                     {{ $ctaSubtitle }}
                   @else
-                    Unlock the full commercial photoshoot prompt library for just @if ($isIndia) <strong>₹250/mo</strong> (or ₹2,550/yr) @else <strong>$3/mo</strong> (or $27/yr) @endif.
+                    Prompts Plan from <strong>{{ $formatPlanAmt($proMonthly) }}/mo</strong> ({{ $formatPlanAmt($proYearly) }}/yr)
+                    @if ($planSkills)
+                      &bull; Prompts + Skills from <strong>{{ $formatPlanAmt($skillsMonthly) }}/mo</strong> ({{ $formatPlanAmt($skillsYearly) }}/yr)
+                    @endif
                   @endif
                 </small>
               </div>
