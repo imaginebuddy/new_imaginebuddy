@@ -77,7 +77,11 @@ class SkillsController extends Controller
                 break;
         }
 
-        $skills = $query->paginate(12)->withQueryString();
+        $perPage = $request->filled('limit')
+            ? max(1, min(24, (int) $request->input('limit')))
+            : 12;
+
+        $skills = $query->paginate($perPage)->withQueryString();
 
         $page = $request->input('page');
         if ($page !== null && $page !== '' && (!is_numeric($page) || (int) $page < 1 || (int) $page > $skills->lastPage())) {
