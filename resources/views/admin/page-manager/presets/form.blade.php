@@ -105,6 +105,9 @@
                 </div>
 
                 <div class="d-grid gap-2">
+                  <button type="button" class="btn btn-primary rounded-pill fw-bold" id="btnOpenLivePreview">
+                    <i class="bi bi-display me-1"></i> Live Preview
+                  </button>
                   <button type="button" class="btn btn-outline-info rounded-pill" id="btnPreviewPreset">
                     <i class="bi bi-eye me-1"></i> Preview Page Structure
                   </button>
@@ -187,7 +190,63 @@
       </div>
       <div class="modal-body" id="presetPreviewBody"></div>
       <div class="modal-footer">
+        <button type="button" class="btn btn-primary" id="btnStructureToLivePreview">
+          <i class="bi bi-display me-1"></i> Live Preview
+        </button>
         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Live Frontend Page Preview (Responsive Iframe) -->
+<div class="modal fade" id="liveFrontendPreviewModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-fullscreen">
+    <div class="modal-content bg-dark">
+      <div class="modal-header bg-white border-bottom py-2 px-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div class="d-flex align-items-center gap-2">
+          <h5 class="modal-title fw-bold m-0 text-dark">
+            <i class="bi bi-display text-primary me-2"></i>Live Frontend Page Preview
+          </h5>
+          <span class="badge bg-info text-dark" id="livePreviewMetaBadge">0 active sections</span>
+        </div>
+
+        <div class="btn-group btn-group-sm" role="group" aria-label="Device preview controls">
+          <button type="button" class="btn btn-primary live-device-btn active" data-width="100%" title="Desktop view">
+            <i class="bi bi-laptop me-1"></i> Desktop
+          </button>
+          <button type="button" class="btn btn-outline-secondary live-device-btn" data-width="768px" title="Tablet view">
+            <i class="bi bi-tablet me-1"></i> Tablet
+          </button>
+          <button type="button" class="btn btn-outline-secondary live-device-btn" data-width="375px" title="Mobile view">
+            <i class="bi bi-phone me-1"></i> Mobile
+          </button>
+        </div>
+
+        <div class="d-flex align-items-center gap-2">
+          <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3" id="btnRefreshLivePreview">
+            <i class="bi bi-arrow-clockwise me-1"></i> Refresh
+          </button>
+          <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" data-bs-dismiss="modal">
+            <i class="bi bi-arrow-left me-1"></i> Back to Editor
+          </button>
+        </div>
+      </div>
+
+      <div class="modal-body p-0 position-relative d-flex justify-content-center align-items-stretch bg-secondary bg-opacity-25 overflow-auto">
+        <div id="livePreviewLoading" class="position-absolute top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center bg-dark bg-opacity-50 d-none" style="z-index: 10;">
+          <div class="bg-white rounded-3 px-4 py-3 shadow d-flex align-items-center gap-2">
+            <span class="spinner-border spinner-border-sm text-primary"></span>
+            <span class="fw-semibold small text-dark">Rendering live frontend preview...</span>
+          </div>
+        </div>
+
+        <div id="livePreviewError" class="alert alert-danger m-4 align-self-start d-none" style="max-width: 600px;"></div>
+
+        <iframe id="livePreviewFrame"
+          title="Live Frontend Preset Preview"
+          class="bg-white border-0 shadow-lg my-0"
+          style="width: 100%; height: 100%; min-height: calc(100vh - 60px); transition: width 0.2s ease;"></iframe>
       </div>
     </div>
   </div>
@@ -217,9 +276,16 @@
       .replace(/"/g, '&quot;');
   }
 
+  let livePreviewTimer = null;
+
   function syncHidden() {
     hiddenInput.value = JSON.stringify(sections);
     countEl.textContent = sections.length;
+    const liveModal = document.getElementById('liveFrontendPreviewModal');
+    if (liveModal && liveModal.classList.contains('show')) {
+      clearTimeout(livePreviewTimer);
+      livePreviewTimer = setTimeout(loadLiveFrontendPreview, 350);
+    }
   }
 
   let dragIndex = null;
@@ -443,6 +509,97 @@
       return false;
     }
     syncHidden();
+  });
+
+  // Live Frontend Preview Controller
+  const liveModalEl = document.getElementById('liveFrontendPreviewModal');
+  const liveFrame = document.getElementById('livePreviewFrame');
+  const liveLoading = document.getElementById('livePreviewLoading');
+  const liveError = document.getElementById('livePreviewError');
+  const liveMetaBadge = document.getElementById('livePreviewMetaBadge');
+  const routePrefixSelect = document.querySelector('select[name="route_prefix"]');
+  const presetNameInput = document.getElementById('presetNameInput');
+
+  function loadLiveFrontendPreview() {
+    if (!liveFrame) return;
+    const activeCount = sections.filter(s => s.is_active !== false).length;
+    if (liveMetaBadge) {
+      liveMetaBadge.textContent = activeCount + ' active section' + (activeCount === 1 ? '' : 's');
+    }
+    if (liveError) liveError.classList.add('d-none');
+    if (liveLoading) liveLoading.classList.remove('d-none');
+
+    fetch('{{ url("panel/admin/page-manager/presets/live-preview") }}', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'text/html',
+        'X-CSRF-TOKEN': '{{ csrf_token() }}'
+      },
+      body: JSON.stringify({
+        name: presetNameInput ? presetNameInput.value : 'Preset Live Preview',
+        route_prefix: routePrefixSelect ? routePrefixSelect.value : 'use-case',
+        sections: sections
+      })
+    })
+    .then(async res => {
+      const html = await res.text();
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      liveFrame.srcdoc = html;
+      if (liveLoading) liveLoading.classList.add('d-none');
+    })
+    .catch(err => {
+      if (liveLoading) liveLoading.classList.add('d-none');
+      if (liveError) {
+        liveError.textContent = 'Unable to render live preview (' + err.message + ').';
+        liveError.classList.remove('d-none');
+      }
+    });
+  }
+
+  function openLiveFrontendPreview() {
+    if (!liveModalEl) return;
+    bootstrap.Modal.getOrCreateInstance(liveModalEl).show();
+    loadLiveFrontendPreview();
+  }
+
+  const btnOpenLive = document.getElementById('btnOpenLivePreview');
+  if (btnOpenLive) btnOpenLive.addEventListener('click', openLiveFrontendPreview);
+
+  const btnStructToLive = document.getElementById('btnStructureToLivePreview');
+  if (btnStructToLive) {
+    btnStructToLive.addEventListener('click', function() {
+      const structModal = document.getElementById('presetPreviewModal');
+      if (structModal) bootstrap.Modal.getOrCreateInstance(structModal).hide();
+      openLiveFrontendPreview();
+    });
+  }
+
+  const btnRefreshLive = document.getElementById('btnRefreshLivePreview');
+  if (btnRefreshLive) btnRefreshLive.addEventListener('click', loadLiveFrontendPreview);
+
+  document.querySelectorAll('.live-device-btn').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      document.querySelectorAll('.live-device-btn').forEach(b => {
+        b.classList.remove('btn-primary', 'active');
+        b.classList.add('btn-outline-secondary');
+      });
+      this.classList.remove('btn-outline-secondary');
+      this.classList.add('btn-primary', 'active');
+      if (liveFrame) {
+        const w = this.dataset.width || '100%';
+        liveFrame.style.setProperty('width', w, 'important');
+        liveFrame.style.setProperty('max-width', w, 'important');
+        liveFrame.style.setProperty('flex', '0 0 auto', 'important');
+        if (w === '100%') {
+          liveFrame.classList.remove('rounded-3', 'my-3');
+          liveFrame.classList.add('my-0');
+        } else {
+          liveFrame.classList.remove('my-0');
+          liveFrame.classList.add('rounded-3', 'my-3');
+        }
+      }
+    });
   });
 
   renderSections();

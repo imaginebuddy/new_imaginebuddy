@@ -992,4 +992,67 @@ class CmsPagesTest extends TestCase
         $tempPreset->delete();
         \App\Models\VerticalSectionPreset::whereIn('id', $existingActiveIds)->update(['is_active' => true]);
     }
+
+    /**
+     * Test Live Frontend Page Preview for presets (create/edit UI, rendering, visibility, and zero DB writes).
+     */
+    public function test_preset_live_frontend_preview(): void
+    {
+        $superAdminRole = \App\Models\RolesAndPermissions::where('permissions', 'full_access')->first();
+        $admin = $superAdminRole
+            ? \App\Models\User::where('role', $superAdminRole->id)->first()
+            : \App\Models\User::first();
+
+        if (!$admin) {
+            $this->markTestSkipped('No admin user found.');
+        }
+
+        // 1. Create and Edit preset pages render Live Preview button and device controls
+        $createRes = $this->actingAs($admin)->get('/panel/admin/page-manager/presets/create');
+        $createRes->assertStatus(200);
+        $createRes->assertSee('btnOpenLivePreview', false);
+        $createRes->assertSee('liveFrontendPreviewModal', false);
+
+        $firstPreset = \App\Models\VerticalSectionPreset::first();
+        if ($firstPreset) {
+            $editRes = $this->actingAs($admin)->get('/panel/admin/page-manager/presets/edit/' . $firstPreset->id);
+            $editRes->assertStatus(200);
+            $editRes->assertSee('btnOpenLivePreview', false);
+            $editRes->assertSee('livePreviewFrame', false);
+        }
+
+        // 2. Live Preview endpoint renders active sections, omits inactive sections, and writes nothing to DB
+        $beforePageCount = \App\Models\SeoLandingPage::count();
+        $beforeSectionCount = \App\Models\SeoLandingPageSection::count();
+
+        $previewRes = $this->actingAs($admin)->post('/panel/admin/page-manager/presets/live-preview', [
+            'name' => 'Live Preview Test Preset',
+            'route_prefix' => 'industry',
+            'sections' => [
+                ['type' => 'hero', 'heading' => 'Visible Hero Heading', 'is_active' => true],
+                ['type' => 'trust_indicators', 'heading' => 'Visible Trust Strip', 'is_active' => true],
+                ['type' => 'problem_solution', 'heading' => 'Hidden Section Should Not Render', 'is_active' => false],
+                ['type' => 'comparison_table', 'heading' => 'Visible Comparison Matrix', 'is_active' => true],
+                ['type' => 'cta_banner', 'heading' => 'Visible Final CTA', 'is_active' => true],
+            ],
+        ]);
+
+        $previewRes->assertStatus(200);
+        $previewRes->assertSee('PRESET DEMO PREVIEW', false);
+        $previewRes->assertSee('cms-pages.css', false);
+        $previewRes->assertSee('Visible Hero Heading', false);
+        $previewRes->assertSee('Visible Trust Strip', false);
+        $previewRes->assertSee('Visible Comparison Matrix', false);
+        $previewRes->assertSee('Visible Final CTA', false);
+        $previewRes->assertDontSee('Hidden Section Should Not Render', false);
+
+        // Verify section ordering in rendered HTML
+        $html = $previewRes->getContent();
+        $this->assertTrue(strpos($html, 'Visible Trust Strip') < strpos($html, 'Visible Comparison Matrix'));
+        $this->assertTrue(strpos($html, 'Visible Comparison Matrix') < strpos($html, 'Visible Final CTA'));
+
+        // Verify zero database writes
+        $this->assertEquals($beforePageCount, \App\Models\SeoLandingPage::count());
+        $this->assertEquals($beforeSectionCount, \App\Models\SeoLandingPageSection::count());
+    }
 }

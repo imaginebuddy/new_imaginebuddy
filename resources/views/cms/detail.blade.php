@@ -56,13 +56,15 @@
     'item' => $page->public_url
   ];
 
-  // Resolve prompts from attached items
-  $attachedPrompts = $page->activeItems()
-    ->where('item_type', 'prompt')
-    ->with('prompt.user')
-    ->get()
-    ->pluck('prompt')
-    ->filter();
+  // Resolve prompts from attached items if not pre-supplied by controller/preview
+  if (!isset($attachedPrompts)) {
+    $attachedPrompts = $page->activeItems()
+      ->where('item_type', 'prompt')
+      ->with('prompt.user')
+      ->get()
+      ->pluck('prompt')
+      ->filter();
+  }
 @endphp
 
 @section('title'){{ !empty($page->meta_title) ? $page->meta_title : $page->title }} - @endsection
@@ -102,6 +104,11 @@
 @endsection
 
 @section('content')
+@if (!empty($isPresetPreview))
+  <div style="background:#0f172a;color:#f8fafc;padding:8px 16px;font-size:12px;text-align:center;border-bottom:2px solid #10b981;position:sticky;top:0;z-index:1040;">
+    <strong>PRESET DEMO PREVIEW</strong> — Rendering <em>{{ $presetName ?? 'Preset' }}</em> with sample demonstration content. Preview data is never saved.
+  </div>
+@endif
 <main class="cms-page-wrapper">
   @php
     $heroRendered = false;

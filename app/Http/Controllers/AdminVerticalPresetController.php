@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\VerticalSectionPreset;
 use App\Services\PageJsonService;
+use App\Services\PresetLivePreviewService;
 use App\Services\VerticalSectionPresetService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -133,6 +134,32 @@ class AdminVerticalPresetController extends Controller
             'groupedSectionLibrary' => $groupedSectionLibrary,
             'isEdit' => true,
         ]);
+    }
+
+    /**
+     * Render a live frontend preview of the current preset configuration (never saves to DB).
+     */
+    public function livePreview(Request $request, PresetLivePreviewService $previewService)
+    {
+        $this->checkPermission();
+
+        $sections = [];
+        if ($request->filled('sections_json')) {
+            $decoded = json_decode((string) $request->input('sections_json'), true);
+            if (is_array($decoded)) {
+                $sections = $decoded;
+            }
+        } elseif (is_array($request->input('sections'))) {
+            $sections = $request->input('sections');
+        }
+
+        $viewData = $previewService->buildPreviewPayload([
+            'name' => $request->input('name', 'Preset Live Preview'),
+            'route_prefix' => $request->input('route_prefix', 'use-case'),
+            'sections' => $sections,
+        ]);
+
+        return view('cms.detail', $viewData);
     }
 
     /**

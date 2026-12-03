@@ -908,6 +908,7 @@ Route::group(['middleware' => 'role'], function() {
 	Route::post('panel/admin/page-manager/presets/delete/{id}', [\App\Http\Controllers\AdminVerticalPresetController::class, 'destroy']);
 	Route::get('panel/admin/page-manager/presets/export-json/{id}', [\App\Http\Controllers\AdminVerticalPresetController::class, 'exportJson']);
 	Route::post('panel/admin/page-manager/presets/import-json', [\App\Http\Controllers\AdminVerticalPresetController::class, 'importJson']);
+	Route::post('panel/admin/page-manager/presets/live-preview', [\App\Http\Controllers\AdminVerticalPresetController::class, 'livePreview'])->name('admin.page_manager.presets.live_preview');
 
 	// Homepage Content Settings
 	Route::get('panel/admin/homepage-content', [\App\Http\Controllers\AdminHomepageContentController::class, 'edit'])->name('admin.homepage_content');
