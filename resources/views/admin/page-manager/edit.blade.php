@@ -20,6 +20,9 @@
           </p>
         </div>
         <div class="col-sm-6 text-end">
+          <a href="{{ url('panel/admin/page-manager/export-json/' . $page->id) }}" class="btn btn-outline-primary rounded-pill px-3 me-1">
+            <i class="bi bi-download me-1"></i> Export JSON
+          </a>
           <a href="{{ $page->preview_url }}" target="_blank" class="btn btn-outline-info rounded-pill px-3 me-1">
             <i class="bi bi-box-arrow-up-right me-1"></i> Live Preview
           </a>
@@ -68,7 +71,7 @@
             </li>
             <li class="nav-item">
               <a class="nav-link fw-bold py-3 px-4" id="tab-assets-link" data-bs-toggle="pill" href="#tab-assets" role="tab">
-                <i class="bi bi-images me-1"></i> 3. Connected Prompts ({{ $page->items->count() }})
+                <i class="bi bi-images me-1"></i> 3. Connected Prompts (<span id="tabAssetsCount">{{ $page->items->count() }}</span>)
               </a>
             </li>
             <li class="nav-item">
@@ -92,7 +95,7 @@
                     <div class="row g-3">
                       <div class="col-md-6">
                         <label class="form-label fw-bold">Vertical Silo</label>
-                        <select name="route_prefix" class="form-select">
+                        <select name="route_prefix" id="editRoutePrefixSelect" data-original="{{ $page->route_prefix }}" class="form-select">
                           <option value="use-case" {{ old('route_prefix', $page->route_prefix) === 'use-case' ? 'selected' : '' }}>Use Case (/use-case)</option>
                           <option value="industry" {{ old('route_prefix', $page->route_prefix) === 'industry' ? 'selected' : '' }}>Industry (/industry)</option>
                           <option value="product" {{ old('route_prefix', $page->route_prefix) === 'product' ? 'selected' : '' }}>Product (/product)</option>
@@ -100,6 +103,9 @@
                           <option value="marketplace" {{ old('route_prefix', $page->route_prefix) === 'marketplace' ? 'selected' : '' }}>Marketplace (/marketplace)</option>
                           <option value="platform-ai-ads" {{ old('route_prefix', $page->route_prefix) === 'platform-ai-ads' ? 'selected' : '' }}>Platform AI Ads (/platform-ai-ads)</option>
                         </select>
+                        <div class="alert alert-info py-2 px-3 small mt-2 d-none" id="verticalSwitchNotice">
+                          <i class="bi bi-shield-check me-1"></i> Changing the Target Vertical updates the URL prefix (and creates a 301 redirect if published). Your existing Section Builder configuration will be preserved safely.
+                        </div>
                       </div>
 
                       <div class="col-md-6">
@@ -272,11 +278,16 @@
 
             <!-- TAB 2: Section Builder -->
             <div class="tab-pane fade" id="tab-sections" role="tabpanel">
-              <div class="d-flex justify-content-between align-items-center mb-3">
+              <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
                 <h5 class="fw-bold m-0"><i class="bi bi-layers me-1"></i> Page Sections Sequence</h5>
-                <button type="button" class="btn btn-sm btn-success rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#addSectionModal">
-                  <i class="bi bi-plus-lg me-1"></i> Add Section
-                </button>
+                <div class="d-flex gap-2">
+                  <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#applyPresetModal">
+                    <i class="bi bi-magic me-1"></i> Load Vertical Preset
+                  </button>
+                  <button type="button" class="btn btn-sm btn-success rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#addSectionModal">
+                    <i class="bi bi-plus-lg me-1"></i> Add Section
+                  </button>
+                </div>
               </div>
 
               <div class="list-group" id="sortableSections">
@@ -323,17 +334,13 @@
                               <div class="col-md-6">
                                 <label class="form-label fw-bold">Section Type</label>
                                 <select name="type" class="form-select" required>
-                                  <option value="hero" {{ $sec->type === 'hero' ? 'selected' : '' }}>Hero Block</option>
-                                  <option value="problem_solution" {{ $sec->type === 'problem_solution' ? 'selected' : '' }}>Why Choose / Value Cards</option>
-                                  <option value="role_grid" {{ $sec->type === 'role_grid' ? 'selected' : '' }}>Built for Every Role Cards</option>
-                                  <option value="alternating_rows" {{ $sec->type === 'alternating_rows' ? 'selected' : '' }}>Alternating Feature Rows</option>
-                                  <option value="specs_table" {{ $sec->type === 'specs_table' ? 'selected' : '' }}>Compliance & Specs Table</option>
-                                  <option value="metrics_counter" {{ $sec->type === 'metrics_counter' ? 'selected' : '' }}>Results & Stats Counter</option>
-                                  <option value="prompt_grid" {{ $sec->type === 'prompt_grid' ? 'selected' : '' }}>Prompts Showcase Gallery</option>
-                                  <option value="testimonials" {{ $sec->type === 'testimonials' ? 'selected' : '' }}>Client Testimonials Carousel</option>
-                                  <option value="faq_accordion" {{ $sec->type === 'faq_accordion' ? 'selected' : '' }}>FAQ Accordion</option>
-                                  <option value="cta_banner" {{ $sec->type === 'cta_banner' ? 'selected' : '' }}>Bottom CTA Banner</option>
-                                  <option value="rich_text" {{ $sec->type === 'rich_text' ? 'selected' : '' }}>Standard Rich Text Card</option>
+                                  @foreach (($groupedSectionLibrary ?? []) as $catName => $catSections)
+                                    <optgroup label="{{ $catName }}">
+                                      @foreach ($catSections as $sType => $sMeta)
+                                        <option value="{{ $sType }}" {{ $sec->type === $sType ? 'selected' : '' }}>{{ $sMeta['label'] }}</option>
+                                      @endforeach
+                                    </optgroup>
+                                  @endforeach
                                 </select>
                               </div>
                               <div class="col-md-6">
@@ -497,30 +504,23 @@
                 <div class="col-md-5">
                   <div class="card bg-light border p-3">
                     <h6 class="fw-bold mb-3"><i class="bi bi-paperclip me-1"></i> Attach Prompt from Library</h6>
-                    <form action="{{ url('panel/admin/page-manager/' . $page->id . '/items/attach') }}" method="POST">
-                      @csrf
-                      <input type="hidden" name="item_type" value="prompt">
-                      <div class="mb-3">
-                        <label class="form-label small fw-bold">Prompt ID</label>
-                        <input type="number" name="item_id" class="form-control" placeholder="Enter Prompt ID from library" required>
-                      </div>
-                      <div class="mb-3">
-                        <label class="form-label small fw-bold">Custom Badge (Optional)</label>
-                        <input type="text" name="custom_badge" class="form-control" placeholder="e.g. Amazon Best Seller">
-                      </div>
-                      <button type="submit" class="btn btn-primary rounded-pill w-100">Attach Prompt</button>
-                    </form>
+                    @include('admin.page-manager.partials.prompt-selector', [
+                      'categories' => $categories,
+                      'mode' => 'edit',
+                      'pageId' => $page->id,
+                      'attachedPromptIds' => $page->items->where('item_type', 'prompt')->pluck('item_id')->all(),
+                    ])
                   </div>
                 </div>
 
                 <div class="col-md-7">
-                  <h6 class="fw-bold mb-3">Attached Prompts Showcase ({{ $page->items->where('item_type', 'prompt')->count() }})</h6>
-                  <div class="row g-3">
+                  <h6 class="fw-bold mb-3">Attached Prompts Showcase (<span id="attachedPromptsCount">{{ $page->items->where('item_type', 'prompt')->count() }}</span>)</h6>
+                  <div class="row g-3" id="attachedPromptsGrid">
                     @forelse ($page->items->where('item_type', 'prompt') as $item)
                       @php
                         $promptPreviewUrl = $item->preview_image_url ?: ($item->prompt ? $item->prompt->preview_url : null);
                       @endphp
-                      <div class="col-md-6">
+                      <div class="col-md-6 attached-prompt-card" data-prompt-id="{{ $item->item_id }}">
                         <div class="card p-2 border shadow-sm">
                           @if ($promptPreviewUrl)
                             <img src="{{ $promptPreviewUrl }}" class="img-fluid rounded mb-2" style="max-height: 120px; width: 100%; object-fit: cover;" alt="{{ $item->prompt->title ?? 'Prompt preview' }}" loading="lazy">
@@ -533,10 +533,14 @@
                           @if ($item->custom_badge)
                             <span class="badge bg-mint text-dark w-auto mt-1">{{ $item->custom_badge }}</span>
                           @endif
-                          <form action="{{ url('panel/admin/page-manager/' . $page->id . '/items/detach/' . $item->id) }}" method="POST" class="mt-2 text-end">
-                            @csrf
-                            <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i> Detach</button>
-                          </form>
+                          <div class="mt-2 text-end">
+                            <button type="button"
+                              class="btn btn-sm btn-outline-danger btn-ajax-detach"
+                              data-detach-url="{{ url('panel/admin/page-manager/' . $page->id . '/items/detach/' . $item->id) }}"
+                              data-prompt-id="{{ $item->item_id }}">
+                              <i class="bi bi-trash"></i> Detach
+                            </button>
+                          </div>
                         </div>
                       </div>
                     @empty
@@ -635,17 +639,13 @@
             <div class="col-md-6">
               <label class="form-label fw-bold">Section Type <span class="text-danger">*</span></label>
               <select name="type" class="form-select" required>
-                <option value="hero">Hero Block (Header & Dual CTAs)</option>
-                <option value="problem_solution">Why Choose / Value Cards Grid</option>
-                <option value="role_grid">Built for Every Role Grid</option>
-                <option value="alternating_rows">Alternating Feature Rows (4 Zig-Zag Blocks)</option>
-                <option value="specs_table">Compliance & Technical Specs Table</option>
-                <option value="metrics_counter">Results That Matter (Stats Counter)</option>
-                <option value="prompt_grid">Curated Live Prompts Showcase</option>
-                <option value="testimonials">Client Testimonials Carousel</option>
-                <option value="faq_accordion">FAQ Accordion (with FAQPage Schema)</option>
-                <option value="cta_banner">High-Impact Bottom CTA Banner</option>
-                <option value="rich_text">Standard Rich Text Content</option>
+                @foreach (($groupedSectionLibrary ?? []) as $catName => $catSections)
+                  <optgroup label="{{ $catName }}">
+                    @foreach ($catSections as $sType => $sMeta)
+                      <option value="{{ $sType }}">{{ $sMeta['label'] }}</option>
+                    @endforeach
+                  </optgroup>
+                @endforeach
               </select>
             </div>
             <div class="col-md-6">
@@ -669,6 +669,58 @@
         <div class="modal-footer">
           <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
           <button type="submit" class="btn btn-success">Add Section</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal: Load Vertical Preset -->
+<div class="modal fade" id="applyPresetModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form action="{{ url('panel/admin/page-manager/' . $page->id . '/apply-preset') }}" method="POST">
+      @csrf
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold"><i class="bi bi-magic text-primary me-1"></i> Load Vertical Section Preset</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label fw-bold">Target Vertical Preset</label>
+            <select name="vertical" id="applyPresetVerticalSelect" class="form-select">
+              @foreach (($verticalPresets ?? []) as $vKey => $vCfg)
+                <option value="{{ $vKey }}" {{ $page->route_prefix === $vKey ? 'selected' : '' }}>
+                  {{ $vCfg['label'] }} (v{{ $vCfg['preset_version'] ?? 1 }} • {{ count($vCfg['solution'] ?? []) }} sections)
+                </option>
+              @endforeach
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-bold text-muted">Preset Sections Preview</label>
+            <ol class="list-group list-group-numbered small" id="applyPresetPreviewList" style="max-height: 160px; overflow-y: auto;"></ol>
+          </div>
+          <div class="mb-2">
+            <label class="form-label fw-bold">How should preset sections be applied?</label>
+            <div class="form-check p-3 border rounded-3 mb-2 bg-light">
+              <input class="form-check-input ms-0 me-2" type="radio" name="mode" id="presetModeAppend" value="append" checked>
+              <label class="form-check-label fw-bold" for="presetModeAppend">
+                Append missing preset sections (Safe)
+                <span class="d-block small text-muted fw-normal">Preserves all existing sections and their custom content; adds only section types not already on this page.</span>
+              </label>
+            </div>
+            <div class="form-check p-3 border border-danger rounded-3 bg-light">
+              <input class="form-check-input ms-0 me-2" type="radio" name="mode" id="presetModeReplace" value="replace">
+              <label class="form-check-label fw-bold text-danger" for="presetModeReplace">
+                Replace all existing sections
+                <span class="d-block small text-muted fw-normal">Deletes all current sections on this page and resets to the selected vertical's default preset.</span>
+              </label>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Apply Preset</button>
         </div>
       </div>
     </form>
@@ -1004,6 +1056,39 @@
     var val = $('#input_meta_desc').val() || $('textarea[name="excerpt"]').val();
     $('#serp-desc').text(val || 'No description configured yet.');
   });
+
+  // Non-destructive notice when switching Target Vertical on an existing page
+  $('#editRoutePrefixSelect').on('change', function() {
+    var orig = $(this).data('original');
+    var notice = document.getElementById('verticalSwitchNotice');
+    if (notice) {
+      if (this.value !== orig) {
+        notice.classList.remove('d-none');
+      } else {
+        notice.classList.add('d-none');
+      }
+    }
+  });
+
+  // Live preview inside Apply Preset modal
+  var editVerticalPresets = @json($verticalPresets ?? []);
+  var applySelect = document.getElementById('applyPresetVerticalSelect');
+  var applyPreviewList = document.getElementById('applyPresetPreviewList');
+  function renderApplyPresetPreview() {
+    if (!applySelect || !applyPreviewList) return;
+    var cfg = editVerticalPresets[applySelect.value];
+    var list = cfg ? (cfg.solution || []) : [];
+    applyPreviewList.innerHTML = list.map(function(sec) {
+      return '<li class="list-group-item d-flex justify-content-between align-items-center py-1 px-2">' +
+        '<span>' + (sec.heading || sec.type) + '</span>' +
+        '<span class="badge bg-light text-dark border">' + sec.type.toUpperCase() + '</span>' +
+      '</li>';
+    }).join('');
+  }
+  if (applySelect) {
+    applySelect.addEventListener('change', renderApplyPresetPreview);
+    renderApplyPresetPreview();
+  }
 })();
 </script>
 @endsection

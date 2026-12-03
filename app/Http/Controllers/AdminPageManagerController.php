@@ -11,6 +11,9 @@ use App\Models\Photoshoot;
 use App\Models\User;
 use App\Models\UrlRedirect;
 use App\Models\RolesAndPermissions;
+use App\Services\GeminiPromptGeneratorService;
+use App\Services\PageJsonService;
+use App\Services\VerticalSectionPresetService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
@@ -88,20 +91,89 @@ class AdminPageManagerController extends Controller
     /**
      * Show form to create a new page.
      */
-    public function create()
+    public function create(VerticalSectionPresetService $presetService)
     {
         $this->checkPermission();
 
         $categories = Categories::where('mode', 'on')->orderBy('name')->get();
         $authors = $this->getSuperAdminAuthors();
+        $verticalPresets = $presetService->getPresetSummaryForUi();
 
-        return view('admin.page-manager.create', compact('categories', 'authors'));
+        return view('admin.page-manager.create', compact('categories', 'authors', 'verticalPresets'));
+    }
+
+    /**
+     * Return dynamic preset and schema context for the selected vertical, page type, and search intent.
+     */
+    public function getPresetContext(
+        Request $request,
+        VerticalSectionPresetService $presetService,
+        GeminiPromptGeneratorService $geminiService
+    ) {
+        $this->checkPermission();
+
+        $verticalKeys = implode(',', $presetService->getVerticalKeys());
+        $request->validate([
+            'route_prefix' => 'required|string|in:' . $verticalKeys,
+            'page_type' => 'required|string|in:solution,hub',
+            'search_intent' => 'required|string|in:informational,commercial,transactional',
+        ]);
+
+        $context = $geminiService->buildContext(
+            $request->input('route_prefix'),
+            $request->input('page_type'),
+            $request->input('search_intent')
+        );
+
+        return response()->json([
+            'success' => true,
+            'context' => $context,
+        ]);
+    }
+
+    /**
+     * Generate a configuration-aware Google Gemini system prompt for page creation.
+     */
+    public function generateGeminiPrompt(
+        Request $request,
+        VerticalSectionPresetService $presetService,
+        GeminiPromptGeneratorService $geminiService
+    ) {
+        $this->checkPermission();
+
+        $verticalKeys = implode(',', $presetService->getVerticalKeys());
+        $validated = $request->validate([
+            'route_prefix' => 'required|string|in:' . $verticalKeys,
+            'page_type' => 'required|string|in:solution,hub',
+            'search_intent' => 'required|string|in:informational,commercial,transactional',
+            'topic_title' => 'required|string|max:255',
+            'short_description' => 'required|string|max:2000',
+            'reference_urls' => 'nullable|array|max:10',
+            'reference_urls.*' => 'nullable|url|max:500',
+            'additional_instructions' => 'nullable|string|max:3000',
+        ]);
+
+        $result = $geminiService->generatePrompt([
+            'route_prefix' => $validated['route_prefix'],
+            'page_type' => $validated['page_type'],
+            'search_intent' => $validated['search_intent'],
+            'topic_title' => $validated['topic_title'],
+            'short_description' => $validated['short_description'],
+            'reference_urls' => $validated['reference_urls'] ?? [],
+            'additional_instructions' => $validated['additional_instructions'] ?? '',
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'prompt' => $result['prompt'],
+            'context' => $result['context'],
+        ]);
     }
 
     /**
      * Store a newly created page.
      */
-    public function store(Request $request)
+    public function store(Request $request, VerticalSectionPresetService $presetService)
     {
         $this->checkPermission();
 
@@ -202,255 +274,42 @@ class AdminPageManagerController extends Controller
 
         $page->save();
 
-        // Seed default starter sections for solution pages
-        if ($page->page_type === 'solution') {
-            $this->seedStarterSections($page);
+        // Seed vertical-specific preset sections
+        $presetService->seedSectionsForPage($page, 'replace');
+
+        // Attach any prompts selected during page creation
+        if ($request->has('attached_prompts') && is_array($request->attached_prompts)) {
+            $sortOrder = 1;
+            $seenIds = [];
+            foreach ($request->attached_prompts as $promptInput) {
+                $promptId = is_array($promptInput) ? ($promptInput['id'] ?? null) : $promptInput;
+                $promptId = is_numeric($promptId) ? (int) $promptId : null;
+                if (!$promptId || in_array($promptId, $seenIds, true)) {
+                    continue;
+                }
+                if (!Images::where('id', $promptId)->exists()) {
+                    continue;
+                }
+                $seenIds[] = $promptId;
+                SeoLandingPageItem::create([
+                    'landing_page_id' => $page->id,
+                    'item_type' => 'prompt',
+                    'item_id' => $promptId,
+                    'custom_badge' => is_array($promptInput) ? ($promptInput['custom_badge'] ?? null) : null,
+                    'sort_order' => $sortOrder++,
+                    'is_active' => true,
+                ]);
+            }
         }
 
-        return redirect('panel/admin/page-manager/edit/' . $page->id)
-            ->with('success_message', 'Page created successfully! Configure sections and assets below.');
-    }
-
-    /**
-     * Seed starter section templates to make authoring rapid and consistent.
-     */
-    protected function seedStarterSections(SeoLandingPage $page)
-    {
-        // 1. Hero
-        SeoLandingPageSection::create([
-            'landing_page_id' => $page->id,
-            'type' => 'hero',
-            'badge' => $page->header_badge ?: 'AI PRODUCT PHOTOGRAPHY',
-            'heading' => $page->title,
-            'subheading' => $page->excerpt ?: 'Generate studio-grade product photos and compliance-ready visuals in minutes.',
-            'sort_order' => 1,
-            'is_active' => true,
-        ]);
-
-        // 2. Why Choose / Benefit Grid
-        SeoLandingPageSection::create([
-            'landing_page_id' => $page->id,
-            'type' => 'problem_solution',
-            'badge' => 'CORE ADVANTAGES',
-            'heading' => 'Why Brands Choose Imagine Buddy',
-            'subheading' => 'Ditch expensive studio scheduling, shipping delays, and model coordination.',
-            'sort_order' => 2,
-            'is_active' => true,
-        ]);
-
-        // 3. Built for Every E-commerce Role
-        SeoLandingPageSection::create([
-            'landing_page_id' => $page->id,
-            'type' => 'role_grid',
-            'badge' => 'BUILT FOR EVERY E-COMMERCE ROLE',
-            'heading' => 'Built for Every E-commerce Role',
-            'subheading' => 'From boutique founders to enterprise catalog teams, Imagine Buddy adapts to your commercial workflow.',
-            'settings' => [
-                'cards' => [
-                    [
-                        'tag' => 'ORGANIZATION',
-                        'num' => '01',
-                        'title' => 'D2C Founders & Solo Entrepreneurs',
-                        'description' => 'You wear every hat. Stop outsourcing creative work. Generate professional product images in minutes, not days.',
-                        'bullets' => [
-                            'Launch new products without hiring a photographer',
-                            'Create lifestyle variants for Instagram and TikTok',
-                            'Test seasonal backgrounds before committing to photoshoots'
-                        ]
-                    ],
-                    [
-                        'tag' => 'CATALOG OPS',
-                        'num' => '02',
-                        'title' => 'E-Commerce & Merchandising Managers',
-                        'description' => 'Eliminate catalog bottlenecks. Standardize lighting, margins, and backgrounds across thousands of SKUs automatically.',
-                        'bullets' => [
-                            'Batch process multi-angle product catalogs at scale',
-                            'Maintain consistent RGB 255 pure white backgrounds',
-                            'Auto-crop to 1:1, 4:5, and 9:16 aspect ratios'
-                        ]
-                    ],
-                    [
-                        'tag' => 'GROWTH & MEDIA',
-                        'num' => '03',
-                        'title' => 'Performance Marketers & Media Buyers',
-                        'description' => 'Combat creative ad fatigue. Generate endless variations of visual hooks and backdrops to boost CTR and lower CAC.',
-                        'bullets' => [
-                            'A/B test product backdrops, props, and lighting styles',
-                            'Generate channel-optimized creative for Meta, Google & TikTok',
-                            'Produce seasonal campaign refreshes without reshoots'
-                        ]
-                    ],
-                    [
-                        'tag' => 'MARKETPLACES',
-                        'num' => '04',
-                        'title' => 'Marketplace Sellers (Amazon, Blinkit, Ajio)',
-                        'description' => 'Pass platform listing checks on the first try. Zero catalog suppressions with automated compliance verification.',
-                        'bullets' => [
-                            'Strict Amazon RGB 255 and 85%+ frame fill compliance',
-                            'Multi-packshot sets ready for quick commerce PIM upload',
-                            'High-resolution zoom details without compression artifacts'
-                        ]
-                    ],
-                    [
-                        'tag' => 'AGENCIES & STUDIOS',
-                        'num' => '05',
-                        'title' => 'Creative Agencies & Content Studios',
-                        'description' => 'Deliver commercial client campaigns 10x faster. Scale your output without expanding studio overhead or headcount.',
-                        'bullets' => [
-                            'Pitch and render concepts to clients in real time',
-                            'Full commercial licensing rights included on every asset',
-                            'Create on-model fashion campaigns with virtual talent'
-                        ]
-                    ],
-                    [
-                        'tag' => 'POST-PRODUCTION',
-                        'num' => '06',
-                        'title' => 'Photographers & Digital Retouchers',
-                        'description' => 'Automate the tedious manual work. Cut clipping paths, background cleanup, and shadow creation from hours to seconds.',
-                        'bullets' => [
-                            'Sub-pixel edge detection for jewelry, lace & flyaway hair',
-                            'Preserve true fabric textures, reflections & logos',
-                            'Generate realistic ambient occlusion and drop shadows'
-                        ]
-                    ],
-                ]
-            ],
-            'sort_order' => 3,
-            'is_active' => true,
-        ]);
-
-        // 4. Alternating Feature Rows (Core Features)
-        SeoLandingPageSection::create([
-            'landing_page_id' => $page->id,
-            'type' => 'alternating_rows',
-            'badge' => 'CORE FEATURES',
-            'heading' => 'Enterprise Production Capabilities',
-            'subheading' => 'A structured AI photography pipeline engineered for visual fidelity, scale, and compliance.',
-            'settings' => [
-                'cards' => [
-                    [
-                        'badge' => 'CATALOG AUTOMATION',
-                        'title' => 'Batch Process Your Entire Catalog',
-                        'description' => 'Transform hundreds of raw product snapshots in a single automated batch. Maintain consistent studio lighting, perfect color calibration, and standardized framing across your entire product line.',
-                        'bullets' => [
-                            'Process 500+ SKUs in minutes with batch queueing',
-                            'Consistent lighting, color preservation & contrast across collections',
-                            'Download ready-to-publish high-res assets for your store & PIM'
-                        ],
-                        'cta_text' => 'Try Batch Processing',
-                        'cta_url' => url('register'),
-                        'image' => asset('public/img/premium-white-oud-perfume-ad-02.webp')
-                    ],
-                    [
-                        'badge' => 'ON-MODEL LIFESTYLE',
-                        'title' => 'Generate On-Model & Lifestyle Variations',
-                        'description' => 'Turn flat-lays and ghost mannequin photos into high-end editorial on-model campaigns without booking a single model, makeup artist, or studio space.',
-                        'bullets' => [
-                            'Diverse virtual models across ethnicities, genders & aesthetics',
-                            'Natural fabric drape, real gravity & micro-texture preservation',
-                            '50+ curated studio lighting sets & luxury lifestyle backdrops'
-                        ],
-                        'cta_text' => 'Explore Lifestyle Backdrops',
-                        'cta_url' => url('photoshoots'),
-                        'image' => asset('public/uploads/preview/bridal-kundan-chandelier-earrings-on-model-lifestyle-prompt-11793629573zfgomjgeuo.jpg')
-                    ],
-                    [
-                        'badge' => 'MICRO PRECISION',
-                        'title' => 'Pixel-Perfect Edge & Texture Detail Retention',
-                        'description' => 'Our advanced AI vision pipeline preserves intricate jewelry chains, gemstone refraction, transparent cosmetics glass, and delicate embroidery without artificial cutout edges.',
-                        'bullets' => [
-                            'Sub-pixel precision edge matting & transparent glass handling',
-                            'Zero distortion of brand logos, packaging typography & barcodes',
-                            'Authentic contact shadows & ambient occlusion photon bounces'
-                        ],
-                        'cta_text' => 'Inspect Image Quality',
-                        'cta_url' => url('photoshoots'),
-                        'image' => asset('public/uploads/preview/beauty-model-holding-cleanser-with-gel-swatch-11787919776igzb3wvkvc.jpeg')
-                    ],
-                    [
-                        'badge' => 'MULTI-CHANNEL COMPLIANCE',
-                        'title' => 'Ready for Any Marketplace Any Platform',
-                        'description' => 'Automate strict marketplace compliance: Amazon pure white RGB 255 backgrounds, 85%+ frame fill, Instagram 9:16 reels, Google Shopping, and Shopify aspect ratios in one click.',
-                        'bullets' => [
-                            'Guaranteed Amazon, Blinkit, Ajio, Myntra & Etsy compliance',
-                            'Automatic export in 1:1, 4:5, 9:16, and 16:9 aspect ratios',
-                            'Lossless compression under platform file limits with zero artifacts'
-                        ],
-                        'cta_text' => 'View Compliance Presets',
-                        'cta_url' => url('register'),
-                        'image' => asset('public/uploads/preview/conditioner-bottle-on-miniature-beach-lounge-chair-11790755759vhnejf2v04.jpeg')
-                    ],
-                ]
-            ],
-            'sort_order' => 4,
-            'is_active' => true,
-        ]);
-
-        // 5. Results That Matter (Stats)
-        SeoLandingPageSection::create([
-            'landing_page_id' => $page->id,
-            'type' => 'metrics_counter',
-            'badge' => 'PROVEN IMPACT',
-            'heading' => 'Results That Speak for Themselves',
-            'subheading' => 'Measurable cost savings, rapid turnaround, and higher ad performance.',
-            'sort_order' => 5,
-            'is_active' => true,
-        ]);
-
-        // 6. Testimonials Carousel
-        SeoLandingPageSection::create([
-            'landing_page_id' => $page->id,
-            'type' => 'testimonials',
-            'badge' => 'COMMUNITY TRUST',
-            'heading' => 'What E-commerce Brands Are Saying',
-            'subheading' => 'Discover how creators and e-commerce leaders power their visual projects with Imagine Buddy.',
-            'sort_order' => 6,
-            'is_active' => true,
-        ]);
-
-        // 7. FAQ Accordion
-        SeoLandingPageSection::create([
-            'landing_page_id' => $page->id,
-            'type' => 'faq_accordion',
-            'badge' => 'FAQ',
-            'heading' => 'Frequently Asked Questions',
-            'subheading' => 'Everything you need to know about our AI photography workflow.',
-            'settings' => [
-                'faqs' => [
-                    [
-                        'question' => 'How does Imagine Buddy compare to traditional physical photoshoots?',
-                        'answer' => '<p>Traditional photoshoots require studio rentals, sample shipping, model booking, and weeks of post-production turnaround. Imagine Buddy generates studio-quality on-model and packshot photography from a single product photo in minutes, saving up to 80% of production costs.</p>'
-                    ],
-                    [
-                        'question' => 'Are the generated images compliant with marketplace guidelines?',
-                        'answer' => '<p>Yes. All marketplace templates adhere strictly to platform specifications, including Amazon RGB 255 pure white backgrounds, 85%+ product frame fill ratios, and high-resolution zoom standards.</p>'
-                    ],
-                    [
-                        'question' => 'Do I own commercial rights to the generated images?',
-                        'answer' => '<p>Yes, all generated imagery created under an active plan includes full commercial licensing rights for online stores, print media, social media ads, and global marketing campaigns.</p>'
-                    ],
-                ]
-            ],
-            'sort_order' => 7,
-            'is_active' => true,
-        ]);
-
-        // 8. Bottom CTA Banner
-        SeoLandingPageSection::create([
-            'landing_page_id' => $page->id,
-            'type' => 'cta_banner',
-            'badge' => 'GET STARTED TODAY',
-            'heading' => 'Ready to Transform Your Product Photography?',
-            'subheading' => 'Start generating professional visuals for your catalog and ad campaigns today.',
-            'sort_order' => 8,
-            'is_active' => true,
-        ]);
+        return redirect('panel/admin/page-manager/edit/' . $page->id . '#tab-sections')
+            ->with('success_message', 'Page created successfully with ' . ucwords(str_replace('-', ' ', $page->route_prefix)) . ' section preset!');
     }
 
     /**
      * Show edit form with 4-tab manager.
      */
-    public function edit($id)
+    public function edit($id, VerticalSectionPresetService $presetService)
     {
         $this->checkPermission();
 
@@ -464,8 +323,67 @@ class AdminPageManagerController extends Controller
 
         $categories = Categories::where('mode', 'on')->orderBy('name')->get();
         $authors = $this->getSuperAdminAuthors();
+        $verticalPresets = $presetService->getPresetSummaryForUi();
+        $groupedSectionLibrary = $presetService->getGroupedSectionLibrary();
 
-        return view('admin.page-manager.edit', compact('page', 'categories', 'authors'));
+        return view('admin.page-manager.edit', compact('page', 'categories', 'authors', 'verticalPresets', 'groupedSectionLibrary'));
+    }
+
+    /**
+     * Explicitly apply a vertical's preset sections to an existing page (opt-in only).
+     */
+    public function applyPreset(Request $request, $id, VerticalSectionPresetService $presetService)
+    {
+        $this->checkPermission();
+
+        $page = SeoLandingPage::findOrFail($id);
+
+        $request->validate([
+            'mode' => 'required|in:append,replace',
+            'vertical' => 'nullable|string|in:' . implode(',', $presetService->getVerticalKeys()),
+        ]);
+
+        if ($request->filled('vertical') && $request->vertical !== $page->route_prefix) {
+            // Temporarily use requested vertical for seeding without mutating saved route_prefix unless saved via General tab
+            $tempPage = clone $page;
+            $tempPage->route_prefix = $request->vertical;
+            $count = $presetService->seedSectionsForPage($tempPage, $request->mode);
+            $verticalLabel = ucwords(str_replace('-', ' ', $request->vertical));
+        } else {
+            $count = $presetService->seedSectionsForPage($page, $request->mode);
+            $verticalLabel = ucwords(str_replace('-', ' ', $page->route_prefix ?: 'use-case'));
+        }
+
+        $actionLabel = $request->mode === 'replace' ? 'Replaced sections with' : 'Appended missing sections from';
+
+        return redirect('panel/admin/page-manager/edit/' . $page->id . '#tab-sections')
+            ->with('success_message', "{$actionLabel} the {$verticalLabel} preset ({$count} sections added).");
+    }
+
+    /**
+     * Export page and its sections as JSON compatible with importJson.
+     */
+    public function exportJson(Request $request, $id, PageJsonService $jsonService)
+    {
+        $this->checkPermission();
+
+        $page = SeoLandingPage::findOrFail($id);
+        $payload = $jsonService->export($page);
+
+        if ($request->boolean('raw')) {
+            return response()->json($payload, 200, [], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
+        }
+
+        $filename = ($page->route_prefix ?: 'page') . '-' . ($page->slug ?: $page->id) . '.json';
+
+        return response(
+            json_encode($payload, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES),
+            200,
+            [
+                'Content-Type' => 'application/json',
+                'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+            ]
+        );
     }
 
     /**
@@ -937,10 +855,13 @@ class AdminPageManagerController extends Controller
             ->exists();
 
         if ($exists) {
+            if ($request->expectsJson()) {
+                return response()->json(['success' => false, 'message' => 'This item is already attached to this page.'], 422);
+            }
             return redirect()->back()->withErrors(['item_id' => 'This item is already attached to this page.']);
         }
 
-        SeoLandingPageItem::create([
+        $item = SeoLandingPageItem::create([
             'landing_page_id' => $pageId,
             'item_type' => $request->item_type,
             'item_id' => $request->item_id,
@@ -949,36 +870,103 @@ class AdminPageManagerController extends Controller
             'is_active' => true,
         ]);
 
+        if ($request->expectsJson()) {
+            $item->load('prompt.stock');
+            $previewUrl = $item->preview_image_url ?: ($item->prompt ? $item->prompt->preview_url : null);
+            $count = SeoLandingPageItem::where('landing_page_id', $pageId)->where('item_type', 'prompt')->count();
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Prompt attached successfully.',
+                'count' => $count,
+                'item' => [
+                    'id' => $item->id,
+                    'item_id' => $item->item_id,
+                    'title' => $item->prompt->title ?? ('Prompt #' . $item->item_id),
+                    'custom_badge' => $item->custom_badge,
+                    'preview_url' => $previewUrl,
+                    'detach_url' => url('panel/admin/page-manager/' . $pageId . '/items/detach/' . $item->id),
+                ],
+            ]);
+        }
+
         return redirect()->back()->with('success_message', 'Item attached successfully.');
     }
 
     /**
      * Detach item.
      */
-    public function detachItem($pageId, $itemId)
+    public function detachItem(Request $request, $pageId, $itemId)
     {
         $this->checkPermission();
 
-        SeoLandingPageItem::where('landing_page_id', $pageId)->where('id', $itemId)->delete();
+        $item = SeoLandingPageItem::where('landing_page_id', $pageId)->where('id', $itemId)->first();
+        $detachedPromptId = $item?->item_id;
+        if ($item) {
+            $item->delete();
+        }
+
+        if ($request->expectsJson()) {
+            $count = SeoLandingPageItem::where('landing_page_id', $pageId)->where('item_type', 'prompt')->count();
+            return response()->json([
+                'success' => true,
+                'message' => 'Item detached successfully.',
+                'item_id' => $detachedPromptId,
+                'count' => $count,
+            ]);
+        }
 
         return redirect()->back()->with('success_message', 'Item detached successfully.');
     }
 
     /**
-     * Ajax search prompts.
+     * Ajax search prompts by optional category_id and query across title, id, description, and prompt content.
      */
     public function searchPrompts(Request $request)
     {
         $this->checkPermission();
-        $q = trim($request->q);
-        $results = Images::where('status', 'active')
-            ->where(function ($query) use ($q) {
-                $query->where('title', 'LIKE', "%{$q}%")
-                      ->orWhere('description', 'LIKE', "%{$q}%")
-                      ->orWhere('id', $q);
-            })
-            ->limit(15)
-            ->get(['id', 'title', 'thumbnail', 'preview']);
+
+        $q = trim((string) $request->input('q', ''));
+        $categoryId = $request->input('category_id');
+
+        $query = Images::with('category:id,name')
+            ->where('status', 'active');
+
+        if (!empty($categoryId) && is_numeric($categoryId)) {
+            $query->where('categories_id', (int) $categoryId);
+        }
+
+        if ($q !== '') {
+            $like = '%' . $q . '%';
+            $query->where(function ($sub) use ($q, $like) {
+                $sub->where('title', 'LIKE', $like)
+                    ->orWhere('description', 'LIKE', $like)
+                    ->orWhere('prompt', 'LIKE', $like)
+                    ->orWhereRaw('CAST(id AS CHAR) LIKE ?', [$like]);
+                if (is_numeric($q)) {
+                    $sub->orWhere('id', (int) $q);
+                }
+            });
+            if (is_numeric($q)) {
+                $query->orderByRaw('CASE WHEN id = ? THEN 0 ELSE 1 END', [(int) $q]);
+            }
+        }
+
+        $results = $query->orderBy('id', 'desc')
+            ->limit(50)
+            ->get(['id', 'title', 'description', 'prompt', 'categories_id', 'thumbnail', 'preview'])
+            ->map(function ($img) {
+                return [
+                    'id' => $img->id,
+                    'title' => $img->title ?: ('Prompt #' . $img->id),
+                    'description' => $img->description,
+                    'prompt' => $img->prompt,
+                    'categories_id' => $img->categories_id,
+                    'category_name' => $img->category?->name,
+                    'thumbnail' => $img->thumbnail,
+                    'preview' => $img->preview,
+                ];
+            });
 
         return response()->json($results);
     }

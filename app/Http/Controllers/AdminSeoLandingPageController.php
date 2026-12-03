@@ -11,11 +11,13 @@ use App\Models\Photoshoot;
 use App\Models\User;
 use App\Models\RolesAndPermissions;
 use App\Models\UrlRedirect;
+use App\Services\PageJsonService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Image;
 use Purify;
 
@@ -552,7 +554,7 @@ class AdminSeoLandingPageController extends Controller
     /**
      * Import or update SEO Landing Page with sections from AI-generated JSON in Draft mode.
      */
-    public function importJson(Request $request)
+    public function importJson(Request $request, PageJsonService $jsonService)
     {
         $user = auth()->user();
         if (!$user->hasPermission('page_manager') && !$user->hasPermission('seo_pages') && !$user->hasPermission('full_access') && $user->role !== 'admin') {
@@ -566,227 +568,13 @@ class AdminSeoLandingPageController extends Controller
             'user_id' => 'nullable|exists:users,id',
         ]);
 
-        $rawJson = trim($request->input('json_content'));
-
-        // Strip UTF-8 BOM if present
-        if (substr($rawJson, 0, 3) === "\xEF\xBB\xBF") {
-            $rawJson = substr($rawJson, 3);
-        }
-
-        // Clean out possible markdown code fences if admin pasted them
-        if (Str::startsWith($rawJson, '```json')) {
-            $rawJson = Str::after($rawJson, '```json');
-        } elseif (Str::startsWith($rawJson, '```')) {
-            $rawJson = Str::after($rawJson, '```');
-        }
-        if (Str::endsWith($rawJson, '```')) {
-            $rawJson = Str::beforeLast($rawJson, '```');
-        }
-        $rawJson = trim($rawJson);
-
-        // 1. Normalize typographic/smart curly quotes to standard ASCII quotes
-        $rawJson = str_replace(
-            ["\xE2\x80\x9C", "\xE2\x80\x9D", "\xE2\x80\x98", "\xE2\x80\x99", '“', '”', '‘', '’'],
-            ['"', '"', "'", "'", '"', '"', "'", "'"],
-            $rawJson
-        );
-
-        // Attempt direct json_decode first
-        $data = json_decode($rawJson, true);
-
-        // 2. If direct decode failed, attempt cleaning unescaped control characters (newlines, carriage returns, tabs inside strings)
-        if (!$data) {
-            $sanitized = preg_replace_callback('/"(?:\\\\.|[^"\\\\])*"/s', function ($matches) {
-                return str_replace(
-                    ["\r\n", "\n", "\r", "\t"],
-                    ['\n', '\n', '\n', '\t'],
-                    $matches[0]
-                );
-            }, $rawJson);
-
-            // Strip trailing commas before closing braces/brackets (common LLM syntax issue)
-            $sanitized = preg_replace('/,\s*([\}\]])/m', '$1', $sanitized);
-
-            $data = json_decode($sanitized, true);
-
-            // 3. Fallback: filter non-printable control characters
-            if (!$data) {
-                $sanitized = preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/u', '', $sanitized);
-                $data = json_decode($sanitized, true);
-            }
-        }
-
-        if (!$data || !is_array($data)) {
-            $lastErr = json_last_error_msg();
-            return response()->json([
-                'success' => false,
-                'message' => 'Invalid JSON structure: ' . $lastErr . '. Please verify that quotes inside content are escaped (\") and all brackets/commas match.'
-            ], 422);
-        }
-
-        // Handle either root-level or nested "page" object
-        $pageData = isset($data['page']) && is_array($data['page']) ? $data['page'] : $data;
-        $sectionsData = isset($data['sections']) && is_array($data['sections']) ? $data['sections'] : [];
-
-        if (empty($pageData['title'])) {
-            return response()->json([
-                'success' => false,
-                'message' => 'The JSON must contain at least a "title" field.'
-            ], 422);
-        }
-
-        \DB::beginTransaction();
         try {
-            $pageId = $request->input('page_id');
-            if ($pageId) {
-                $page = SeoLandingPage::findOrFail($pageId);
-            } else {
-                $page = new SeoLandingPage();
-                $page->preview_token = Str::random(64);
-            }
-
-            // Always enforce draft mode on import
-            $page->status = 'draft';
-
-            // User Assignment
-            $page->user_id = $request->user_id ?: ($page->user_id ?: auth()->id());
-
-            // Category assignment (from request dropdown or matching category name in page data)
-            if ($request->filled('category_id')) {
-                $page->category_id = $request->category_id;
-            } elseif (!empty($pageData['category'])) {
-                $matchedCat = Categories::where('name', 'LIKE', '%' . trim($pageData['category']) . '%')->first();
-                if ($matchedCat) {
-                    $page->category_id = $matchedCat->id;
-                }
-            }
-
-            // Core Info
-            $page->title = $pageData['title'];
-            $page->internal_name = !empty($pageData['internal_name']) ? $pageData['internal_name'] : $pageData['title'];
-
-            // Slug generation / updating
-            if (!empty($pageData['slug'])) {
-                $slugCandidate = Str::slug($pageData['slug']);
-            } else {
-                $slugCandidate = Str::slug($pageData['title']);
-            }
-
-            if (!$page->exists || ($page->slug !== $slugCandidate)) {
-                $slug = $slugCandidate;
-                $counter = 1;
-                while (SeoLandingPage::where('slug', $slug)->where('id', '!=', $page->id ?? 0)->exists()) {
-                    $slug = $slugCandidate . '-' . $counter++;
-                }
-                $page->slug = $slug;
-            }
-
-            // CMS & Vertical Silo Info
-            $page->route_prefix = !empty($pageData['route_prefix']) ? $pageData['route_prefix'] : ($page->route_prefix ?: 'use-case');
-            $page->page_type = !empty($pageData['page_type']) ? $pageData['page_type'] : ($page->page_type ?: 'solution');
-            $page->icon = $pageData['icon'] ?? $page->icon;
-            $page->header_badge = $pageData['header_badge'] ?? $page->header_badge;
-            $page->header_cta_text = $pageData['header_cta_text'] ?? $page->header_cta_text;
-            $page->header_cta_url = $pageData['header_cta_url'] ?? $page->header_cta_url;
-            $page->header_cta_subtext = $pageData['header_cta_subtext'] ?? $page->header_cta_subtext;
-            $page->before_label = $pageData['before_label'] ?? $page->before_label;
-            $page->after_label = $pageData['after_label'] ?? $page->after_label;
-            if (!empty($pageData['before_image'])) {
-                $page->before_image = $pageData['before_image'];
-            }
-            if (!empty($pageData['after_image'])) {
-                $page->after_image = $pageData['after_image'];
-            }
-            if (!empty($pageData['featured_image'])) {
-                $page->featured_image = $pageData['featured_image'];
-            }
-
-            $page->excerpt = $pageData['excerpt'] ?? $page->excerpt;
-            $page->target_audience = $pageData['target_audience'] ?? $page->target_audience;
-            $page->primary_keyword = $pageData['primary_keyword'] ?? $page->primary_keyword;
-            $page->secondary_keywords = is_array($pageData['secondary_keywords'] ?? null)
-                ? implode(', ', $pageData['secondary_keywords'])
-                : ($pageData['secondary_keywords'] ?? $page->secondary_keywords);
-
-            if (!empty($pageData['search_intent']) && in_array($pageData['search_intent'], ['informational', 'commercial', 'transactional'])) {
-                $page->search_intent = $pageData['search_intent'];
-            } elseif (!$page->search_intent) {
-                $page->search_intent = 'informational';
-            }
-
-            if (!empty($pageData['featured_image_alt'])) {
-                $page->featured_image_alt = $pageData['featured_image_alt'];
-            }
-
-            // SEO metadata
-            $page->meta_title = $pageData['meta_title'] ?? $page->meta_title;
-            $page->meta_description = $pageData['meta_description'] ?? $page->meta_description;
-            $page->meta_keywords = is_array($pageData['meta_keywords'] ?? null)
-                ? implode(', ', $pageData['meta_keywords'])
-                : ($pageData['meta_keywords'] ?? $page->meta_keywords);
-            $page->canonical_url = $pageData['canonical_url'] ?? $page->canonical_url;
-            $page->robots = $pageData['robots'] ?? ($page->robots ?: 'index, follow');
-            $page->og_title = $pageData['og_title'] ?? ($pageData['meta_title'] ?? $page->title);
-            $page->og_description = $pageData['og_description'] ?? ($pageData['meta_description'] ?? $page->excerpt);
-            $page->schema_type = $pageData['schema_type'] ?? ($page->schema_type ?: 'Article');
-            if (isset($pageData['enable_table_of_contents'])) {
-                $page->enable_table_of_contents = (bool)$pageData['enable_table_of_contents'];
-            }
-
-            $page->save();
-
-            // Process sections if provided in JSON
-            if (!empty($sectionsData)) {
-                // If updating existing page, replace previous sections or append
-                if ($request->boolean('replace_sections', true)) {
-                    $page->sections()->delete();
-                }
-
-                $sortOrder = 1;
-                foreach ($sectionsData as $sec) {
-                    $section = new SeoLandingPageSection();
-                    $section->landing_page_id = $page->id;
-                    $section->type = $sec['type'] ?? 'rich_text';
-                    $section->badge = $sec['badge'] ?? null;
-                    $section->heading = $sec['heading'] ?? 'Section ' . $sortOrder;
-                    $section->subheading = $sec['subheading'] ?? null;
-                    $section->content = !empty($sec['content']) ? Purify::clean($sec['content']) : null;
-                    $settings = $sec['settings'] ?? [];
-                    if (($sec['type'] ?? '') === 'metrics_counter' && !empty($settings['stats']) && is_array($settings['stats'])) {
-                        foreach ($settings['stats'] as &$st) {
-                            $num = $st['number'] ?? ($st['value'] ?? '10x');
-                            $st['number'] = $num;
-                            $st['value'] = $num;
-                        }
-                    }
-                    $section->settings = $settings;
-                    $section->sort_order = $sec['sort_order'] ?? $sortOrder++;
-                    $section->is_active = true;
-                    $section->save();
-                }
-            }
-
-            // Process attached prompts if provided in JSON
-            $attachedPrompts = $data['attached_prompts'] ?? ($pageData['attached_prompts'] ?? []);
-            if (!empty($attachedPrompts) && is_array($attachedPrompts)) {
-                $page->items()->delete();
-                $itemSort = 1;
-                foreach ($attachedPrompts as $promptItem) {
-                    $promptId = is_array($promptItem) ? ($promptItem['id'] ?? null) : $promptItem;
-                    if ($promptId) {
-                        $page->items()->create([
-                            'item_type'  => 'prompt',
-                            'item_id'    => $promptId,
-                            'badge'      => is_array($promptItem) ? ($promptItem['badge'] ?? null) : null,
-                            'notes'      => is_array($promptItem) ? ($promptItem['notes'] ?? null) : null,
-                            'sort_order' => $itemSort++,
-                            'is_active'  => true,
-                        ]);
-                    }
-                }
-            }
-
-            \DB::commit();
+            $page = $jsonService->import($request->input('json_content'), [
+                'page_id' => $request->input('page_id'),
+                'category_id' => $request->input('category_id'),
+                'user_id' => $request->input('user_id'),
+                'replace_sections' => $request->boolean('replace_sections', true),
+            ]);
 
             $redirectUrl = $request->boolean('redirect_to_page_manager', true)
                 ? url('panel/admin/page-manager/edit/' . $page->id)
@@ -796,13 +584,19 @@ class AdminSeoLandingPageController extends Controller
                 'success' => true,
                 'message' => 'Page and modular sections created successfully in Draft mode!',
                 'redirect_url' => $redirectUrl,
-                'page' => $page
+                'page' => $page,
             ]);
-        } catch (\Exception $e) {
-            \DB::rollBack();
+        } catch (ValidationException $e) {
+            $firstError = collect($e->errors())->flatten()->first() ?? 'Validation failed.';
             return response()->json([
                 'success' => false,
-                'message' => 'Failed to import JSON: ' . $e->getMessage()
+                'message' => $firstError,
+                'errors' => $e->errors(),
+            ], 422);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to import JSON: ' . $e->getMessage(),
             ], 500);
         }
     }

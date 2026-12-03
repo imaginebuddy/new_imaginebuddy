@@ -117,6 +117,26 @@
         @php $heroRendered = true; @endphp
         @break
 
+      @case('trust_indicators')
+        @include('cms.sections.trust-indicators', ['page' => $page, 'section' => $section])
+        @break
+
+      @case('process_steps')
+        @include('cms.sections.process-steps', ['page' => $page, 'section' => $section])
+        @break
+
+      @case('use_cases_grid')
+        @include('cms.sections.use-cases-grid', ['page' => $page, 'section' => $section])
+        @break
+
+      @case('comparison_table')
+        @include('cms.sections.comparison-table', ['page' => $page, 'section' => $section])
+        @break
+
+      @case('service_areas')
+        @include('cms.sections.service-areas', ['page' => $page, 'section' => $section])
+        @break
+
       @case('problem_solution')
         @include('cms.sections.problem-solution', ['page' => $page, 'section' => $section])
         @break
@@ -194,6 +214,10 @@
           @php $relatedSiloRendered = true; @endphp
         @endif
         @include('cms.sections.cta-card', ['page' => $page, 'section' => $section])
+        @break
+
+      @case('rich_text')
+        @include('cms.sections.rich-text', ['page' => $page, 'section' => $section])
         @break
 
       @default

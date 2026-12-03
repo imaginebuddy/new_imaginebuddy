@@ -471,6 +471,110 @@
   margin: 0;
 }
 
+.cms-rich-text-card {
+  padding: 2.25rem 2.5rem;
+}
+.cms-rich-text-card:hover {
+  transform: none;
+}
+.cms-rich-text-body {
+  color: var(--cms-text-muted);
+  font-size: 0.98rem;
+  line-height: 1.75;
+}
+.cms-rich-text-body > *:first-child {
+  margin-top: 0;
+}
+.cms-rich-text-body > *:last-child {
+  margin-bottom: 0;
+}
+.cms-rich-text-body h2,
+.cms-rich-text-body h3,
+.cms-rich-text-body h4 {
+  color: var(--cms-text-heading);
+  font-weight: 700;
+  margin-top: 1.5rem;
+  margin-bottom: 0.65rem;
+  line-height: 1.35;
+}
+.cms-rich-text-body h3 {
+  font-size: 1.2rem;
+}
+.cms-rich-text-body h4 {
+  font-size: 1.05rem;
+}
+.cms-rich-text-body p {
+  margin-bottom: 1rem;
+}
+.cms-rich-text-body ul,
+.cms-rich-text-body ol {
+  padding-left: 1.35rem;
+  margin-bottom: 1.1rem;
+}
+.cms-rich-text-body ul {
+  list-style-type: disc;
+}
+.cms-rich-text-body ol {
+  list-style-type: decimal;
+}
+.cms-rich-text-body li {
+  margin-bottom: 0.45rem;
+}
+.cms-rich-text-body li::marker {
+  color: var(--cms-mint);
+  font-weight: 700;
+}
+.cms-rich-text-body strong {
+  color: var(--cms-text-heading);
+  font-weight: 600;
+}
+.cms-rich-text-body a {
+  color: var(--cms-mint);
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+/* Strategic Sections: Trust Indicators, Process Steps & Comparison Table */
+.cms-trust-card,
+.cms-process-step-card {
+  background-color: var(--cms-card-bg);
+  border: 1px solid var(--cms-card-border);
+  border-radius: var(--cms-card-radius);
+  padding: 1.75rem;
+  transition: var(--cms-transition);
+}
+.cms-trust-card:hover,
+.cms-process-step-card:hover {
+  border-color: var(--cms-card-hover-border);
+  transform: translateY(-3px);
+  box-shadow: var(--cms-card-hover-shadow);
+}
+.cms-process-step-num {
+  font-size: 1.75rem;
+  font-weight: 800;
+  color: var(--cms-mint);
+  line-height: 1;
+}
+.cms-comparison-card {
+  background-color: var(--cms-card-bg);
+  border: 1px solid var(--cms-card-border);
+  border-radius: var(--cms-card-radius);
+  overflow: hidden;
+}
+.cms-comparison-table th,
+.cms-comparison-table td {
+  padding: 1rem 1.25rem;
+  border-color: var(--cms-card-border);
+}
+.cms-comparison-table thead th {
+  background-color: rgba(0, 0, 0, 0.03);
+  font-weight: 700;
+  color: var(--cms-text-heading);
+}
+.cms-comparison-highlight {
+  background-color: rgba(16, 185, 129, 0.06);
+}
+
 /* Role Cards Grid: Built for Every E-commerce Role */
 .cms-role-card {
   background-color: var(--cms-card-bg);

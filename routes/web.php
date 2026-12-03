@@ -882,6 +882,8 @@ Route::group(['middleware' => 'role'], function() {
 	Route::get('panel/admin/page-manager', [\App\Http\Controllers\AdminPageManagerController::class, 'index'])->name('admin.page_manager');
 	Route::get('panel/admin/page-manager/create', [\App\Http\Controllers\AdminPageManagerController::class, 'create'])->name('admin.page_manager.create');
 	Route::post('panel/admin/page-manager/create', [\App\Http\Controllers\AdminPageManagerController::class, 'store']);
+	Route::get('panel/admin/page-manager/preset-context', [\App\Http\Controllers\AdminPageManagerController::class, 'getPresetContext'])->name('admin.page_manager.preset_context');
+	Route::post('panel/admin/page-manager/generate-gemini-prompt', [\App\Http\Controllers\AdminPageManagerController::class, 'generateGeminiPrompt'])->name('admin.page_manager.generate_gemini_prompt');
 	Route::get('panel/admin/page-manager/edit/{id}', [\App\Http\Controllers\AdminPageManagerController::class, 'edit'])->name('admin.page_manager.edit');
 	Route::post('panel/admin/page-manager/update/{id}', [\App\Http\Controllers\AdminPageManagerController::class, 'update']);
 	Route::post('panel/admin/page-manager/delete/{id}', [\App\Http\Controllers\AdminPageManagerController::class, 'destroy']);
@@ -891,6 +893,21 @@ Route::group(['middleware' => 'role'], function() {
 	Route::post('panel/admin/page-manager/{id}/items/attach', [\App\Http\Controllers\AdminPageManagerController::class, 'attachItem']);
 	Route::post('panel/admin/page-manager/{pageId}/items/detach/{itemId}', [\App\Http\Controllers\AdminPageManagerController::class, 'detachItem']);
 	Route::get('panel/admin/page-manager/search/prompts', [\App\Http\Controllers\AdminPageManagerController::class, 'searchPrompts']);
+	Route::get('panel/admin/page-manager/export-json/{id}', [\App\Http\Controllers\AdminPageManagerController::class, 'exportJson'])->name('admin.page_manager.export_json');
+	Route::post('panel/admin/page-manager/{id}/apply-preset', [\App\Http\Controllers\AdminPageManagerController::class, 'applyPreset'])->name('admin.page_manager.apply_preset');
+
+	// Vertical Section Presets Manager
+	Route::get('panel/admin/page-manager/presets', [\App\Http\Controllers\AdminVerticalPresetController::class, 'index'])->name('admin.page_manager.presets');
+	Route::get('panel/admin/page-manager/presets/create', [\App\Http\Controllers\AdminVerticalPresetController::class, 'create'])->name('admin.page_manager.presets.create');
+	Route::post('panel/admin/page-manager/presets/create', [\App\Http\Controllers\AdminVerticalPresetController::class, 'store']);
+	Route::get('panel/admin/page-manager/presets/edit/{id}', [\App\Http\Controllers\AdminVerticalPresetController::class, 'edit'])->name('admin.page_manager.presets.edit');
+	Route::post('panel/admin/page-manager/presets/update/{id}', [\App\Http\Controllers\AdminVerticalPresetController::class, 'update']);
+	Route::post('panel/admin/page-manager/presets/duplicate/{id}', [\App\Http\Controllers\AdminVerticalPresetController::class, 'duplicate']);
+	Route::post('panel/admin/page-manager/presets/toggle/{id}', [\App\Http\Controllers\AdminVerticalPresetController::class, 'toggleStatus']);
+	Route::post('panel/admin/page-manager/presets/restore/{id}', [\App\Http\Controllers\AdminVerticalPresetController::class, 'restorePrevious']);
+	Route::post('panel/admin/page-manager/presets/delete/{id}', [\App\Http\Controllers\AdminVerticalPresetController::class, 'destroy']);
+	Route::get('panel/admin/page-manager/presets/export-json/{id}', [\App\Http\Controllers\AdminVerticalPresetController::class, 'exportJson']);
+	Route::post('panel/admin/page-manager/presets/import-json', [\App\Http\Controllers\AdminVerticalPresetController::class, 'importJson']);
 
 	// Homepage Content Settings
 	Route::get('panel/admin/homepage-content', [\App\Http\Controllers\AdminHomepageContentController::class, 'edit'])->name('admin.homepage_content');

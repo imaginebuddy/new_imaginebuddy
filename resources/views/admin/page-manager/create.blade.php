@@ -5,20 +5,25 @@
   <!-- Content Header -->
   <section class="content-header">
     <div class="container-fluid">
-      <div class="row mb-2 align-items-center">
-        <div class="col-sm-6">
+      <div class="row mb-2 align-items-center g-2">
+        <div class="col-lg-5">
           <h1 class="m-0 text-dark fw-bold">
             <i class="bi bi-file-earmark-plus me-2 text-primary"></i> Create New Page
           </h1>
           <p class="text-muted small mb-0">Publish a new vertical solution page, listing hub, or guide.</p>
         </div>
-        <div class="col-sm-6 text-end">
-          <button type="button" class="btn btn-primary rounded-pill px-4 me-2 shadow-sm" data-bs-toggle="modal" data-bs-target="#aiJsonImportModal">
-            <i class="bi bi-robot me-1"></i> Paste AI Writer JSON
-          </button>
-          <a href="{{ url('panel/admin/page-manager') }}" class="btn btn-outline-secondary rounded-pill px-4">
-            <i class="bi bi-arrow-left me-1"></i> Back to All Pages
-          </a>
+        <div class="col-lg-7 text-lg-end">
+          <div class="d-inline-flex flex-wrap justify-content-lg-end align-items-center gap-2">
+            <button type="button" class="btn btn-outline-primary rounded-pill px-3 shadow-sm text-nowrap" data-bs-toggle="modal" data-bs-target="#geminiPromptModal">
+              <i class="bi bi-stars me-1"></i> AI Gemini Prompt
+            </button>
+            <button type="button" class="btn btn-primary rounded-pill px-3 shadow-sm text-nowrap" data-bs-toggle="modal" data-bs-target="#aiJsonImportModal">
+              <i class="bi bi-robot me-1"></i> Paste AI Writer JSON
+            </button>
+            <a href="{{ url('panel/admin/page-manager') }}" class="btn btn-outline-secondary rounded-pill px-3 text-nowrap">
+              <i class="bi bi-arrow-left me-1"></i> Back to All Pages
+            </a>
+          </div>
         </div>
       </div>
     </div>
@@ -66,7 +71,7 @@
 
                   <div class="col-md-6">
                     <label class="form-label fw-bold">Page Type <span class="text-danger">*</span></label>
-                    <select name="page_type" class="form-select" required>
+                    <select name="page_type" id="page_type" class="form-select" required>
                       <option value="solution" {{ old('page_type', 'solution') === 'solution' ? 'selected' : '' }}>Solution Detail (High-Converting Landing)</option>
                       <option value="hub" {{ old('page_type') === 'hub' ? 'selected' : '' }}>Hub Directory (Listing Index)</option>
                     </select>
@@ -143,6 +148,16 @@
                 </div>
               </div>
             </div>
+
+            <!-- Connected Prompts Selector Card -->
+            <div class="card card-outline card-primary shadow-sm mb-4">
+              <div class="card-header bg-light">
+                <h5 class="card-title fw-bold m-0"><i class="bi bi-images me-1"></i> Attach Prompts from Library (Optional)</h5>
+              </div>
+              <div class="card-body">
+                @include('admin.page-manager.partials.prompt-selector', ['categories' => $categories, 'mode' => 'create'])
+              </div>
+            </div>
           </div>
 
           <!-- Right Column (Publishing & Media) -->
@@ -180,7 +195,7 @@
 
                 <div class="mb-3">
                   <label class="form-label fw-bold">Search Intent</label>
-                  <select name="search_intent" class="form-select">
+                  <select name="search_intent" id="search_intent" class="form-select">
                     <option value="commercial" selected>Commercial (Buyer looking for tools)</option>
                     <option value="transactional">Transactional (Ready to convert)</option>
                     <option value="informational">Informational (Educational/Guide)</option>
@@ -216,6 +231,18 @@
               </div>
             </div>
 
+            <!-- Section Builder Preset Preview -->
+            <div class="card card-outline card-info shadow-sm mb-4">
+              <div class="card-header bg-light d-flex align-items-center justify-content-between">
+                <h6 class="fw-bold m-0"><i class="bi bi-layers text-primary me-1"></i> Auto-Loaded Section Preset</h6>
+                <span class="badge bg-primary rounded-pill" id="presetSectionCount">0 sections</span>
+              </div>
+              <div class="card-body p-3">
+                <p class="text-muted small mb-2" id="presetVerticalDesc">Select a Target Vertical to preview its Section Builder configuration.</p>
+                <ol class="list-group list-group-numbered small mb-0" id="presetSectionsList"></ol>
+              </div>
+            </div>
+
             <!-- Submit Action -->
             <div class="d-grid gap-2">
               <button type="submit" class="btn btn-success btn-lg rounded-pill shadow-sm">
@@ -232,18 +259,59 @@
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {
+  const verticalPresets = @json($verticalPresets ?? []);
   const prefixSelect = document.getElementById('route_prefix');
+  const pageTypeSelect = document.getElementById('page_type');
   const prefixLabel = document.getElementById('url_prefix_label');
   const titleInput = document.getElementById('page_title');
   const slugInput = document.getElementById('page_slug');
+  const presetList = document.getElementById('presetSectionsList');
+  const presetCount = document.getElementById('presetSectionCount');
+  const presetDesc = document.getElementById('presetVerticalDesc');
 
   function updatePrefixLabel() {
     const val = prefixSelect.value;
     prefixLabel.textContent = val ? '/' + val + '/' : '/guides/';
   }
 
-  prefixSelect.addEventListener('change', updatePrefixLabel);
+  function updatePresetPreview() {
+    if (!presetList || !prefixSelect) return;
+    const verticalKey = prefixSelect.value || 'use-case';
+    const pageType = pageTypeSelect ? (pageTypeSelect.value || 'solution') : 'solution';
+    const config = verticalPresets[verticalKey];
+
+    if (!config) {
+      presetList.innerHTML = '';
+      if (presetCount) presetCount.textContent = '0 sections';
+      return;
+    }
+
+    const sections = config[pageType] || config.solution || [];
+    if (presetDesc) {
+      presetDesc.textContent = config.description || '';
+    }
+    if (presetCount) {
+      presetCount.textContent = sections.length + ' sections';
+    }
+
+    presetList.innerHTML = sections.map(function(sec) {
+      const label = sec.type.replace(/_/g, ' ').toUpperCase();
+      return '<li class="list-group-item d-flex justify-content-between align-items-center py-1 px-2">' +
+        '<span class="text-truncate me-2">' + (sec.heading || label) + '</span>' +
+        '<span class="badge bg-light text-dark border">' + label + '</span>' +
+      '</li>';
+    }).join('');
+  }
+
+  prefixSelect.addEventListener('change', function() {
+    updatePrefixLabel();
+    updatePresetPreview();
+  });
+  if (pageTypeSelect) {
+    pageTypeSelect.addEventListener('change', updatePresetPreview);
+  }
   updatePrefixLabel();
+  updatePresetPreview();
 
   // Auto-slugify on title input if slug is empty
   titleInput.addEventListener('input', function() {
@@ -260,96 +328,332 @@ document.addEventListener('DOMContentLoaded', function() {
     slugInput.dataset.manuallyEdited = "true";
   });
 
-  // AI Writer JSON Import Handler
-  const submitBtn = document.getElementById('btnSubmitAiJson');
-  if (submitBtn) {
-    submitBtn.addEventListener('click', function() {
-      const rawJson = document.getElementById('aiJsonInput').value.trim();
-      const alertBox = document.getElementById('jsonImportAlert');
+  // =========================================================================
+  // Dynamic Google Gemini AI Prompt Generator
+  // =========================================================================
+  const searchIntentSelect = document.getElementById('search_intent');
+  const geminiModalEl = document.getElementById('geminiPromptModal');
+  const geminiConfigSummary = document.getElementById('geminiConfigSummary');
+  const geminiStaleAlert = document.getElementById('geminiStaleAlert');
+  const geminiAlert = document.getElementById('geminiGeneratorAlert');
+  const geminiTopicInput = document.getElementById('geminiTopicInput');
+  const geminiDescInput = document.getElementById('geminiDescInput');
+  const geminiRefUrlsContainer = document.getElementById('geminiRefUrlsContainer');
+  const geminiExtraInstructions = document.getElementById('geminiExtraInstructions');
+  const geminiPromptOutputWrap = document.getElementById('geminiPromptOutputWrap');
+  const geminiPromptOutput = document.getElementById('geminiPromptOutput');
+  const geminiPromptCharCount = document.getElementById('geminiPromptCharCount');
+  const btnGenerateGemini = document.getElementById('btnGenerateGeminiPrompt');
+  const btnCopyGemini = document.getElementById('btnCopyGeminiPrompt');
+  const btnResetGemini = document.getElementById('btnResetGeminiInputs');
+  const btnOpenPasteJson = document.getElementById('btnGeminiToPasteJson');
 
-      alertBox.classList.add('d-none');
+  let hasGeneratedPrompt = false;
+  let lastGeneratedConfigKey = '';
 
-      if (!rawJson) {
-        alertBox.innerText = 'Please paste the JSON payload first.';
-        alertBox.classList.remove('d-none');
+  function currentConfigKey() {
+    return [
+      prefixSelect ? prefixSelect.value : '',
+      pageTypeSelect ? pageTypeSelect.value : '',
+      searchIntentSelect ? searchIntentSelect.value : ''
+    ].join('|');
+  }
+
+  function refreshGeminiConfigContext() {
+    if (!geminiConfigSummary) return;
+    const params = new URLSearchParams({
+      route_prefix: prefixSelect ? prefixSelect.value : 'use-case',
+      page_type: pageTypeSelect ? pageTypeSelect.value : 'solution',
+      search_intent: searchIntentSelect ? searchIntentSelect.value : 'commercial'
+    });
+
+    geminiConfigSummary.innerHTML = '<span class="text-muted small"><span class="spinner-border spinner-border-sm me-1"></span> Loading preset configuration...</span>';
+
+    fetch('{{ url("panel/admin/page-manager/preset-context") }}?' + params.toString(), {
+      headers: { 'Accept': 'application/json' }
+    })
+    .then(res => res.json())
+    .then(data => {
+      if (!data.success || !data.context) {
+        geminiConfigSummary.innerHTML = '<span class="text-danger small">Could not load preset configuration.</span>';
+        return;
+      }
+      const ctx = data.context;
+      geminiConfigSummary.innerHTML =
+        '<div class="d-flex flex-wrap align-items-center gap-2">' +
+          '<span class="badge bg-primary">' + ctx.vertical.label + ' (/' + ctx.vertical.key + ')</span>' +
+          '<span class="badge bg-dark text-uppercase">' + ctx.page_type + '</span>' +
+          '<span class="badge bg-info text-dark text-capitalize">' + ctx.search_intent + ' Intent</span>' +
+          '<span class="badge bg-success">' + ctx.preset.name + ' v' + ctx.preset.version + ' • ' + ctx.preset.sections_count + ' sections</span>' +
+        '</div>';
+    })
+    .catch(() => {
+      geminiConfigSummary.innerHTML = '<span class="text-danger small">Failed to load preset context.</span>';
+    });
+
+    if (hasGeneratedPrompt && currentConfigKey() !== lastGeneratedConfigKey && geminiStaleAlert) {
+      geminiStaleAlert.classList.remove('d-none');
+    } else if (geminiStaleAlert) {
+      geminiStaleAlert.classList.add('d-none');
+    }
+  }
+
+  [prefixSelect, pageTypeSelect, searchIntentSelect].forEach(function(el) {
+    if (el) {
+      el.addEventListener('change', refreshGeminiConfigContext);
+    }
+  });
+
+  if (geminiModalEl) {
+    geminiModalEl.addEventListener('shown.bs.modal', function() {
+      refreshGeminiConfigContext();
+      if (geminiTopicInput && !geminiTopicInput.value && titleInput && titleInput.value) {
+        geminiTopicInput.value = titleInput.value;
+      }
+    });
+  }
+
+  // Reference URLs repeater
+  const btnAddRefUrl = document.getElementById('btnAddGeminiRefUrl');
+  if (btnAddRefUrl && geminiRefUrlsContainer) {
+    btnAddRefUrl.addEventListener('click', function() {
+      const row = document.createElement('div');
+      row.className = 'input-group input-group-sm mb-2 gemini-ref-url-row';
+      row.innerHTML = '<input type="url" class="form-control gemini-ref-url-input" placeholder="https://example.com/reference-page">' +
+        '<button type="button" class="btn btn-outline-danger btn-remove-ref-url" title="Remove"><i class="bi bi-x-lg"></i></button>';
+      geminiRefUrlsContainer.appendChild(row);
+    });
+
+    geminiRefUrlsContainer.addEventListener('click', function(e) {
+      const btn = e.target.closest('.btn-remove-ref-url');
+      if (btn) {
+        const row = btn.closest('.gemini-ref-url-row');
+        if (row) row.remove();
+      }
+    });
+  }
+
+  // Generate / Regenerate Prompt
+  if (btnGenerateGemini) {
+    btnGenerateGemini.addEventListener('click', function() {
+      geminiAlert.classList.add('d-none');
+
+      const topic = geminiTopicInput ? geminiTopicInput.value.trim() : '';
+      const desc = geminiDescInput ? geminiDescInput.value.trim() : '';
+
+      if (!topic || !desc) {
+        geminiAlert.textContent = 'Please provide both a Page Title / Topic and a Short Description / Page Purpose.';
+        geminiAlert.classList.remove('d-none');
         return;
       }
 
-      submitBtn.disabled = true;
-      submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Creating Page...';
+      const formData = new FormData();
+      formData.append('_token', '{{ csrf_token() }}');
+      formData.append('route_prefix', prefixSelect ? prefixSelect.value : 'use-case');
+      formData.append('page_type', pageTypeSelect ? pageTypeSelect.value : 'solution');
+      formData.append('search_intent', searchIntentSelect ? searchIntentSelect.value : 'commercial');
+      formData.append('topic_title', topic);
+      formData.append('short_description', desc);
+      formData.append('additional_instructions', geminiExtraInstructions ? geminiExtraInstructions.value.trim() : '');
 
-      fetch('{{ url("panel/admin/seo-pages/import-json") }}', {
+      if (geminiRefUrlsContainer) {
+        geminiRefUrlsContainer.querySelectorAll('.gemini-ref-url-input').forEach(function(inp) {
+          const val = inp.value.trim();
+          if (val) formData.append('reference_urls[]', val);
+        });
+      }
+
+      btnGenerateGemini.disabled = true;
+      btnGenerateGemini.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Generating Prompt...';
+
+      fetch('{{ url("panel/admin/page-manager/generate-gemini-prompt") }}', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-CSRF-TOKEN': '{{ csrf_token() }}'
-        },
-        body: JSON.stringify({
-          json_content: rawJson,
-          redirect_to_page_manager: true
-        })
+        headers: { 'Accept': 'application/json' },
+        body: formData
       })
-      .then(res => res.json())
-      .then(data => {
-        if (data.success && data.redirect_url) {
-          window.location.href = data.redirect_url;
+      .then(async res => {
+        const data = await res.json();
+        return { ok: res.ok, data };
+      })
+      .then(({ ok, data }) => {
+        if (ok && data.success && data.prompt) {
+          geminiPromptOutput.value = data.prompt;
+          geminiPromptOutputWrap.classList.remove('d-none');
+          if (geminiPromptCharCount) {
+            geminiPromptCharCount.textContent = data.prompt.length + ' chars';
+          }
+          hasGeneratedPrompt = true;
+          lastGeneratedConfigKey = currentConfigKey();
+          if (geminiStaleAlert) geminiStaleAlert.classList.add('d-none');
+          btnGenerateGemini.innerHTML = '<i class="bi bi-arrow-clockwise me-1"></i> Regenerate Prompt';
         } else {
-          alertBox.innerText = data.message || 'Error importing JSON.';
-          alertBox.classList.remove('d-none');
-          submitBtn.disabled = false;
-          submitBtn.innerHTML = '<i class="bi bi-magic me-1"></i> Create Page in Draft Mode';
+          let errMsg = data.message || 'Validation error.';
+          if (data.errors) {
+            const firstKey = Object.keys(data.errors)[0];
+            if (firstKey && data.errors[firstKey][0]) {
+              errMsg = data.errors[firstKey][0];
+            }
+          }
+          geminiAlert.textContent = errMsg;
+          geminiAlert.classList.remove('d-none');
+          btnGenerateGemini.innerHTML = hasGeneratedPrompt
+            ? '<i class="bi bi-arrow-clockwise me-1"></i> Regenerate Prompt'
+            : '<i class="bi bi-stars me-1"></i> Generate Prompt';
         }
+        btnGenerateGemini.disabled = false;
       })
-      .catch(err => {
-        alertBox.innerText = 'An unexpected server error occurred. Please verify your JSON format.';
-        alertBox.classList.remove('d-none');
-        submitBtn.disabled = false;
-        submitBtn.innerHTML = '<i class="bi bi-magic me-1"></i> Create Page in Draft Mode';
+      .catch(() => {
+        geminiAlert.textContent = 'Unexpected server error while generating Gemini prompt.';
+        geminiAlert.classList.remove('d-none');
+        btnGenerateGemini.disabled = false;
+        btnGenerateGemini.innerHTML = '<i class="bi bi-stars me-1"></i> Generate Prompt';
       });
+    });
+  }
+
+  // Copy Prompt
+  if (btnCopyGemini && geminiPromptOutput) {
+    btnCopyGemini.addEventListener('click', function() {
+      if (!geminiPromptOutput.value) return;
+      navigator.clipboard.writeText(geminiPromptOutput.value).then(function() {
+        const orig = btnCopyGemini.innerHTML;
+        btnCopyGemini.innerHTML = '<i class="bi bi-check2 me-1"></i> Copied!';
+        setTimeout(() => { btnCopyGemini.innerHTML = orig; }, 2000);
+      });
+    });
+  }
+
+  // Reset Inputs
+  if (btnResetGemini) {
+    btnResetGemini.addEventListener('click', function() {
+      if (geminiTopicInput) geminiTopicInput.value = '';
+      if (geminiDescInput) geminiDescInput.value = '';
+      if (geminiExtraInstructions) geminiExtraInstructions.value = '';
+      if (geminiRefUrlsContainer) {
+        geminiRefUrlsContainer.innerHTML = '<div class="input-group input-group-sm mb-2 gemini-ref-url-row">' +
+          '<input type="url" class="form-control gemini-ref-url-input" placeholder="https://example.com/reference-page">' +
+          '<button type="button" class="btn btn-outline-danger btn-remove-ref-url" title="Remove"><i class="bi bi-x-lg"></i></button>' +
+        '</div>';
+      }
+      if (geminiPromptOutput) geminiPromptOutput.value = '';
+      if (geminiPromptOutputWrap) geminiPromptOutputWrap.classList.add('d-none');
+      if (geminiAlert) geminiAlert.classList.add('d-none');
+      if (geminiStaleAlert) geminiStaleAlert.classList.add('d-none');
+      hasGeneratedPrompt = false;
+      lastGeneratedConfigKey = '';
+      if (btnGenerateGemini) {
+        btnGenerateGemini.innerHTML = '<i class="bi bi-stars me-1"></i> Generate Prompt';
+      }
+    });
+  }
+
+  // Switch from Gemini modal to Paste AI Writer JSON modal
+  if (btnOpenPasteJson) {
+    btnOpenPasteJson.addEventListener('click', function() {
+      bootstrap.Modal.getOrCreateInstance(geminiModalEl).hide();
+      const pasteModal = document.getElementById('aiJsonImportModal');
+      if (pasteModal) {
+        bootstrap.Modal.getOrCreateInstance(pasteModal).show();
+      }
     });
   }
 });
 </script>
 
-<!-- Modal: Paste AI JSON (Draft Mode) -->
-<div class="modal fade" id="aiJsonImportModal" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-lg modal-dialog-centered">
+<!-- Modal: AI Page Content Generator - Google Gemini -->
+<div class="modal fade" id="geminiPromptModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-xl modal-dialog-scrollable">
     <div class="modal-content shadow-lg border-0">
       <div class="modal-header bg-light">
-        <h5 class="modal-title fw-bold text-dark">
-          <i class="bi bi-robot text-primary me-2"></i>Create Page From AI Writer JSON
-        </h5>
+        <div>
+          <h5 class="modal-title fw-bold text-dark mb-0">
+            <i class="bi bi-stars text-primary me-2"></i>AI Page Content Generator – Google Gemini
+          </h5>
+          <small class="text-muted">Generates a schema-locked, SEO/GEO-optimized system prompt from your live Section Preset.</small>
+        </div>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body p-4">
-        <div class="alert alert-info border-0 py-2 small mb-3">
-          <i class="bi bi-info-circle-fill me-1"></i> Paste the structured JSON generated by your AI Writer. The page and all modular content sections will be created automatically in <strong>Draft Mode</strong> so you can review and refine them.
+        <!-- Dynamic Configuration Summary -->
+        <div class="p-3 bg-light rounded-3 border mb-3">
+          <div class="small fw-bold text-muted text-uppercase mb-2">Active Configuration Context</div>
+          <div id="geminiConfigSummary">
+            <span class="text-muted small">Loading active configuration...</span>
+          </div>
         </div>
 
-        <div class="mb-3">
-          <label class="form-label fw-bold">AI Output JSON</label>
-          <textarea id="aiJsonInput" rows="14" class="form-control font-monospace small" placeholder='{
-  "page": {
-    "route_prefix": "use-case",
-    "title": "AI Product Photography for D2C Brands",
-    "primary_keyword": "AI product photography for D2C brands",
-    ...
-  },
-  "sections": [
-    ...
-  ]
-}'></textarea>
+        <!-- Stale Prompt Alert -->
+        <div id="geminiStaleAlert" class="alert alert-warning d-none py-2 small mb-3">
+          <i class="bi bi-exclamation-triangle-fill me-1"></i> Configuration changed (Vertical, Page Type, or Search Intent). Click <strong>Regenerate Prompt</strong> to update the JSON schema and strategy.
         </div>
 
-        <div id="jsonImportAlert" class="alert alert-danger d-none py-2 small"></div>
-      </div>
-      <div class="modal-footer bg-light">
-        <button type="button" class="btn btn-outline-secondary rounded-pill" data-bs-dismiss="modal">Cancel</button>
-        <button type="button" class="btn btn-primary fw-bold px-4 rounded-pill" id="btnSubmitAiJson">
-          <i class="bi bi-magic me-1"></i> Create Page in Draft Mode
-        </button>
+        <!-- Validation / Error Alert -->
+        <div id="geminiGeneratorAlert" class="alert alert-danger d-none py-2 small mb-3"></div>
+
+        <div class="row g-3">
+          <div class="col-12">
+            <label class="form-label fw-bold">Page Title / Topic <span class="text-danger">*</span></label>
+            <input type="text" id="geminiTopicInput" class="form-control" placeholder="e.g. AI Jewelry Product Photography for D2C Brands">
+            <div class="form-text">Enter a proposed title or broad topic. (If you have reference screenshots or product images, attach them directly in Google Gemini alongside this prompt.)</div>
+          </div>
+
+          <div class="col-12">
+            <label class="form-label fw-bold">Short Description / Page Purpose <span class="text-danger">*</span></label>
+            <textarea id="geminiDescInput" rows="3" class="form-control" placeholder="Describe what this page communicates, the target audience, core problem solved, and desired conversion outcome..."></textarea>
+          </div>
+
+          <div class="col-md-6">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <label class="form-label fw-bold m-0">Reference URLs (Optional)</label>
+              <button type="button" class="btn btn-xs btn-outline-primary" id="btnAddGeminiRefUrl">
+                <i class="bi bi-plus-lg me-1"></i>Add URL
+              </button>
+            </div>
+            <div id="geminiRefUrlsContainer">
+              <div class="input-group input-group-sm mb-2 gemini-ref-url-row">
+                <input type="url" class="form-control gemini-ref-url-input" placeholder="https://example.com/reference-page">
+                <button type="button" class="btn btn-outline-danger btn-remove-ref-url" title="Remove"><i class="bi bi-x-lg"></i></button>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label fw-bold">Additional Instructions (Optional)</label>
+            <textarea id="geminiExtraInstructions" rows="3" class="form-control" placeholder="Target geography (e.g. India, USA), brand tone, USPs, pricing offers, or content restrictions..."></textarea>
+          </div>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2 mt-4">
+          <button type="button" class="btn btn-primary rounded-pill px-4 fw-bold" id="btnGenerateGeminiPrompt">
+            <i class="bi bi-stars me-1"></i> Generate Prompt
+          </button>
+          <button type="button" class="btn btn-outline-secondary rounded-pill px-3" id="btnResetGeminiInputs">
+            <i class="bi bi-arrow-counterclockwise me-1"></i> Reset Inputs
+          </button>
+        </div>
+
+        <!-- Generated Prompt Output -->
+        <div id="geminiPromptOutputWrap" class="mt-4 d-none">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <label class="form-label fw-bold m-0">
+              <i class="bi bi-terminal me-1 text-success"></i> Generated Google Gemini System Prompt
+              <span class="badge bg-light text-dark border ms-2" id="geminiPromptCharCount">0 chars</span>
+            </label>
+            <div class="d-flex gap-2">
+              <button type="button" class="btn btn-sm btn-success rounded-pill px-3" id="btnCopyGeminiPrompt">
+                <i class="bi bi-clipboard me-1"></i> Copy Gemini Prompt
+              </button>
+              <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3" id="btnGeminiToPasteJson">
+                <i class="bi bi-robot me-1"></i> Paste JSON Result
+              </button>
+            </div>
+          </div>
+          <textarea id="geminiPromptOutput" rows="14" class="form-control font-monospace small bg-light" readonly></textarea>
+        </div>
       </div>
     </div>
   </div>
 </div>
+
+@include('admin.page-manager.partials.ai-json-import-modal')
 @endsection
