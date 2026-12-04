@@ -274,13 +274,7 @@ Route::get('verify/account/{confirmation_code}', [HomeController::class, 'getVer
  | Sitemaps (Segmented Master Index + Child Sitemaps)
  |--------------------------------------------------------------------------
  */
-Route::get('sitemap_index.xml', [SitemapController::class, 'index'])->name('sitemap.index');
-Route::get('sitemap-core.xml', [SitemapController::class, 'core'])->name('sitemap.core');
-Route::get('sitemap-photoshoots.xml', [SitemapController::class, 'photoshoots'])->name('sitemap.photoshoots');
-Route::get('sitemap-prompts.xml', [SitemapController::class, 'promptsCollection'])->name('sitemap.prompts');
-Route::get('sitemap-skills.xml', [SitemapController::class, 'skills'])->name('sitemap.skills');
-Route::get('sitemap-prompt-items.xml', [SitemapController::class, 'promptItems'])->name('sitemap.prompt_items');
-Route::get('sitemap-prompt-items-{page}.xml', [SitemapController::class, 'promptItems'])->where('page', '[0-9]+');
+// Stateless sitemap routes (sitemap_index.xml, sitemap-*.xml) are registered in RouteServiceProvider.
 
 // Legacy Sitemap Endpoint Consolidation (301 Permanent Redirect)
 Route::get('sitemaps.xml', fn() => redirect('sitemap_index.xml', 301));

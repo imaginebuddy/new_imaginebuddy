@@ -43,11 +43,19 @@ class RouteServiceProvider extends ServiceProvider
                 ->namespace($this->namespace)
                 ->group(base_path('routes/api.php'));
 
-            // Stateless, CDN-cacheable preview routes (no session/cookies)
+            // Stateless, CDN-cacheable preview & sitemap routes (no session/cookies)
             Route::namespace($this->namespace)->group(function () {
                 Route::get('files/preview/{size}/{path}', [\App\Http\Controllers\ImagesController::class, 'image'])
                     ->where('path', '.*');
                 Route::get('assets/preview/{path}.{ext}', [\App\Http\Controllers\ImagesController::class, 'preview']);
+
+                Route::get('sitemap_index.xml', [\App\Http\Controllers\SitemapController::class, 'index'])->name('sitemap.index');
+                Route::get('sitemap-core.xml', [\App\Http\Controllers\SitemapController::class, 'core'])->name('sitemap.core');
+                Route::get('sitemap-photoshoots.xml', [\App\Http\Controllers\SitemapController::class, 'photoshoots'])->name('sitemap.photoshoots');
+                Route::get('sitemap-prompts.xml', [\App\Http\Controllers\SitemapController::class, 'promptsCollection'])->name('sitemap.prompts');
+                Route::get('sitemap-skills.xml', [\App\Http\Controllers\SitemapController::class, 'skills'])->name('sitemap.skills');
+                Route::get('sitemap-prompt-items.xml', [\App\Http\Controllers\SitemapController::class, 'promptItems'])->name('sitemap.prompt_items');
+                Route::get('sitemap-prompt-items-{page}.xml', [\App\Http\Controllers\SitemapController::class, 'promptItems'])->where('page', '[0-9]+');
             });
 
             Route::middleware('web')
