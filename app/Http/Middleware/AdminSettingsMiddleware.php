@@ -18,11 +18,13 @@ class AdminSettingsMiddleware
     public function handle(Request $request, Closure $next)
     {
         try {
-            $model = AdminSettings::first();
-            $data = $model->attributesToArray();
+            $model = AdminSettings::getCached();
+            if ($model) {
+                $data = $model->attributesToArray();
 
-            foreach ($data as $key => $value) {
-                config(['settings.' . $key => $value]);
+                foreach ($data as $key => $value) {
+                    config(['settings.' . $key => $value]);
+                }
             }
 
         } catch (\Exception $e) {}

@@ -159,7 +159,9 @@ Route::get('members',[HomeController::class, 'members']);
  // AI Skills Library
  Route::get('skills', [\App\Http\Controllers\SkillsController::class, 'index'])->name('skills.index');
  Route::post('skills/feedback', [\App\Http\Controllers\SkillsController::class, 'feedback'])->name('skills.feedback');
- Route::get('skills/ajax/quick-view/{id}', [\App\Http\Controllers\SkillsController::class, 'quickView'])->name('skills.quick_view');
+ Route::get('skills/ajax/quick-view/{id}', [\App\Http\Controllers\SkillsController::class, 'quickView'])
+    ->middleware('throttle:ajax')
+    ->name('skills.quick_view');
  Route::get('skills/{slug}/download', [\App\Http\Controllers\SkillsDownloadController::class, 'download'])->name('skills.download');
  Route::get('skills/{slug}', [\App\Http\Controllers\SkillsController::class, 'show'])->name('skills.show');
 
@@ -191,7 +193,7 @@ Route::get('cameras/{cameras}',[HomeController::class, 'cameras']);
 Route::get('colors/{colors}',[HomeController::class, 'colors']);
 
 // Search
-Route::get('search', [HomeController::class, 'getSearch']);
+Route::get('search', [HomeController::class, 'getSearch'])->middleware('throttle:search');
 
 // Prompt Details & Legacy /photo/ Migration Handling
 Route::get('prompt/{slug}',[ImagesController::class, 'show'])->name('prompt.show');
@@ -293,25 +295,27 @@ Route::get('sitemaps-prompts-{page}.xml', fn() => redirect('sitemap_index.xml', 
  | Ajax Request
  |--------- -------------------------
  */
-Route::post('ajax/like', [AjaxController::class, 'like']);
-Route::post('ajax/follow', [AjaxController::class, 'follow']);
-Route::get('ajax/notifications', [AjaxController::class, 'notifications']);
-Route::get('ajax/users', [AjaxController::class, 'users']);
-Route::get('ajax/search', [AjaxController::class, 'search']);
-Route::get('ajax/latest', [AjaxController::class, 'latest']);
-Route::get('ajax/featured', [AjaxController::class, 'featured']);
-Route::get('ajax/popular', [AjaxController::class, 'popular']);
-Route::get('ajax/commented', [AjaxController::class, 'commented']);
-Route::get('ajax/viewed', [AjaxController::class, 'viewed']);
-Route::get('ajax/downloads', [AjaxController::class, 'downloads']);
-Route::get('ajax/copied', [AjaxController::class, 'copied']);
-Route::get('ajax/category', [AjaxController::class, 'category']);
-Route::get('ajax/tags', [AjaxController::class, 'tags']);
-Route::get('ajax/cameras', [AjaxController::class, 'camera']);
-Route::get('ajax/colors', [AjaxController::class, 'colors']);
-Route::get('ajax/user/images', [AjaxController::class, 'userImages']);
-Route::get('ajax/comments', [AjaxController::class, 'comments']);
-Route::get('ajax/premium', [AjaxController::class, 'premium']);
+Route::middleware('throttle:ajax')->group(function () {
+	Route::post('ajax/like', [AjaxController::class, 'like']);
+	Route::post('ajax/follow', [AjaxController::class, 'follow']);
+	Route::get('ajax/notifications', [AjaxController::class, 'notifications']);
+	Route::get('ajax/users', [AjaxController::class, 'users']);
+	Route::get('ajax/search', [AjaxController::class, 'search']);
+	Route::get('ajax/latest', [AjaxController::class, 'latest']);
+	Route::get('ajax/featured', [AjaxController::class, 'featured']);
+	Route::get('ajax/popular', [AjaxController::class, 'popular']);
+	Route::get('ajax/commented', [AjaxController::class, 'commented']);
+	Route::get('ajax/viewed', [AjaxController::class, 'viewed']);
+	Route::get('ajax/downloads', [AjaxController::class, 'downloads']);
+	Route::get('ajax/copied', [AjaxController::class, 'copied']);
+	Route::get('ajax/category', [AjaxController::class, 'category']);
+	Route::get('ajax/tags', [AjaxController::class, 'tags']);
+	Route::get('ajax/cameras', [AjaxController::class, 'camera']);
+	Route::get('ajax/colors', [AjaxController::class, 'colors']);
+	Route::get('ajax/user/images', [AjaxController::class, 'userImages']);
+	Route::get('ajax/comments', [AjaxController::class, 'comments']);
+	Route::get('ajax/premium', [AjaxController::class, 'premium']);
+});
 
 /*
  |
@@ -970,8 +974,7 @@ Route::get('payment/stripe/subscription', [StripeController::class, 'subscriptio
 Route::post('stripe/webhook', [StripeWebHookController::class, 'handleWebhook']);
 
 Route::get('user/dashboard/downloads',[DashboardController::class, 'downloads'])->middleware('auth');
-Route::get('files/preview/{size}/{path}', [ImagesController::class, 'image'])->where('path', '.*');
-Route::get('assets/preview/{path}.{ext}', [ImagesController::class, 'preview']);
+// Stateless preview routes (files/preview/* and assets/preview/*) are registered in RouteServiceProvider.
 
 Route::get('invoice/{id}',[UserController::class, 'invoice']);
 Route::get('my/referrals',[UserController::class, 'myReferrals'])->middleware('auth');

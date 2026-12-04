@@ -144,53 +144,55 @@ class ImagesController extends Controller
 			return redirect($uriCanonical, 301);
 		}
 
-		//<--------- * Visits * ---------->
-		$user_IP = request()->ip();
-		$date = time();
+		//<--------- * Visits (skip DB writes for bots/crawlers) * ---------->
+		if (!\App\Services\AnalyticsService::isBotRequest($this->request)) {
+			$user_IP = request()->ip();
+			$date = time();
 
-		if (auth()->check()) {
-			// SELECT IF YOU REGISTERED AND VISITED THE PUBLICATION
-			$visitCheckUser = $response->visits()->where('user_id', auth()->id())->first();
+			if (auth()->check()) {
+				// SELECT IF YOU REGISTERED AND VISITED THE PUBLICATION
+				$visitCheckUser = $response->visits()->where('user_id', auth()->id())->first();
 
-			if (!$visitCheckUser && auth()->id() != $response->author->id) {
-				$visit = new Visits;
-				$visit->images_id = $response->id;
-				$visit->user_id  = auth()->id();
-				$visit->ip       = $user_IP;
-				$visit->save();
-			}
-		} else {
+				if (!$visitCheckUser && auth()->id() != $response->author->id) {
+					$visit = new Visits;
+					$visit->images_id = $response->id;
+					$visit->user_id  = auth()->id();
+					$visit->ip       = $user_IP;
+					$visit->save();
+				}
+			} else {
 
-			// IF YOU SELECT "UNREGISTERED" ALREADY VISITED THE PUBLICATION
-			$visitCheckGuest = $response->visits()->where('user_id', 0)
-				->where('ip', $user_IP)
-				->orderBy('date', 'desc')
-				->first();
+				// IF YOU SELECT "UNREGISTERED" ALREADY VISITED THE PUBLICATION
+				$visitCheckGuest = $response->visits()->where('user_id', 0)
+					->where('ip', $user_IP)
+					->orderBy('date', 'desc')
+					->first();
 
-			if ($visitCheckGuest) {
-				$dateGuest = strtotime($visitCheckGuest->date) + (7200); // 2 Hours
-			}
+				if ($visitCheckGuest) {
+					$dateGuest = strtotime($visitCheckGuest->date) + (7200); // 2 Hours
+				}
 
-			if (empty($visitCheckGuest->ip)) {
-				$visit = new Visits();
-				$visit->images_id = $response->id;
-				$visit->user_id  = 0;
-				$visit->ip = $user_IP;
-				$visit->save();
-			} else if ($dateGuest < $date) {
-				$visit = new Visits();
-				$visit->images_id = $response->id;
-				$visit->user_id  = 0;
-				$visit->ip  = $user_IP;
-				$visit->save();
-			}
-		} //<--------- * Visits * ---------->
+				if (empty($visitCheckGuest->ip)) {
+					$visit = new Visits();
+					$visit->images_id = $response->id;
+					$visit->user_id  = 0;
+					$visit->ip = $user_IP;
+					$visit->save();
+				} else if ($dateGuest < $date) {
+					$visit = new Visits();
+					$visit->images_id = $response->id;
+					$visit->user_id  = 0;
+					$visit->ip  = $user_IP;
+					$visit->save();
+				}
+			} //<--------- * Visits * ---------->
 
-		\App\Services\AnalyticsService::logEvent('prompt_view', request()->fullUrl(), $response->id, [
-			'prompt_title' => $response->title,
-			'ai_model' => $response->ai_model,
-			'tier' => $response->item_for_sale,
-		]);
+			\App\Services\AnalyticsService::logEvent('prompt_view', request()->fullUrl(), $response->id, [
+				'prompt_title' => $response->title,
+				'ai_model' => $response->ai_model,
+				'tier' => $response->item_for_sale,
+			]);
+		}
 
 		if (auth()->check()) {
 
@@ -986,6 +988,10 @@ class ImagesController extends Controller
 			$width = $resolution[0];
 			$height = $resolution[1];
 
+			if (!headers_sent()) {
+				header('Cache-Control: public, max-age=604800, s-maxage=604800');
+			}
+
 			$server->outputImage(
 				$path,
 				[
@@ -997,15 +1003,11 @@ class ImagesController extends Controller
 					''
 				]
 			);
-
-			$server->deleteCache($path);
 		} catch (\Exception $e) {
 
 			\Log::info('Error Image Show - ' . $e->getMessage());
 
 			abort(404);
-
-			$server->deleteCache($path);
 		}
 	}
 

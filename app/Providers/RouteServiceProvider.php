@@ -43,6 +43,13 @@ class RouteServiceProvider extends ServiceProvider
                 ->namespace($this->namespace)
                 ->group(base_path('routes/api.php'));
 
+            // Stateless, CDN-cacheable preview routes (no session/cookies)
+            Route::namespace($this->namespace)->group(function () {
+                Route::get('files/preview/{size}/{path}', [\App\Http\Controllers\ImagesController::class, 'image'])
+                    ->where('path', '.*');
+                Route::get('assets/preview/{path}.{ext}', [\App\Http\Controllers\ImagesController::class, 'preview']);
+            });
+
             Route::middleware('web')
                 ->namespace($this->namespace)
                 ->group(base_path('routes/web.php'));
@@ -58,6 +65,24 @@ class RouteServiceProvider extends ServiceProvider
     {
         RateLimiter::for('api', function (Request $request) {
             return Limit::perMinute(60)->by(optional($request->user())->id ?: $request->ip());
+        });
+
+        RateLimiter::for('search', function (Request $request) {
+            if (\App\Services\AnalyticsService::isSearchEngineCrawler($request)) {
+                return Limit::none();
+            }
+
+            $limit = max(1, (int) env('RATE_LIMIT_SEARCH_PER_MIN', 30));
+            return Limit::perMinute($limit)->by(optional($request->user())->id ?: $request->ip());
+        });
+
+        RateLimiter::for('ajax', function (Request $request) {
+            if (\App\Services\AnalyticsService::isSearchEngineCrawler($request)) {
+                return Limit::none();
+            }
+
+            $limit = max(1, (int) env('RATE_LIMIT_AJAX_PER_MIN', 60));
+            return Limit::perMinute($limit)->by(optional($request->user())->id ?: $request->ip());
         });
     }
 }

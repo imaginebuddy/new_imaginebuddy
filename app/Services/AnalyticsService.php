@@ -18,6 +18,59 @@ class AnalyticsService
     const SESSION_TIMEOUT_MINUTES = 30;
 
     /**
+     * Determine whether the current request originates from an automated bot, crawler, or headless scraper.
+     */
+    public static function isBotRequest(?\Illuminate\Http\Request $req = null): bool
+    {
+        if (!filter_var(env('BOT_ANALYTICS_SKIP', true), FILTER_VALIDATE_BOOLEAN)) {
+            return false;
+        }
+
+        $req = $req ?: request();
+        if (!$req) {
+            return false;
+        }
+
+        $ua = trim((string) $req->userAgent());
+        if ($ua === '') {
+            return true;
+        }
+
+        if (preg_match('/(bot|crawl|spider|slurp|mediapartners-google|googlebot|bingbot|yandex|baiduspider|duckduckbot|sogou|exabot|facebot|facebookexternalhit|ia_archiver|headlesschrome|puppeteer|playwright|phantomjs|selenium|webdriver|curl\/|wget\/|python-requests|python-urllib|httpx|aiohttp|scrapy|go-http-client|java\/|libwww-perl|gptbot|claudebot|anthropic-ai|perplexitybot|oai-searchbot|bytespider|ahrefsbot|semrushbot|mj12bot|dotbot|petalbot|dataforseobot)/i', $ua)) {
+            return true;
+        }
+
+        try {
+            if (\Phattarachai\LaravelMobileDetect\Facades\Agent::isRobot()) {
+                return true;
+            }
+        } catch (\Throwable $e) {
+            // Fallback already handled above
+        }
+
+        return false;
+    }
+
+    /**
+     * Determine whether the request claims to be a major search engine crawler
+     * (fake Googlebot/Bingbot UAs are blocked at Cloudflare edge via cf.client.bot).
+     */
+    public static function isSearchEngineCrawler(?\Illuminate\Http\Request $req = null): bool
+    {
+        $req = $req ?: request();
+        if (!$req) {
+            return false;
+        }
+
+        $ua = (string) $req->userAgent();
+        if ($ua === '') {
+            return false;
+        }
+
+        return (bool) preg_match('/(Googlebot|Google-InspectionTool|Storebot-Google|AdsBot-Google|Mediapartners-Google|Bingbot|msnbot|Applebot|DuckDuckBot)/i', $ua);
+    }
+
+    /**
      * Get or initialize the persistent visitor ID (UUIDv4).
      */
     public static function getVisitorId(): string

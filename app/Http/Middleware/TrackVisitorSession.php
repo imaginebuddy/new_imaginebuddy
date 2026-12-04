@@ -13,7 +13,7 @@ class TrackVisitorSession
      */
     public function handle(Request $request, Closure $next)
     {
-        // Don't track admin panel, image previews, static file routes, legacy purge URLs, sitemaps, or internal API pings
+        // Don't track admin panel, image previews, static file routes, legacy purge URLs, sitemaps, internal API pings, or bots
         $isAdminOrInternal = $request->is(
             'panel*',
             'panel/admin*',
@@ -21,18 +21,21 @@ class TrackVisitorSession
             'analytics/event',
             'files/*',
             'files/preview/*',
+            'assets/*',
             'photo/*',
             'sitemap*.xml',
             'sitemaps*.xml'
         );
 
-        if (!$isAdminOrInternal) {
+        $isBot = AnalyticsService::isBotRequest($request);
+
+        if (!$isAdminOrInternal && !$isBot) {
             AnalyticsService::getVisitorId();
         }
 
         $response = $next($request);
 
-        if (!$isAdminOrInternal && $request->isMethod('get') && !$request->expectsJson() && !$request->ajax()) {
+        if (!$isAdminOrInternal && !$isBot && $request->isMethod('get') && !$request->expectsJson() && !$request->ajax()) {
             AnalyticsService::trackRequest();
         }
 

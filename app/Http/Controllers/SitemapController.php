@@ -37,15 +37,13 @@ class SitemapController extends Controller
     const CACHE_MINUTES = 5;
 
     /**
-     * Build an XML sitemap response with no-store headers so CDNs, proxies, and browsers never serve stale XML.
+     * Build an XML sitemap response with short public/CDN cache headers for edge efficiency.
      */
     protected function xmlResponse(string $xml)
     {
         return response($xml, 200)
             ->header('Content-Type', 'application/xml; charset=UTF-8')
-            ->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0')
-            ->header('Pragma', 'no-cache')
-            ->header('Expires', '0');
+            ->header('Cache-Control', 'public, max-age=300, s-maxage=900');
     }
 
     /**
