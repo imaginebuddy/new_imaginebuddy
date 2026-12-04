@@ -13,7 +13,7 @@ class TrackVisitorSession
      */
     public function handle(Request $request, Closure $next)
     {
-        // Don't track admin panel, image previews, static file routes, legacy purge URLs, sitemaps, internal API pings, or bots
+        // Don't track admin panel, image previews, static file routes, legacy purge URLs, sitemaps, auth/OAuth endpoints, internal API pings, or bots
         $isAdminOrInternal = $request->is(
             'panel*',
             'panel/admin*',
@@ -23,6 +23,12 @@ class TrackVisitorSession
             'files/preview/*',
             'assets/*',
             'photo/*',
+            'oauth/*',
+            'login',
+            'logout',
+            'register',
+            'register/*',
+            'password/*',
             'sitemap*.xml',
             'sitemaps*.xml'
         );

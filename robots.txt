@@ -13,5 +13,9 @@ Disallow: */collection/
 Disallow: /panel/
 Disallow: /admin/
 Disallow: /api/
+Disallow: /oauth/
+Disallow: /login
+Disallow: /register
+Disallow: /password/
 
 Sitemap: https://www.imaginebuddy.com/sitemap_index.xml
