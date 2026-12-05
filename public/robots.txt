@@ -1,6 +1,9 @@
 # Traditional & AI Search Crawlers (Allowed)
 User-agent: OAI-SearchBot
 Allow: /
+Allow: /photoshoots/
+Allow: /prompts/
+Allow: /skills/
 Disallow: /tags/
 Disallow: /search
 Disallow: /ajax/
@@ -27,6 +30,9 @@ Disallow: /password/
 
 User-agent: Claude-SearchBot
 Allow: /
+Allow: /photoshoots/
+Allow: /prompts/
+Allow: /skills/
 Disallow: /tags/
 Disallow: /search
 Disallow: /ajax/
@@ -53,6 +59,9 @@ Disallow: /password/
 
 User-agent: PerplexityBot
 Allow: /
+Allow: /photoshoots/
+Allow: /prompts/
+Allow: /skills/
 Disallow: /tags/
 Disallow: /search
 Disallow: /ajax/
@@ -109,6 +118,7 @@ Allow: /photoshoots/
 Allow: /prompts/
 Allow: /prompt/
 Allow: /photo/
+Allow: /skills/
 Disallow: /tags/
 Disallow: /search
 Disallow: /ajax/
