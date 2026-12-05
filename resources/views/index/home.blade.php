@@ -83,6 +83,14 @@
     {{-- Client Logos Slider Section --}}
     @include('includes.client-logos-slider', ['clientLogos' => $clientLogos])
 
+    {{-- Latest Uploaded Skills Section --}}
+    @include('includes.home-latest-skills')
+
+    {{-- Show the Difference Section ("WHAT MAKES IMAGINEBUDDY DIFFERENT?") --}}
+    @if ($homeContent->diff_enabled)
+      @include('includes.home-show-difference')
+    @endif
+
 <div class="container py-5 py-large">
 
 	@if ($images->count() != 0)
@@ -144,14 +152,6 @@
     </div>
   @endif
 </div><!-- container photos -->
-
-    {{-- Show the Difference Section ("WHAT MAKES IMAGINEBUDDY DIFFERENT?") --}}
-    @if ($homeContent->diff_enabled)
-      @include('includes.home-show-difference')
-    @endif
-
-    {{-- Latest Uploaded Skills Section --}}
-    @include('includes.home-latest-skills')
 
     {{-- 1. Latest Photoshoots Section --}}
     @if ($homeContent->photoshoots_enabled)
