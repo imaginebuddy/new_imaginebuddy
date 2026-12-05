@@ -1,0 +1,16 @@
+# ImagineBuddy
+
+> ImagineBuddy is an AI-powered commercial product photography prompt and workflow platform helping e-commerce brands, Amazon sellers, D2C businesses, and creative agencies produce studio-grade product visuals using structured AI prompts and skills.
+
+## Core Hubs
+- [Home](https://www.imaginebuddy.com/): Platform overview, featured AI product prompts, and creative workflows.
+- [AI Photoshoots](https://www.imaginebuddy.com/photoshoots): Multi-angle commercial AI photoshoot sets with consistent models and studio lighting recipes.
+- [Prompt Collections](https://www.imaginebuddy.com/prompts): Curated commercial photography prompt collections organized by category and use case.
+- [AI Skills Library](https://www.imaginebuddy.com/skills): Problem-specific AI art direction blueprints and technical parameter guides.
+- [Resource Directory](https://www.imaginebuddy.com/directory): Structured index of categories, AI models, and commercial photography resources.
+- [Blog & Guides](https://www.imaginebuddy.com/blog): Tutorials, commercial AI photography guides, and e-commerce visual workflows.
+- [Custom AI Photoshoots (Hire Us)](https://www.imaginebuddy.com/hire): Managed commercial AI photoshoot production service for brands.
+
+## Technical Discovery
+- [Sitemap Index](https://www.imaginebuddy.com/sitemap_index.xml): Master XML sitemap index for core pages, photoshoots, prompt collections, and skills.
+- [Robots Policy](https://www.imaginebuddy.com/robots.txt): Crawler access rules separating search discovery from AI model training.

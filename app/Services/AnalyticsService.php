@@ -52,8 +52,8 @@ class AnalyticsService
     }
 
     /**
-     * Determine whether the request claims to be a major search engine crawler
-     * (fake Googlebot/Bingbot UAs are blocked at Cloudflare edge via cf.client.bot).
+     * Determine whether the request claims to be a major search engine or AI search crawler
+     * (fake Googlebot/Bingbot/AI search UAs are blocked at Cloudflare edge via cf.client.bot).
      */
     public static function isSearchEngineCrawler(?\Illuminate\Http\Request $req = null): bool
     {
@@ -67,7 +67,7 @@ class AnalyticsService
             return false;
         }
 
-        return (bool) preg_match('/(Googlebot|Google-InspectionTool|Storebot-Google|AdsBot-Google|Mediapartners-Google|Bingbot|msnbot|Applebot|DuckDuckBot)/i', $ua);
+        return (bool) preg_match('/(Googlebot|Google-InspectionTool|Storebot-Google|AdsBot-Google|Mediapartners-Google|Bingbot|msnbot|Applebot|DuckDuckBot|OAI-SearchBot|ChatGPT-User|Claude-SearchBot|Claude-User|PerplexityBot|Perplexity-User)/i', $ua);
     }
 
     /**

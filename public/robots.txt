@@ -1,3 +1,108 @@
+# Traditional & AI Search Crawlers (Allowed)
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /tags/
+Disallow: /search
+Disallow: /ajax/
+Disallow: /members
+Disallow: /collections
+Disallow: */collection/
+Disallow: /panel/
+Disallow: /admin/
+Disallow: /api/
+Disallow: /oauth/
+Disallow: /login
+Disallow: /register
+Disallow: /password/
+
+User-agent: ChatGPT-User
+Allow: /
+Disallow: /panel/
+Disallow: /admin/
+Disallow: /api/
+Disallow: /oauth/
+Disallow: /login
+Disallow: /register
+Disallow: /password/
+
+User-agent: Claude-SearchBot
+Allow: /
+Disallow: /tags/
+Disallow: /search
+Disallow: /ajax/
+Disallow: /members
+Disallow: /collections
+Disallow: */collection/
+Disallow: /panel/
+Disallow: /admin/
+Disallow: /api/
+Disallow: /oauth/
+Disallow: /login
+Disallow: /register
+Disallow: /password/
+
+User-agent: Claude-User
+Allow: /
+Disallow: /panel/
+Disallow: /admin/
+Disallow: /api/
+Disallow: /oauth/
+Disallow: /login
+Disallow: /register
+Disallow: /password/
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /tags/
+Disallow: /search
+Disallow: /ajax/
+Disallow: /members
+Disallow: /collections
+Disallow: */collection/
+Disallow: /panel/
+Disallow: /admin/
+Disallow: /api/
+Disallow: /oauth/
+Disallow: /login
+Disallow: /register
+Disallow: /password/
+
+User-agent: Perplexity-User
+Allow: /
+Disallow: /panel/
+Disallow: /admin/
+Disallow: /api/
+Disallow: /oauth/
+Disallow: /login
+Disallow: /register
+Disallow: /password/
+
+# AI Training & Heavy Scraper Crawlers (Disallowed)
+User-agent: GPTBot
+Disallow: /
+
+User-agent: ClaudeBot
+Disallow: /
+
+User-agent: Google-Extended
+Disallow: /
+
+User-agent: Meta-ExternalAgent
+Disallow: /
+
+User-agent: Meta-ExternalFetcher
+Disallow: /
+
+User-agent: Bytespider
+Disallow: /
+
+User-agent: CCBot
+Disallow: /
+
+User-agent: PetalBot
+Disallow: /
+
+# Default Search & General Crawlers
 User-agent: *
 Allow: /
 Allow: /photoshoots/
