@@ -41,7 +41,8 @@
   align-items: center;
   justify-content: center;
   box-shadow: 0 4px 12px rgba(66, 219, 135, 0.35);
-  animation: whatsapp-pulsing 1.25s infinite cubic-bezier(0.66, 0, 0, 1);
+  -webkit-animation: whatsapp-pulsing 1.25s infinite cubic-bezier(0.66, 0, 0, 1) !important;
+  animation: whatsapp-pulsing 1.25s infinite cubic-bezier(0.66, 0, 0, 1) !important;
   transition: transform 0.25s ease, background-color 0.25s ease;
 }
 
@@ -91,12 +92,6 @@
   .floating_btn .text_icon {
     font-size: 12px;
     margin-top: 6px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .floating_btn .contact_icon {
-    animation: none;
   }
 }
 
