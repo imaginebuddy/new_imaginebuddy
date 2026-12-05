@@ -212,81 +212,85 @@ body.dark-mode a.badge.bg-body-tertiary:hover {
 </style>
 
 <!-- Structured Data JSON-LD for Search Engines & AI Answer Engines (GEO) -->
+@php
+  $howToSteps = [];
+  foreach (array_values($setupSteps) as $index => $step) {
+    $howToSteps[] = [
+      '@type' => 'HowToStep',
+      'position' => $index + 1,
+      'text' => html_entity_decode(strip_tags(\Illuminate\Support\Str::inlineMarkdown($step)), ENT_QUOTES | ENT_HTML5, 'UTF-8'),
+    ];
+  }
+
+  $skillJsonLd = [
+    '@context' => 'https://schema.org',
+    '@graph' => [
+      [
+        '@type' => 'SoftwareApplication',
+        'name' => $skill->title . ' — ImagineBuddy AI Skill',
+        'applicationCategory' => 'DesignApplication',
+        'operatingSystem' => 'Web, Claude, Google Gemini, Midjourney, Flux, Runway',
+        'description' => html_entity_decode(strip_tags($skill->short_description ?? ''), ENT_QUOTES | ENT_HTML5, 'UTF-8'),
+        'publisher' => [
+          '@type' => 'Organization',
+          'name' => 'ImagineBuddy',
+          'url' => 'https://imaginebuddy.com',
+        ],
+        'offers' => [
+          '@type' => 'Offer',
+          'price' => $isIndia ? '399' : '9',
+          'priceCurrency' => $curr['code'],
+          'availability' => 'https://schema.org/InStock',
+          'url' => url('/pricing'),
+        ],
+      ],
+      [
+        '@type' => 'HowTo',
+        'name' => 'How to Use the ' . $skill->title . ' AI Skill',
+        'step' => $howToSteps,
+      ],
+      [
+        '@type' => 'FAQPage',
+        'mainEntity' => [
+          [
+            '@type' => 'Question',
+            'name' => 'Can I use raw smartphone photos of my product with this AI Skill?',
+            'acceptedAnswer' => [
+              '@type' => 'Answer',
+              'text' => 'Yes! The ' . $skill->title . ' AI Skill is specifically calibrated to transform raw, unedited smartphone captures into studio-grade commercial photography while locking your packaging geometry and label typography.',
+            ],
+          ],
+          [
+            '@type' => 'Question',
+            'name' => 'Do I have to pay per individual skill download?',
+            'acceptedAnswer' => [
+              '@type' => 'Answer',
+              'text' => 'No. ImagineBuddy never charges per-skill fees. Under our flat ₹399/mo plan, you unlock unlimited on-demand access to download any problem-specific AI Skill ZIP in our library whenever you need it.',
+            ],
+          ],
+          [
+            '@type' => 'Question',
+            'name' => 'Are commercial client advertising rights included?',
+            'acceptedAnswer' => [
+              '@type' => 'Answer',
+              'text' => 'Yes. 100% royalty-free commercial rights are included with your ImagineBuddy subscription for use in client campaigns, social media advertisements, Shopify stores, and Amazon A+ content.',
+            ],
+          ],
+          [
+            '@type' => 'Question',
+            'name' => 'What software or tools do I need to run this skill?',
+            'acceptedAnswer' => [
+              '@type' => 'Answer',
+              'text' => 'This skill is optimized for ' . $platformName . '. The included ZIP contains exact system prompt instructions and parameter recipes that you can paste directly into your project instructions without complex setups.',
+            ],
+          ],
+        ],
+      ],
+    ],
+  ];
+@endphp
 <script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@graph": [
-    {
-      "@type": "SoftwareApplication",
-      "name": "{{ addslashes($skill->title) }} — ImagineBuddy AI Skill",
-      "applicationCategory": "DesignApplication",
-      "operatingSystem": "Web, Claude, Google Gemini, Midjourney, Flux, Runway",
-      "description": "{{ addslashes(strip_tags($skill->short_description)) }}",
-      "publisher": {
-        "@type": "Organization",
-        "name": "ImagineBuddy",
-        "url": "https://imaginebuddy.com"
-      },
-      "offers": {
-        "@type": "Offer",
-        "price": "{{ $isIndia ? '399' : '9' }}",
-        "priceCurrency": "{{ $curr['code'] }}",
-        "availability": "https://schema.org/InStock",
-        "url": "{{ url('/pricing') }}"
-      }
-    },
-    {
-      "@type": "HowTo",
-      "name": "How to Use the {{ addslashes($skill->title) }} AI Skill",
-      "step": [
-        @foreach($setupSteps as $index => $step)
-        {
-          "@type": "HowToStep",
-          "position": {{ $index + 1 }},
-          "text": "{{ addslashes(strip_tags(\Illuminate\Support\Str::inlineMarkdown($step))) }}"
-        }@if(!$loop->last),@endif
-        @endforeach
-      ]
-    },
-    {
-      "@type": "FAQPage",
-      "mainEntity": [
-        {
-          "@type": "Question",
-          "name": "Can I use raw smartphone photos of my product with this AI Skill?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "Yes! The {{ addslashes($skill->title) }} AI Skill is specifically calibrated to transform raw, unedited smartphone captures into studio-grade commercial photography while locking your packaging geometry and label typography."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "Do I have to pay per individual skill download?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "No. ImagineBuddy never charges per-skill fees. Under our flat ₹399/mo plan, you unlock unlimited on-demand access to download any problem-specific AI Skill ZIP in our library whenever you need it."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "Are commercial client advertising rights included?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "Yes. 100% royalty-free commercial rights are included with your ImagineBuddy subscription for use in client campaigns, social media advertisements, Shopify stores, and Amazon A+ content."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "What software or tools do I need to run this skill?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "This skill is optimized for {{ addslashes($platformName) }}. The included ZIP contains exact system prompt instructions and parameter recipes that you can paste directly into your project instructions without complex setups."
-          }
-        }
-      ]
-    }
-  ]
-}
+{!! json_encode($skillJsonLd, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_PRETTY_PRINT) !!}
 </script>
 @endsection
 
