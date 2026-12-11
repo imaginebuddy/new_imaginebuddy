@@ -93,7 +93,7 @@
 							<div class="prompt-carousel-track w-100 position-relative">
 								@foreach ($slides as $idx => $slideUrl)
 									<a href="{{ url('prompt', $image->slug) }}" class="prompt-carousel-slide d-block w-100 text-decoration-none {{ $idx === 0 ? 'active' : '' }}" data-slide-index="{{ $idx }}" data-img-src="{{ $slideUrl }}" aria-hidden="{{ $idx === 0 ? 'false' : 'true' }}">
-										<img alt="{{ $image->title }} {{ $idx > 0 ? '- Example ' . $idx : '' }}" class="{{ $idx === 0 ? 'previewImage ' : '' }}prompt-card-img rounded-4" src="{{ $slideUrl }}" style="width: 100%; height: auto; display: block;" />
+										<img alt="{{ $image->title }} {{ $idx > 0 ? '- Example ' . $idx : '' }}" class="{{ $idx === 0 ? 'previewImage ' : '' }}prompt-card-img rounded-4" @if ($idx === 0) src="{{ $slideUrl }}" @endif style="width: 100%; height: auto; display: block;" />
 									</a>
 								@endforeach
 							</div>

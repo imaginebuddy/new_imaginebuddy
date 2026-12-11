@@ -202,7 +202,7 @@
                                 <i class="bi bi-camera-video-fill"></i> Motion
                             </span>
                         @else
-                            <img src="{{ !empty($src) ? $src : $skill->cover_image_url }}" 
+                            <img @if ($idx === 0) src="{{ !empty($src) ? $src : $skill->cover_image_url }}" @endif
                                  alt="{{ $item->title ?? $skill->title }} - Angle {{ $idx + 1 }}" 
                                  class="w-100 h-100 d-block skill-gallery-img" 
                                  style="object-fit: contain;" 
