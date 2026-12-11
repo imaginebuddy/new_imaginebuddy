@@ -31,6 +31,7 @@
 }
 
 .floating_btn .contact_icon {
+  position: relative;
   background-color: #42db87;
   color: #ffffff;
   width: 60px;
@@ -41,9 +42,19 @@
   align-items: center;
   justify-content: center;
   box-shadow: 0 4px 12px rgba(66, 219, 135, 0.35);
-  -webkit-animation: whatsapp-pulsing 1.25s infinite cubic-bezier(0.66, 0, 0, 1) !important;
-  animation: whatsapp-pulsing 1.25s infinite cubic-bezier(0.66, 0, 0, 1) !important;
   transition: transform 0.25s ease, background-color 0.25s ease;
+}
+
+.floating_btn .contact_icon::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background-color: rgba(66, 219, 135, 0.55);
+  z-index: -1;
+  pointer-events: none;
+  will-change: transform, opacity;
+  animation: whatsapp-pulsing 1.25s infinite cubic-bezier(0.66, 0, 0, 1);
 }
 
 .floating_btn .contact_icon:hover {
@@ -68,10 +79,12 @@
 
 @keyframes whatsapp-pulsing {
   0% {
-    box-shadow: 0 0 0 0 rgba(66, 219, 135, 0.7);
+    transform: scale(1);
+    opacity: 0.85;
   }
   100% {
-    box-shadow: 0 0 0 22px rgba(66, 219, 135, 0);
+    transform: scale(1.65);
+    opacity: 0;
   }
 }
 
