@@ -338,7 +338,7 @@
                                        @if ($hasValidPoster) poster="{{ $posterImage }}" @endif
                                        controls 
                                        playsinline 
-                                       preload="metadata" 
+                                       preload="{{ $idx === 0 ? 'metadata' : 'none' }}" 
                                        class="position-relative w-100 h-100 object-fit-contain skill-main-video" 
                                        style="max-height: 440px; z-index: 2;"
                                        onloadedmetadata="if(window.detectSkillVideoAspect) window.detectSkillVideoAspect(this);">
