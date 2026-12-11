@@ -184,7 +184,7 @@
                         @if ($isVid)
                             <video src="{{ $src }}#t=0.001" 
                                    @if ($hasValidPoster) poster="{{ $posterImage }}" @endif
-                                   preload="metadata" 
+                                   preload="{{ $idx === 0 ? 'metadata' : 'none' }}" 
                                    muted 
                                    playsinline 
                                    loop

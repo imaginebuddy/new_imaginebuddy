@@ -528,7 +528,7 @@
 @section('javascript')
 	<script type="text/javascript">
 		$(document).ready(function() {
-			if ($.fn.counterUp) {
+			if ($.fn.counterUp && $.fn.waypoint) {
 				$('.counter, .counterStats').counterUp({
 					delay: 10,
 					time: 800
