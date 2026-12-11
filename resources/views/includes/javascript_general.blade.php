@@ -7,9 +7,9 @@
 <script src="{{ asset('public/js/timeago/jqueryTimeago_'.Lang::locale().'.js') }}"></script>
 <script src="{{ asset('public/js/functions.js') }}?v={{$settings->version}}"></script>
 <script src="{{ asset('public/js/infinite-scroll.js') }}?v={{$settings->version}}"></script>
-<script src="{{ asset('public/js/install-app.js') }}?v={{$settings->version}}"></script>
-<script src="{{ asset('public/js/switch-theme.js') }}?v={{$settings->version}}"></script>
-<script src="https://cdn.jsdelivr.net/npm/glightbox/dist/js/glightbox.min.js"></script>
+<script src="{{ asset('public/js/install-app.js') }}?v={{$settings->version}}" defer></script>
+<script src="{{ asset('public/js/switch-theme.js') }}?v={{$settings->version}}" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/glightbox/dist/js/glightbox.min.js" defer></script>
 
 <script type="text/javascript">
 
@@ -452,8 +452,8 @@ $(window).on('scroll resize', function() {
     }
   }, 3000);
 
-  // 2. Periodic heartbeat every 25 seconds while active
-  var pingInterval = 25000;
+  // 2. Periodic heartbeat every 60 seconds while active
+  var pingInterval = 60000;
   setInterval(function() {
     if (document.visibilityState === 'visible') {
       sendAnalyticsPing();

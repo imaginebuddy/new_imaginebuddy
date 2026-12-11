@@ -22,7 +22,7 @@ class AnalyticsController extends Controller
 
     public function __construct(AdminSettings $settings)
     {
-        $this->settings = $settings::first();
+        $this->settings = $settings::getCached();
     }
 
     /**

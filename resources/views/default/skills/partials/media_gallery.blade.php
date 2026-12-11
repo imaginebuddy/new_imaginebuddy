@@ -37,16 +37,13 @@
                 }
             }
 
-            if (!$initialAspectVal && !empty($firstItem->file_path) && !str_starts_with($firstItem->file_path, 'http')) {
-                $cleanRel = ltrim(str_replace('public/', '', $firstItem->file_path), '/');
-                if (file_exists(public_path($cleanRel))) {
-                    $sz = @getimagesize(public_path($cleanRel));
-                    if ($sz && !empty($sz[0]) && !empty($sz[1])) {
-                        $cardW = $sz[0];
-                        $cardH = $sz[1];
-                        $initialAspectVal = (float)$cardW / (float)$cardH;
-                        $initialAspectCss = $cardW . ' / ' . $cardH;
-                    }
+            if (!$initialAspectVal && !empty($firstItem->file_path)) {
+                $sz = \App\Models\SkillMedia::getCachedDimensions($firstItem->file_path);
+                if ($sz) {
+                    $cardW = $sz[0];
+                    $cardH = $sz[1];
+                    $initialAspectVal = (float)$cardW / (float)$cardH;
+                    $initialAspectCss = $cardW . ' / ' . $cardH;
                 }
             }
 
@@ -149,16 +146,13 @@
                         }
                     }
 
-                    if (!$slideAspectVal && !$isVid && !empty($item->file_path) && !str_starts_with($item->file_path, 'http')) {
-                        $cleanRel = ltrim(str_replace('public/', '', $item->file_path), '/');
-                        if (file_exists(public_path($cleanRel))) {
-                            $sz = @getimagesize(public_path($cleanRel));
-                            if ($sz && !empty($sz[0]) && !empty($sz[1])) {
-                                $itemW = $sz[0];
-                                $itemH = $sz[1];
-                                $slideAspectVal = (float)$itemW / (float)$itemH;
-                                $slideAspectCss = $itemW . ' / ' . $itemH;
-                            }
+                    if (!$slideAspectVal && !$isVid && !empty($item->file_path)) {
+                        $sz = \App\Models\SkillMedia::getCachedDimensions($item->file_path);
+                        if ($sz) {
+                            $itemW = $sz[0];
+                            $itemH = $sz[1];
+                            $slideAspectVal = (float)$itemW / (float)$itemH;
+                            $slideAspectCss = $itemW . ' / ' . $itemH;
                         }
                     }
 
@@ -304,16 +298,13 @@
                             }
                         }
 
-                        if (!$aspectRatioVal && !$isVid && !empty($item->file_path) && !str_starts_with($item->file_path, 'http')) {
-                            $cleanRel = ltrim(str_replace('public/', '', $item->file_path), '/');
-                            if (file_exists(public_path($cleanRel))) {
-                                $sz = @getimagesize(public_path($cleanRel));
-                                if ($sz && !empty($sz[0]) && !empty($sz[1])) {
-                                    $itemW = $sz[0];
-                                    $itemH = $sz[1];
-                                    $aspectRatioVal = (float)$itemW / (float)$itemH;
-                                    $aspectCss = $itemW . ' / ' . $itemH;
-                                }
+                        if (!$aspectRatioVal && !$isVid && !empty($item->file_path)) {
+                            $sz = \App\Models\SkillMedia::getCachedDimensions($item->file_path);
+                            if ($sz) {
+                                $itemW = $sz[0];
+                                $itemH = $sz[1];
+                                $aspectRatioVal = (float)$itemW / (float)$itemH;
+                                $aspectCss = $itemW . ' / ' . $itemH;
                             }
                         }
 
@@ -440,16 +431,13 @@
                             }
                         }
 
-                        if (!$thumbRatioVal && !$isVid && !empty($item->file_path) && !str_starts_with($item->file_path, 'http')) {
-                            $cleanRel = ltrim(str_replace('public/', '', $item->file_path), '/');
-                            if (file_exists(public_path($cleanRel))) {
-                                $sz = @getimagesize(public_path($cleanRel));
-                                if ($sz && !empty($sz[0]) && !empty($sz[1])) {
-                                    $thumbW = $sz[0];
-                                    $thumbH = $sz[1];
-                                    $thumbRatioVal = (float)$thumbW / (float)$thumbH;
-                                    $thumbAspectCss = $thumbW . ' / ' . $thumbH;
-                                }
+                        if (!$thumbRatioVal && !$isVid && !empty($item->file_path)) {
+                            $sz = \App\Models\SkillMedia::getCachedDimensions($item->file_path);
+                            if ($sz) {
+                                $thumbW = $sz[0];
+                                $thumbH = $sz[1];
+                                $thumbRatioVal = (float)$thumbW / (float)$thumbH;
+                                $thumbAspectCss = $thumbW . ' / ' . $thumbH;
                             }
                         }
 
@@ -565,16 +553,13 @@
                             }
                         }
 
-                        if (!$aspectRatioVal && !$isVid && !empty($item->file_path) && !str_starts_with($item->file_path, 'http')) {
-                            $cleanRel = ltrim(str_replace('public/', '', $item->file_path), '/');
-                            if (file_exists(public_path($cleanRel))) {
-                                $sz = @getimagesize(public_path($cleanRel));
-                                if ($sz && !empty($sz[0]) && !empty($sz[1])) {
-                                    $itemW = $sz[0];
-                                    $itemH = $sz[1];
-                                    $aspectRatioVal = (float)$itemW / (float)$itemH;
-                                    $aspectCss = $itemW . ' / ' . $itemH;
-                                }
+                        if (!$aspectRatioVal && !$isVid && !empty($item->file_path)) {
+                            $sz = \App\Models\SkillMedia::getCachedDimensions($item->file_path);
+                            if ($sz) {
+                                $itemW = $sz[0];
+                                $itemH = $sz[1];
+                                $aspectRatioVal = (float)$itemW / (float)$itemH;
+                                $aspectCss = $itemW . ' / ' . $itemH;
                             }
                         }
 
@@ -602,7 +587,7 @@
                                        @if ($hasValidPoster) poster="{{ $posterImage }}" @endif
                                        controls 
                                        playsinline 
-                                       preload="auto" 
+                                       preload="{{ $idx === 0 ? 'metadata' : 'none' }}" 
                                        class="w-100 h-100 object-fit-contain d-block mx-auto position-relative skill-main-video" 
                                        style="max-height: 480px; z-index: 2;"
                                        onloadedmetadata="if(window.detectSkillVideoAspect) window.detectSkillVideoAspect(this);">
@@ -725,16 +710,13 @@
                                 }
                             }
 
-                            if (!$thumbRatioVal && !$isVid && !empty($item->file_path) && !str_starts_with($item->file_path, 'http')) {
-                                $cleanRel = ltrim(str_replace('public/', '', $item->file_path), '/');
-                                if (file_exists(public_path($cleanRel))) {
-                                    $sz = @getimagesize(public_path($cleanRel));
-                                    if ($sz && !empty($sz[0]) && !empty($sz[1])) {
-                                        $thumbW = $sz[0];
-                                        $thumbH = $sz[1];
-                                        $thumbRatioVal = (float)$thumbW / (float)$thumbH;
-                                        $thumbAspectCss = $thumbW . ' / ' . $thumbH;
-                                    }
+                            if (!$thumbRatioVal && !$isVid && !empty($item->file_path)) {
+                                $sz = \App\Models\SkillMedia::getCachedDimensions($item->file_path);
+                                if ($sz) {
+                                    $thumbW = $sz[0];
+                                    $thumbH = $sz[1];
+                                    $thumbRatioVal = (float)$thumbW / (float)$thumbH;
+                                    $thumbAspectCss = $thumbW . ' / ' . $thumbH;
                                 }
                             }
 

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Cache;
 
 class SkillMedia extends Model
 {
@@ -122,5 +123,39 @@ class SkillMedia extends Model
             return in_array($ext, ['mp4', 'webm', 'mov', 'm4v', 'ogg', 'mkv', 'avi']);
         }
         return false;
+    }
+
+    /**
+     * Cached image dimensions [width, height] for local skill media paths to avoid repeated disk getimagesize() calls.
+     */
+    public static function getCachedDimensions(?string $filePath): ?array
+    {
+        if (empty($filePath) || str_starts_with($filePath, 'http://') || str_starts_with($filePath, 'https://')) {
+            return null;
+        }
+
+        $cleanRel = ltrim(str_replace('public/', '', $filePath), '/');
+        if ($cleanRel === '') {
+            return null;
+        }
+
+        static $memo = [];
+        if (array_key_exists($cleanRel, $memo)) {
+            return $memo[$cleanRel];
+        }
+
+        $dims = Cache::remember('skill_img_dim_' . md5($cleanRel), 86400, function () use ($cleanRel) {
+            $fullPath = public_path($cleanRel);
+            if (!file_exists($fullPath)) {
+                return null;
+            }
+            $sz = @getimagesize($fullPath);
+            if ($sz && !empty($sz[0]) && !empty($sz[1])) {
+                return [(int) $sz[0], (int) $sz[1]];
+            }
+            return null;
+        });
+
+        return $memo[$cleanRel] = $dims;
     }
 }
