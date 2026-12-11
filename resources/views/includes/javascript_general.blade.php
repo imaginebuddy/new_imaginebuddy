@@ -626,9 +626,9 @@ $(document).on('click', '.prompt-carousel-dot', function(e) {
   carousel.attr('data-current-slide', targetIdx);
 });
 
-// Restore/ensure correct carousel image src across all cards
+// Restore/ensure correct carousel image src for active slides only (lazy-load hidden slides on demand)
 function syncCarouselImages() {
-  $('.prompt-card-carousel .prompt-carousel-slide').each(function() {
+  $('.prompt-card-carousel .prompt-carousel-slide.active').each(function() {
     var slide = $(this);
     var intendedSrc = slide.attr('data-img-src');
     if (intendedSrc) {
