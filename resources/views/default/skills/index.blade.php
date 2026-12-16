@@ -3205,6 +3205,8 @@ document.addEventListener('DOMContentLoaded', function () {
         }
 
         const endResults = document.getElementById('skillsEndOfResults');
+        const scrollErr = document.getElementById('skillsInfiniteScrollError');
+        if (scrollErr) scrollErr.classList.add('d-none');
         if (endResults) {
             const hasItems = gridEl.querySelectorAll('.skill-card-masonry-item').length > 0;
             endResults.classList.toggle('d-none', cached.hasMore || !hasItems);
@@ -3260,7 +3262,15 @@ document.addEventListener('DOMContentLoaded', function () {
         if (gridContent) gridContent.style.opacity = '0.4';
 
         const endResults = document.getElementById('skillsEndOfResults');
+        const scrollErr = document.getElementById('skillsInfiniteScrollError');
+        const scrollLoader = document.getElementById('skillsInfiniteScrollLoader');
         if (endResults) endResults.classList.add('d-none');
+        if (scrollErr) scrollErr.classList.add('d-none');
+        if (scrollLoader) scrollLoader.classList.add('d-none');
+
+        if (skillsScroller) {
+            skillsScroller.reset({ currentPage: 1, hasMore: false, nextPage: null });
+        }
 
         if (activeFetchController) {
             activeFetchController.abort();

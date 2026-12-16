@@ -288,11 +288,7 @@
                         $aspectCss = '';
                         $orientation = 'square';
 
-                        if ($isVid) {
-                            $aspectRatioVal = 16 / 9;
-                            $aspectCss = '16 / 9';
-                            $orientation = 'landscape';
-                        } elseif (!empty($itemW) && !empty($itemH) && $itemW > 0 && $itemH > 0) {
+                        if (!empty($itemW) && !empty($itemH) && $itemW > 0 && $itemH > 0) {
                             $aspectRatioVal = (float)$itemW / (float)$itemH;
                             $aspectCss = $itemW . ' / ' . $itemH;
                         } elseif (!empty($item->aspect_ratio)) {
@@ -306,6 +302,10 @@
                                 $aspectRatioVal = (float)$item->aspect_ratio;
                                 $aspectCss = ($aspectRatioVal >= 0.92 && $aspectRatioVal <= 1.08) ? '1 / 1' : $aspectRatioVal;
                             }
+                        } elseif ($isVid) {
+                            $aspectRatioVal = 16 / 9;
+                            $aspectCss = '16 / 9';
+                            $orientation = 'landscape';
                         }
 
                         if (!$aspectRatioVal && !$isVid && !empty($item->file_path)) {
@@ -543,11 +543,7 @@
                         $aspectCss = '';
                         $orientation = 'square';
 
-                        if ($isVid) {
-                            $aspectRatioVal = 16 / 9;
-                            $aspectCss = '16 / 9';
-                            $orientation = 'landscape';
-                        } elseif (!empty($itemW) && !empty($itemH) && $itemW > 0 && $itemH > 0) {
+                        if (!empty($itemW) && !empty($itemH) && $itemW > 0 && $itemH > 0) {
                             $aspectRatioVal = (float)$itemW / (float)$itemH;
                             $aspectCss = $itemW . ' / ' . $itemH;
                         } elseif (!empty($item->aspect_ratio)) {
@@ -561,6 +557,10 @@
                                 $aspectRatioVal = (float)$item->aspect_ratio;
                                 $aspectCss = ($aspectRatioVal >= 0.92 && $aspectRatioVal <= 1.08) ? '1 / 1' : $aspectRatioVal;
                             }
+                        } elseif ($isVid) {
+                            $aspectRatioVal = 16 / 9;
+                            $aspectCss = '16 / 9';
+                            $orientation = 'landscape';
                         }
 
                         if (!$aspectRatioVal && !$isVid && !empty($item->file_path)) {

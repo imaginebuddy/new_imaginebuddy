@@ -771,6 +771,17 @@ $(document).on('click', '.skill-gallery-thumb-item', function(e) {
         });
       });
     }
+
+    // Pre-warm the next slide's video metadata in the background once current starts
+    var nextSlide = slides.eq(targetIdx + 1);
+    if (nextSlide.length) {
+      var nextVidSrc = nextSlide.attr('data-video-src');
+      var nextVidEl = nextSlide.find('video').get(0);
+      if (nextVidSrc && nextVidEl && !nextVidEl.getAttribute('src')) {
+        nextVidEl.setAttribute('preload', 'metadata');
+        nextVidEl.setAttribute('src', nextVidSrc);
+      }
+    }
   }
 });
 
