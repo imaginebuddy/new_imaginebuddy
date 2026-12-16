@@ -91,7 +91,6 @@
     @yield('javascript')
 
     @include('includes.social-proof-toast')
-    @include('includes.whatsapp-float')
 
      <div id="bodyContainer"></div>
      </body>
