@@ -1,7 +1,6 @@
 @php
   $latestSkills = $latestSkills ?? collect();
   $canDownloadSkills = $canDownloadSkills ?? (auth()->check() ? auth()->user()->canDownloadSkills() : false);
-  $totalSkillsBadgeCount = $skillsCount ?? $latestSkills->count();
 @endphp
 
 @include('default.skills.partials.card_styles')
@@ -19,20 +18,13 @@
         Explore our newest problem-specific AI art-direction and video blueprints ready to download and run.
       </p>
 
-      <!-- Category Type Tabs (All / Image / Video) -->
+      <!-- Category Type Tabs (Image / Video) -->
       <div class="d-flex flex-wrap justify-content-center gap-2 mt-3 mt-md-4" id="homeSkillsTabs" role="tablist" aria-label="Filter skills by type">
         <button type="button"
                 class="home-skill-tab-pill active"
-                data-type=""
-                role="tab"
-                aria-selected="true">
-          All Skills ({{ number_format((int) $totalSkillsBadgeCount) }})
-        </button>
-        <button type="button"
-                class="home-skill-tab-pill"
                 data-type="image"
                 role="tab"
-                aria-selected="false">
+                aria-selected="true">
           <i class="bi bi-image me-1"></i> Image Skills
         </button>
         <button type="button"
@@ -147,11 +139,15 @@ document.addEventListener('DOMContentLoaded', function () {
   const loadingEl = document.getElementById('homeSkillsLoading');
   if (!contentEl) return;
 
-  let activeType = '';
+  let activeType = 'image';
   let hasErrorState = false;
   let activeRequestId = 0;
   let currentController = null;
   const skillsAjaxUrl = @json(route('skills.index'));
+  const tabCache = {
+    image: null,
+    video: null
+  };
 
   const initGridAspects = function () {
     const grid = document.getElementById('homeSkillsGrid');
@@ -203,10 +199,7 @@ document.addEventListener('DOMContentLoaded', function () {
     contentEl.style.opacity = '0.45';
     contentEl.style.pointerEvents = 'none';
 
-    const params = new URLSearchParams({ sort: 'newest', limit: '6' });
-    if (type) {
-      params.set('type', type);
-    }
+    const params = new URLSearchParams({ sort: 'newest', limit: '6', append: '1', type: type || 'image' });
 
     fetch(skillsAjaxUrl + '?' + params.toString(), {
       headers: {
@@ -249,13 +242,31 @@ document.addEventListener('DOMContentLoaded', function () {
       if (!tabBtn) return;
       e.preventDefault();
 
-      const nextType = tabBtn.dataset.type || '';
+      const nextType = tabBtn.dataset.type || 'image';
       if (nextType === activeType && !hasErrorState) {
         return;
       }
 
+      if (!hasErrorState) {
+        const frag = document.createDocumentFragment();
+        while (contentEl.firstChild) {
+          frag.appendChild(contentEl.firstChild);
+        }
+        tabCache[activeType] = frag;
+      }
+
       activeType = nextType;
       setActiveTabButton(nextType);
+
+      if (tabCache[nextType]) {
+        contentEl.innerHTML = '';
+        contentEl.appendChild(tabCache[nextType]);
+        tabCache[nextType] = null;
+        hasErrorState = false;
+        initGridAspects();
+        return;
+      }
+
       fetchSkillsByType(nextType);
     });
   }

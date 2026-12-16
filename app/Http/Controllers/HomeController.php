@@ -103,7 +103,17 @@ class HomeController extends Controller
       ->get();
 
     $latestSkills = Schema::hasTable('skills')
-      ? Skill::published()->with(['categoryRel', 'media'])->latest('id')->take(6)->get()
+      ? Skill::published()
+          ->where('category', 'image')
+          ->with([
+            'categoryRel:id,name,slug',
+            'media' => function ($q) {
+              $q->orderBy('sort_order', 'asc')->orderBy('id', 'asc');
+            },
+          ])
+          ->latest('id')
+          ->take(6)
+          ->get()
       : collect();
     $canDownloadSkills = Auth::check() ? Auth::user()->canDownloadSkills() : false;
 

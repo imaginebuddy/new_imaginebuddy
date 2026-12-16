@@ -18,12 +18,18 @@ class SkillsController extends Controller
     {
         $pageSettings = WebsitePageSetting::getByKey('skills');
 
-        $query = Skill::published()->with(['categoryRel', 'media']);
+        $activeType = in_array($request->get('type'), ['image', 'video'], true)
+            ? $request->get('type')
+            : 'image';
 
-        // Filter by Primary Category (Image vs Video)
-        if ($request->filled('type') && in_array($request->type, ['image', 'video'])) {
-            $query->where('category', $request->type);
-        }
+        $query = Skill::published()
+            ->where('category', $activeType)
+            ->with([
+                'categoryRel:id,name,slug',
+                'media' => function ($q) {
+                    $q->orderBy('sort_order', 'asc')->orderBy('id', 'asc');
+                },
+            ]);
 
         // Filter by Thematic Category Slug
         if ($request->filled('category') && $request->category !== 'all') {
@@ -56,17 +62,17 @@ class SkillsController extends Controller
             });
         }
 
-        // Sorting
+        // Sorting (with deterministic id tie-breaker for stable pagination)
         $sort = $request->get('sort', 'newest');
         switch ($sort) {
             case 'popular':
-                $query->orderByDesc('views_count');
+                $query->orderByDesc('views_count')->orderByDesc('id');
                 break;
             case 'downloads':
-                $query->orderByDesc('downloads_count');
+                $query->orderByDesc('downloads_count')->orderByDesc('id');
                 break;
             case 'title_asc':
-                $query->orderBy('title', 'asc');
+                $query->orderBy('title', 'asc')->orderByDesc('id');
                 break;
             case 'featured':
                 $query->orderByDesc('is_featured')->orderBy('sort_order', 'asc')->latest('id');
@@ -79,7 +85,7 @@ class SkillsController extends Controller
 
         $perPage = $request->filled('limit')
             ? max(1, min(24, (int) $request->input('limit')))
-            : 12;
+            : 6;
 
         $skills = $query->paginate($perPage)->withQueryString();
 
@@ -88,7 +94,7 @@ class SkillsController extends Controller
             abort(404);
         }
 
-        $hasSkillFacets = $request->filled('type')
+        $hasSkillFacets = ($activeType !== 'image')
             || ($request->filled('category') && $request->category !== 'all')
             || ($request->filled('platform') && $request->platform !== 'all')
             || $request->filled('tag')
@@ -105,27 +111,31 @@ class SkillsController extends Controller
         $isIndia = Helper::isIndia();
         $curr = Helper::currentCurrency();
 
-        // AJAX response for live filter search and infinite scroll pagination
+        // AJAX response for live filter search, tab switch, and infinite scroll pagination
         if ($request->ajax()) {
-            $cardsHtml = '';
-            foreach ($skills as $skill) {
-                $cardsHtml .= view('default.skills.partials.card', compact('skill', 'canDownload'))->render();
-            }
-
-            return response()->json([
-                'html' => view('default.skills.partials.grid', compact('skills', 'canDownload'))->render(),
-                'items_html' => $cardsHtml,
+            $isAppend = $request->boolean('append');
+            $payload = [
+                'type' => $activeType,
                 'has_more' => $skills->hasMorePages(),
                 'next_page' => $skills->hasMorePages() ? $skills->currentPage() + 1 : null,
                 'current_page' => $skills->currentPage(),
                 'total' => $skills->total(),
-                'pagination' => (string) $skills->links(),
-            ]);
+            ];
+
+            if ($isAppend) {
+                $cardsHtml = '';
+                foreach ($skills as $skill) {
+                    $cardsHtml .= view('default.skills.partials.card', compact('skill', 'canDownload'))->render();
+                }
+                $payload['items_html'] = $cardsHtml;
+            } else {
+                $payload['html'] = view('default.skills.partials.grid', compact('skills', 'canDownload'))->render();
+            }
+
+            return response()->json($payload);
         }
 
         $categories = SkillCategory::active()->get();
-        $featuredSkills = Skill::published()->featured()->take(4)->get();
-        $primaryFeaturedSkill = Skill::published()->where('slug', 'festive-commercial-packshot-studio')->first() ?: Skill::published()->first();
         $platforms = Skill::published()->select('ai_platform')->distinct()->pluck('ai_platform');
 
         // Retrieve the 9 Showcase Hero Cards
@@ -152,9 +162,8 @@ class SkillsController extends Controller
         return view('default.skills.index', compact(
             'pageSettings',
             'skills',
+            'activeType',
             'categories',
-            'featuredSkills',
-            'primaryFeaturedSkill',
             'platforms',
             'canDownload',
             'isIndia',

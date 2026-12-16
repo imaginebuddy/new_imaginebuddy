@@ -2021,17 +2021,14 @@ html[data-bs-theme="light"] .imaginebuddy-verified-badge i,
         </h2>
         <p class="imaginebuddy-subheading mx-auto" style="max-width: 600px; font-size: 1.05rem;">Every image and video you see here was created using this skill pack. Explore the results, choose a skill, and start creating your own.</p>
 
-        <!-- Category Type Toggles (All / Image / Video) -->
-        <div class="d-flex flex-wrap justify-content-center gap-2 mt-3 mt-md-4" id="skills-category-tabs">
-          <a class="imaginebuddy-tab-pill filter-type-btn {{ !request('type') ? 'active' : '' }}" href="javascript:void(0)" data-type="">
-            All Skills ({{ $skills->total() }})
-          </a>
-          <a class="imaginebuddy-tab-pill filter-type-btn {{ request('type') == 'image' ? 'active' : '' }}" href="javascript:void(0)" data-type="image">
+        <!-- Category Type Toggles (Image / Video) -->
+        <div class="d-flex flex-wrap justify-content-center gap-2 mt-3 mt-md-4" id="skills-category-tabs" role="tablist" aria-label="Skill type">
+          <button type="button" role="tab" aria-selected="{{ ($activeType ?? 'image') === 'image' ? 'true' : 'false' }}" class="imaginebuddy-tab-pill filter-type-btn {{ ($activeType ?? 'image') === 'image' ? 'active' : '' }}" data-type="image">
             <i class="bi bi-image me-1"></i> Image Skills
-          </a>
-          <a class="imaginebuddy-tab-pill filter-type-btn {{ request('type') == 'video' ? 'active' : '' }}" href="javascript:void(0)" data-type="video">
+          </button>
+          <button type="button" role="tab" aria-selected="{{ ($activeType ?? 'image') === 'video' ? 'true' : 'false' }}" class="imaginebuddy-tab-pill filter-type-btn {{ ($activeType ?? 'image') === 'video' ? 'active' : '' }}" data-type="video">
             <i class="bi bi-camera-reels me-1"></i> Video Skills
-          </a>
+          </button>
         </div>
 
       </div>
@@ -2046,8 +2043,7 @@ html[data-bs-theme="light"] .imaginebuddy-verified-badge i,
         $selectedCatLabel = $selectedCatObj ? $selectedCatObj->name : 'All Categories';
         $activeCatSlug = $selectedCatObj ? $selectedCatObj->slug : 'all';
 
-        $hasAnyActiveFilter = request()->filled('type')
-            || ($activeCatSlug !== 'all')
+        $hasAnyActiveFilter = ($activeCatSlug !== 'all')
             || (request('platform', 'all') !== 'all')
             || (request('sort', 'newest') !== 'newest')
             || request()->filled('q');
@@ -3115,7 +3111,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const modalContent = document.getElementById('quickViewModalContent');
 
     let currentFilters = {
-        type: "{{ request('type', '') }}",
+        type: "{{ $activeType ?? 'image' }}",
         category: "{{ request('category', 'all') }}",
         platform: "{{ request('platform', 'all') }}",
         sort: "{{ request('sort', 'newest') }}",
@@ -3123,8 +3119,103 @@ document.addEventListener('DOMContentLoaded', function () {
     };
 
     let searchTimer = null;
-
+    let activeFetchController = null;
     let skillsScroller = null;
+
+    // Independent per-tab state cache (preserves loaded DOM nodes & pagination state)
+    const tabCache = {
+        image: null,
+        video: null
+    };
+
+    function getFilterKey() {
+        return JSON.stringify({
+            category: currentFilters.category || 'all',
+            platform: currentFilters.platform || 'all',
+            sort: currentFilters.sort || 'newest',
+            q: currentFilters.q || ''
+        });
+    }
+
+    function buildSkillsUrl(page, isAppend) {
+        const params = new URLSearchParams();
+        if (currentFilters.type === 'video') {
+            params.set('type', 'video');
+        } else if (page || isAppend) {
+            params.set('type', currentFilters.type || 'image');
+        }
+        if (currentFilters.category && currentFilters.category !== 'all') params.set('category', currentFilters.category);
+        if (currentFilters.platform && currentFilters.platform !== 'all') params.set('platform', currentFilters.platform);
+        if (currentFilters.sort && currentFilters.sort !== 'newest') params.set('sort', currentFilters.sort);
+        if (currentFilters.q) params.set('q', currentFilters.q);
+        if (page && Number(page) > 1) params.set('page', String(page));
+        if (isAppend) params.set('append', '1');
+        return window.location.pathname + (params.toString() ? '?' + params.toString() : '');
+    }
+
+    function snapshotTabState(tabType) {
+        const gridEl = document.getElementById('skillsFlexGrid');
+        if (!gridEl || !skillsScroller) return;
+
+        const fragment = document.createDocumentFragment();
+        while (gridEl.firstChild) {
+            fragment.appendChild(gridEl.firstChild);
+        }
+
+        const paginationEl = document.getElementById('skillsPaginationWrapper');
+        tabCache[tabType] = {
+            fragment: fragment,
+            paginationHtml: paginationEl ? paginationEl.innerHTML : '',
+            currentPage: skillsScroller.state.currentPage,
+            hasMore: skillsScroller.state.hasMore,
+            nextPage: skillsScroller.state.nextPage,
+            loadedMore: skillsScroller.state.loadedMore,
+            filterKey: getFilterKey()
+        };
+    }
+
+    function restoreTabState(tabType) {
+        const cached = tabCache[tabType];
+        const gridEl = document.getElementById('skillsFlexGrid');
+        if (!cached || !gridEl) return false;
+
+        if (cached.filterKey !== getFilterKey()) {
+            tabCache[tabType] = null;
+            return false;
+        }
+
+        gridEl.innerHTML = '';
+        gridEl.appendChild(cached.fragment);
+        tabCache[tabType] = null;
+
+        const paginationEl = document.getElementById('skillsPaginationWrapper');
+        if (paginationEl) {
+            paginationEl.innerHTML = cached.paginationHtml;
+        }
+
+        if (skillsScroller) {
+            skillsScroller.reset({
+                currentPage: cached.currentPage,
+                hasMore: cached.hasMore,
+                nextPage: cached.nextPage
+            });
+            skillsScroller.state.loadedMore = Boolean(cached.loadedMore);
+            skillsScroller._syncUiState();
+        }
+
+        const endResults = document.getElementById('skillsEndOfResults');
+        if (endResults) {
+            const hasItems = gridEl.querySelectorAll('.skill-card-masonry-item').length > 0;
+            endResults.classList.toggle('d-none', cached.hasMore || !hasItems);
+        }
+
+        window.history.replaceState(null, '', buildSkillsUrl(null, false));
+        bindQuickViewButtons();
+        if (typeof window.initSkillCardAspects === 'function') {
+            window.initSkillCardAspects(gridEl);
+        }
+        return true;
+    }
 
     function initSkillsInfiniteScroll() {
         if (!window.ImagineInfiniteScroll || !document.getElementById('skillsFlexGrid')) return;
@@ -3146,7 +3237,10 @@ document.addEventListener('DOMContentLoaded', function () {
             currentPage: {{ $skills->currentPage() }},
             hasMore: {{ $skills->hasMorePages() ? 'true' : 'false' }},
             nextPage: {{ $skills->hasMorePages() ? ($skills->currentPage() + 1) : 'null' }},
-            rootMargin: '650px 0px 650px 0px',
+            rootMargin: '300px 0px 300px 0px',
+            buildUrl: function(page) {
+                return buildSkillsUrl(page, true);
+            },
             onAfterAppend: function() {
                 bindQuickViewButtons();
                 if (typeof window.initSkillCardAspects === 'function') {
@@ -3158,7 +3252,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
     initSkillsInfiniteScroll();
 
-    function fetchSkills() {
+    function fetchSkills(options) {
+        const opts = options || {};
         updateResetButtonState();
         if (loader) loader.classList.remove('d-none');
         if (gridContent) gridContent.style.opacity = '0.4';
@@ -3166,17 +3261,20 @@ document.addEventListener('DOMContentLoaded', function () {
         const endResults = document.getElementById('skillsEndOfResults');
         if (endResults) endResults.classList.add('d-none');
 
-        const params = new URLSearchParams();
-        if (currentFilters.type) params.set('type', currentFilters.type);
-        if (currentFilters.category && currentFilters.category !== 'all') params.set('category', currentFilters.category);
-        if (currentFilters.platform && currentFilters.platform !== 'all') params.set('platform', currentFilters.platform);
-        if (currentFilters.sort && currentFilters.sort !== 'newest') params.set('sort', currentFilters.sort);
-        if (currentFilters.q) params.set('q', currentFilters.q);
+        if (activeFetchController) {
+            activeFetchController.abort();
+        }
+        activeFetchController = 'AbortController' in window ? new AbortController() : null;
 
-        const newUrl = window.location.pathname + (params.toString() ? '?' + params.toString() : '');
-        window.history.pushState(null, '', newUrl);
+        const historyUrl = buildSkillsUrl(null, false);
+        if (!opts.skipHistory) {
+            window.history.pushState(null, '', historyUrl);
+        }
 
-        fetch(newUrl, {
+        const requestUrl = buildSkillsUrl(1, false);
+
+        fetch(requestUrl, {
+            signal: activeFetchController ? activeFetchController.signal : undefined,
             headers: {
                 'X-Requested-With': 'XMLHttpRequest',
                 'Accept': 'application/json'
@@ -3200,11 +3298,8 @@ document.addEventListener('DOMContentLoaded', function () {
             }
             if (loader) loader.classList.add('d-none');
             if (endResults) {
-                if (data.has_more) {
-                    endResults.classList.add('d-none');
-                } else {
-                    endResults.classList.remove('d-none');
-                }
+                const hasItems = document.querySelectorAll('#skillsFlexGrid .skill-card-masonry-item').length > 0;
+                endResults.classList.toggle('d-none', Boolean(data.has_more) || !hasItems);
             }
             bindQuickViewButtons();
             if (typeof window.initSkillCardAspects === 'function') {
@@ -3212,19 +3307,34 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         })
         .catch(err => {
+            if (err && err.name === 'AbortError') return;
             if (gridContent) gridContent.style.opacity = '1';
             if (loader) loader.classList.add('d-none');
             console.error('Skills load error:', err);
         });
     }
 
-    // Type Tabs
+    // Type Tabs (Image Skills / Video Skills)
     typeButtons.forEach(btn => {
         btn.addEventListener('click', function () {
-            typeButtons.forEach(b => b.classList.remove('active'));
-            this.classList.add('active');
-            currentFilters.type = this.dataset.type;
-            fetchSkills();
+            const nextType = this.dataset.type || 'image';
+            if (currentFilters.type === nextType) return;
+
+            const prevType = currentFilters.type;
+            snapshotTabState(prevType);
+
+            typeButtons.forEach(b => {
+                const isTarget = b === this;
+                b.classList.toggle('active', isTarget);
+                b.setAttribute('aria-selected', isTarget ? 'true' : 'false');
+            });
+
+            currentFilters.type = nextType;
+            updateResetButtonState();
+
+            if (!restoreTabState(nextType)) {
+                fetchSkills();
+            }
         });
     });
 
@@ -3367,7 +3477,6 @@ document.addEventListener('DOMContentLoaded', function () {
     function updateResetButtonState() {
         if (!resetFiltersBtn) return;
         const hasActive = Boolean(
-            currentFilters.type ||
             (currentFilters.category && currentFilters.category !== 'all') ||
             (currentFilters.platform && currentFilters.platform !== 'all') ||
             (currentFilters.sort && currentFilters.sort !== 'newest') ||
@@ -3381,16 +3490,15 @@ document.addEventListener('DOMContentLoaded', function () {
         resetFiltersBtn.addEventListener('click', function () {
             if (this.disabled) return;
             currentFilters = {
-                type: '',
+                type: currentFilters.type || 'image',
                 category: 'all',
                 platform: 'all',
                 sort: 'newest',
                 q: ''
             };
+            tabCache.image = null;
+            tabCache.video = null;
             if (searchInput) searchInput.value = '';
-            typeButtons.forEach(btn => {
-                btn.classList.toggle('active', (btn.dataset.type || '') === '');
-            });
             allFilterDropdowns.forEach(item => item.reset());
             updateResetButtonState();
             fetchSkills();
@@ -3419,6 +3527,8 @@ document.addEventListener('DOMContentLoaded', function () {
     // Quick View Modal Handler
     function bindQuickViewButtons() {
         document.querySelectorAll('.quick-view-btn').forEach(btn => {
+            if (btn.dataset.qvBound === '1') return;
+            btn.dataset.qvBound = '1';
             btn.addEventListener('click', function () {
                 const skillId = this.dataset.skillId;
                 if (!modalContent) return;

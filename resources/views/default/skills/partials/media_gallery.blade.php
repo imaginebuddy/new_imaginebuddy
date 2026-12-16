@@ -176,16 +176,27 @@
                      style="height: 100%; width: 100%;">
                     <a href="{{ url('skills/' . $skill->slug) }}" class="d-block w-100 h-100 text-decoration-none position-relative overflow-hidden skill-card-media-link" style="display: flex; align-items: center; justify-content: center; background-color: transparent;">
                         @if ($isVid)
-                            <video src="{{ $src }}#t=0.001" 
-                                   @if ($hasValidPoster) poster="{{ $posterImage }}" @endif
-                                   preload="{{ $idx === 0 ? 'metadata' : 'none' }}" 
-                                   muted 
-                                   playsinline 
-                                   loop
-                                   class="w-100 h-100 d-block skill-gallery-video skill-card-video" 
-                                   style="object-fit: contain; pointer-events: none;" 
-                                   onloadedmetadata="if(window.detectSkillVideoAspect) window.detectSkillVideoAspect(this);">
-                            </video>
+                            @php
+                                $videoThumbSrc = $hasValidPoster ? $posterImage : ($skill->cover_image_url ?? '');
+                            @endphp
+                            @if (!empty($videoThumbSrc))
+                                <img src="{{ $videoThumbSrc }}"
+                                     alt="{{ $item->title ?? $skill->title }} - Video Preview"
+                                     class="w-100 h-100 d-block skill-gallery-img"
+                                     style="object-fit: contain;"
+                                     onload="if(window.detectSkillCardAspect) window.detectSkillCardAspect(this);"
+                                     loading="lazy"
+                                     decoding="async">
+                            @else
+                                <video data-src="{{ $src }}#t=0.001"
+                                       preload="none"
+                                       muted
+                                       playsinline
+                                       loop
+                                       class="w-100 h-100 d-block skill-gallery-video skill-card-video"
+                                       style="object-fit: contain; pointer-events: none;">
+                                </video>
+                            @endif
                             
                             <div class="skill-video-play-badge position-absolute top-50 start-50 translate-middle rounded-circle d-flex align-items-center justify-content-center shadow-lg" 
                                  style="width: 46px; height: 46px; pointer-events: none; border: 2px solid rgba(255, 255, 255, 0.4); background: rgba(15, 23, 42, 0.75); backdrop-filter: blur(8px); transition: transform 0.2s ease, opacity 0.2s ease;">
@@ -202,7 +213,8 @@
                                  style="object-fit: contain;" 
                                  onload="if(window.detectSkillCardAspect) window.detectSkillCardAspect(this);"
                                  onerror="this.onerror=null; this.src='{{ $skill->cover_image_url }}';"
-                                 loading="{{ $idx === 0 ? 'eager' : 'lazy' }}">
+                                 loading="lazy"
+                                 decoding="async">
                         @endif
                     </a>
                 </div>
