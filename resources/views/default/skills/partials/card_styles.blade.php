@@ -88,10 +88,11 @@ html[data-bs-theme="dark"] .skill-card-wrapper:hover {
 .skills-masonry-grid:not(:has(> .skill-card-masonry-item:nth-child(6))) {
   display: grid !important;
   grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-  gap: 1.25rem !important;
-  align-items: start !important;
   column-count: unset !important;
-  column-gap: normal !important;
+  gap: 1.25rem !important;
+  row-gap: 1.25rem !important;
+  column-gap: 1.25rem !important;
+  align-items: start !important;
 }
 
 #skillsFlexGrid:not(:has(> .skill-card-masonry-item:nth-child(6))) > .skill-card-masonry-item,
