@@ -4,15 +4,19 @@ namespace App\Http\Controllers;
 
 use App\Models\Skill;
 use App\Models\SkillHeroCard;
+use App\Services\SkillMediaStorageService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
 use Exception;
 
 class AdminSkillsHeroController extends Controller
 {
-    public function __construct()
+    protected SkillMediaStorageService $mediaStorage;
+
+    public function __construct(SkillMediaStorageService $mediaStorage)
     {
         $this->middleware('auth');
+        $this->mediaStorage = $mediaStorage;
     }
 
     protected function checkAdminAccess()
@@ -81,11 +85,6 @@ class AdminSkillsHeroController extends Controller
             'hero_sort_orders.*' => 'nullable|integer',
         ]);
 
-        $heroDir = public_path('uploads/skills/hero');
-        if (!File::exists($heroDir)) {
-            File::makeDirectory($heroDir, 0755, true);
-        }
-
         // Handle Bulk Upload if provided (assigns sequentially to positions 1 through 9)
         if ($request->hasFile('bulk_images')) {
             $bulkFiles = $request->file('bulk_images');
@@ -94,19 +93,20 @@ class AdminSkillsHeroController extends Controller
                 if ($pos > 9) break;
 
                 $card = SkillHeroCard::firstOrNew(['position' => $pos]);
-                $fileName = 'hero-card-pos-' . $pos . '-' . time() . '-' . uniqid() . '.' . $bFile->getClientOriginalExtension();
-                $bFile->move($heroDir, $fileName);
-                $relPath = 'uploads/skills/hero/' . $fileName;
+                if (!empty($card->image_path) && str_contains($card->image_path, 'uploads/skills/hero/')) {
+                    $this->mediaStorage->deletePath($card->image_path);
+                }
 
-                $size = @getimagesize($heroDir . '/' . $fileName);
-                $width = $size ? $size[0] : null;
-                $height = $size ? $size[1] : null;
-                $aspectRatio = ($width && $height) ? round($width / $height, 2) : null;
+                $res = $this->mediaStorage->uploadImage(
+                    $bFile,
+                    'hero',
+                    'hero-card-pos-' . $pos . '-' . time() . '-' . uniqid()
+                );
 
-                $card->image_path = $relPath;
-                $card->width = $width;
-                $card->height = $height;
-                $card->aspect_ratio = $aspectRatio;
+                $card->image_path = $res['file_path'];
+                $card->width = $res['width'];
+                $card->height = $res['height'];
+                $card->aspect_ratio = $res['aspect_ratio'];
                 $card->sort_order = $pos;
                 $card->is_active = true;
                 $card->save();
@@ -128,23 +128,20 @@ class AdminSkillsHeroController extends Controller
             if ($request->hasFile("hero_images.{$pos}")) {
                 $file = $request->file("hero_images.{$pos}");
                 if ($file->isValid()) {
-                    // Remove old image if stored in hero upload directory
                     if (!empty($card->image_path) && str_contains($card->image_path, 'uploads/skills/hero/')) {
-                        $oldPath = public_path($card->image_path);
-                        if (File::exists($oldPath)) {
-                            @File::delete($oldPath);
-                        }
+                        $this->mediaStorage->deletePath($card->image_path);
                     }
 
-                    $fileName = 'hero-card-pos-' . $pos . '-' . time() . '.' . $file->getClientOriginalExtension();
-                    $file->move($heroDir, $fileName);
-                    $relPath = 'uploads/skills/hero/' . $fileName;
+                    $res = $this->mediaStorage->uploadImage(
+                        $file,
+                        'hero',
+                        'hero-card-pos-' . $pos . '-' . time()
+                    );
 
-                    $size = @getimagesize($heroDir . '/' . $fileName);
-                    $card->image_path = $relPath;
-                    $card->width = $size ? $size[0] : null;
-                    $card->height = $size ? $size[1] : null;
-                    $card->aspect_ratio = ($card->width && $card->height) ? round($card->width / $card->height, 2) : null;
+                    $card->image_path = $res['file_path'];
+                    $card->width = $res['width'];
+                    $card->height = $res['height'];
+                    $card->aspect_ratio = $res['aspect_ratio'];
                 }
             }
 
@@ -182,10 +179,7 @@ class AdminSkillsHeroController extends Controller
         $card = SkillHeroCard::findOrFail($id);
 
         if (!empty($card->image_path) && str_contains($card->image_path, 'uploads/skills/hero/')) {
-            $fPath = public_path($card->image_path);
-            if (File::exists($fPath)) {
-                @File::delete($fPath);
-            }
+            $this->mediaStorage->deletePath($card->image_path);
         }
 
         // Reset to default deck item

@@ -6,6 +6,7 @@ use App\Models\Skill;
 use App\Models\SkillCategory;
 use App\Models\SkillMedia;
 use App\Models\SkillDownload;
+use App\Services\SkillMediaStorageService;
 use App\Services\SkillZipVaultService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -15,11 +16,13 @@ use Exception;
 class AdminSkillsController extends Controller
 {
     protected SkillZipVaultService $vaultService;
+    protected SkillMediaStorageService $mediaStorage;
 
-    public function __construct(SkillZipVaultService $vaultService)
+    public function __construct(SkillZipVaultService $vaultService, SkillMediaStorageService $mediaStorage)
     {
         $this->middleware('auth');
         $this->vaultService = $vaultService;
+        $this->mediaStorage = $mediaStorage;
     }
 
     protected function checkAdminAccess()
@@ -135,28 +138,32 @@ class AdminSkillsController extends Controller
                 $slug = $originalSlug . '-' . $counter++;
             }
 
-            // Handle cover image upload
+            // Handle cover image upload (optimized WebP + S3/CloudFront when enabled)
             $coverFileName = '';
+            $coverMeta = null;
             if ($request->hasFile('cover_image')) {
-                $coverDir = public_path('uploads/skills/covers');
-                if (!File::exists($coverDir)) {
-                    File::makeDirectory($coverDir, 0755, true);
-                }
-                $coverFileName = $slug . '-cover-' . time() . '.' . $request->file('cover_image')->getClientOriginalExtension();
-                $request->file('cover_image')->move($coverDir, $coverFileName);
+                $coverMeta = $this->mediaStorage->uploadImage(
+                    $request->file('cover_image'),
+                    'covers',
+                    $slug . '-cover-' . time()
+                );
+                $coverFileName = $coverMeta['storage'] === 's3'
+                    ? $coverMeta['file_path']
+                    : basename($coverMeta['file_path']);
             }
 
             // Handle legacy preview images upload
             $previewPaths = [];
+            $previewMetas = [];
             if ($request->hasFile('preview_images')) {
-                $previewDir = public_path('uploads/skills/previews');
-                if (!File::exists($previewDir)) {
-                    File::makeDirectory($previewDir, 0755, true);
-                }
                 foreach ($request->file('preview_images') as $idx => $previewFile) {
-                    $pFileName = $slug . '-prev-' . $idx . '-' . time() . '.' . $previewFile->getClientOriginalExtension();
-                    $previewFile->move($previewDir, $pFileName);
-                    $previewPaths[] = 'uploads/skills/previews/' . $pFileName;
+                    $pMeta = $this->mediaStorage->uploadImage(
+                        $previewFile,
+                        'previews',
+                        $slug . '-prev-' . $idx . '-' . time()
+                    );
+                    $previewPaths[] = $pMeta['file_path'];
+                    $previewMetas[] = $pMeta;
                 }
             }
 
@@ -186,37 +193,19 @@ class AdminSkillsController extends Controller
                 'sort_order' => $request->sort_order ?: 0,
             ]);
 
-            // Process Example Media Gallery items
-            $mediaDir = public_path('uploads/skills/media');
-            if (!File::exists($mediaDir)) {
-                File::makeDirectory($mediaDir, 0755, true);
-            }
-
             $sortIdx = 0;
 
             // Auto-seed primary cover into gallery items
-            if (!empty($coverFileName)) {
-                $coverFullPath = public_path('uploads/skills/covers/' . $coverFileName);
-                $width = null;
-                $height = null;
-                $aspectRatio = null;
-                if (File::exists($coverFullPath)) {
-                    $size = @getimagesize($coverFullPath);
-                    if ($size && $size[1] > 0) {
-                        $width = $size[0];
-                        $height = $size[1];
-                        $aspectRatio = round($width / $height, 2);
-                    }
-                }
+            if (!empty($coverMeta)) {
                 SkillMedia::create([
                     'skill_id' => $skill->id,
                     'media_type' => 'image',
-                    'file_path' => 'uploads/skills/covers/' . $coverFileName,
-                    'thumbnail_path' => 'uploads/skills/covers/' . $coverFileName,
+                    'file_path' => $coverMeta['file_path'],
+                    'thumbnail_path' => $coverMeta['thumbnail_path'],
                     'title' => 'Master Concept View',
-                    'width' => $width,
-                    'height' => $height,
-                    'aspect_ratio' => $aspectRatio,
+                    'width' => $coverMeta['width'],
+                    'height' => $coverMeta['height'],
+                    'aspect_ratio' => $coverMeta['aspect_ratio'],
                     'sort_order' => $sortIdx++,
                 ]);
             }
@@ -230,62 +219,55 @@ class AdminSkillsController extends Controller
                     $ext = strtolower($mediaFile->getClientOriginalExtension());
                     $isVideo = in_array($ext, ['mp4', 'webm', 'mov']);
                     $mediaType = $isVideo ? 'video' : 'image';
-                    $mFileName = $slug . '-gallery-' . $sortIdx . '-' . time() . '.' . $ext;
-                    $mediaFile->move($mediaDir, $mFileName);
-                    $relPath = 'uploads/skills/media/' . $mFileName;
-
-                    $width = null;
-                    $height = null;
-                    $aspectRatio = null;
-                    if (!$isVideo) {
-                        $size = @getimagesize($mediaDir . '/' . $mFileName);
-                        if ($size && $size[1] > 0) {
-                            $width = $size[0];
-                            $height = $size[1];
-                            $aspectRatio = round($width / $height, 2);
-                        }
-                    }
-
                     $title = !empty($titles[$mIdx]) ? $titles[$mIdx] : ($isVideo ? 'Motion Preview' : 'Angle Variation ' . $sortIdx);
 
-                    SkillMedia::create([
-                        'skill_id' => $skill->id,
-                        'media_type' => $mediaType,
-                        'file_path' => $relPath,
-                        'thumbnail_path' => $isVideo ? null : $relPath,
-                        'title' => $title,
-                        'width' => $width,
-                        'height' => $height,
-                        'aspect_ratio' => $aspectRatio,
-                        'sort_order' => $sortIdx++,
-                    ]);
+                    if ($isVideo) {
+                        $mFileName = $slug . '-gallery-' . $sortIdx . '-' . time() . '.' . $ext;
+                        $res = $this->mediaStorage->uploadVideo($mediaFile, 'media', $mFileName);
+                        SkillMedia::create([
+                            'skill_id' => $skill->id,
+                            'media_type' => 'video',
+                            'file_path' => $res['file_path'],
+                            'thumbnail_path' => null,
+                            'title' => $title,
+                            'width' => null,
+                            'height' => null,
+                            'aspect_ratio' => null,
+                            'sort_order' => $sortIdx++,
+                        ]);
+                    } else {
+                        $res = $this->mediaStorage->uploadImage(
+                            $mediaFile,
+                            'media',
+                            $slug . '-gallery-' . $sortIdx . '-' . time()
+                        );
+                        SkillMedia::create([
+                            'skill_id' => $skill->id,
+                            'media_type' => 'image',
+                            'file_path' => $res['file_path'],
+                            'thumbnail_path' => $res['thumbnail_path'],
+                            'title' => $title,
+                            'width' => $res['width'],
+                            'height' => $res['height'],
+                            'aspect_ratio' => $res['aspect_ratio'],
+                            'sort_order' => $sortIdx++,
+                        ]);
+                    }
                 }
             }
 
             // Also add any legacy preview images into gallery if provided
-            if (!empty($previewPaths)) {
-                foreach ($previewPaths as $pPath) {
-                    $pFullPath = public_path($pPath);
-                    $width = null;
-                    $height = null;
-                    $aspectRatio = null;
-                    if (File::exists($pFullPath)) {
-                        $size = @getimagesize($pFullPath);
-                        if ($size && $size[1] > 0) {
-                            $width = $size[0];
-                            $height = $size[1];
-                            $aspectRatio = round($width / $height, 2);
-                        }
-                    }
+            if (!empty($previewMetas)) {
+                foreach ($previewMetas as $pMeta) {
                     SkillMedia::create([
                         'skill_id' => $skill->id,
                         'media_type' => 'image',
-                        'file_path' => $pPath,
-                        'thumbnail_path' => $pPath,
+                        'file_path' => $pMeta['file_path'],
+                        'thumbnail_path' => $pMeta['thumbnail_path'],
                         'title' => 'Variation ' . $sortIdx,
-                        'width' => $width,
-                        'height' => $height,
-                        'aspect_ratio' => $aspectRatio,
+                        'width' => $pMeta['width'],
+                        'height' => $pMeta['height'],
+                        'aspect_ratio' => $pMeta['aspect_ratio'],
                         'sort_order' => $sortIdx++,
                     ]);
                 }
@@ -367,22 +349,35 @@ class AdminSkillsController extends Controller
 
         $coverFileName = $skill->cover_image;
         if ($request->hasFile('cover_image')) {
-            $coverDir = public_path('uploads/skills/covers');
-            if (!File::exists($coverDir)) {
-                File::makeDirectory($coverDir, 0755, true);
+            if (!empty($skill->cover_image)) {
+                $oldCover = str_starts_with($skill->cover_image, 'http')
+                    ? $skill->cover_image
+                    : ('uploads/skills/covers/' . $skill->cover_image);
+                $this->mediaStorage->deletePath($oldCover);
             }
-            if (!empty($skill->cover_image) && File::exists($coverDir . '/' . $skill->cover_image)) {
-                @File::delete($coverDir . '/' . $skill->cover_image);
-            }
-            $coverFileName = $slug . '-cover-' . time() . '.' . $request->file('cover_image')->getClientOriginalExtension();
-            $request->file('cover_image')->move($coverDir, $coverFileName);
+
+            $coverMeta = $this->mediaStorage->uploadImage(
+                $request->file('cover_image'),
+                'covers',
+                $slug . '-cover-' . time()
+            );
+            $coverFileName = $coverMeta['storage'] === 's3'
+                ? $coverMeta['file_path']
+                : basename($coverMeta['file_path']);
 
             // Update first media item if it matches old cover
             $firstMedia = $skill->media()->orderBy('sort_order', 'asc')->first();
             if ($firstMedia && str_contains($firstMedia->file_path, 'covers/')) {
+                $this->mediaStorage->deletePath($firstMedia->file_path);
+                if ($firstMedia->thumbnail_path && $firstMedia->thumbnail_path !== $firstMedia->file_path) {
+                    $this->mediaStorage->deletePath($firstMedia->thumbnail_path);
+                }
                 $firstMedia->update([
-                    'file_path' => 'uploads/skills/covers/' . $coverFileName,
-                    'thumbnail_path' => 'uploads/skills/covers/' . $coverFileName,
+                    'file_path' => $coverMeta['file_path'],
+                    'thumbnail_path' => $coverMeta['thumbnail_path'],
+                    'width' => $coverMeta['width'],
+                    'height' => $coverMeta['height'],
+                    'aspect_ratio' => $coverMeta['aspect_ratio'],
                 ]);
             }
         }
@@ -393,23 +388,20 @@ class AdminSkillsController extends Controller
             foreach ($request->remove_previews as $removePath) {
                 if (($key = array_search($removePath, $previewPaths)) !== false) {
                     unset($previewPaths[$key]);
-                    if (File::exists(public_path($removePath))) {
-                        @File::delete(public_path($removePath));
-                    }
+                    $this->mediaStorage->deletePath($removePath);
                 }
             }
             $previewPaths = array_values($previewPaths);
         }
 
         if ($request->hasFile('preview_images')) {
-            $previewDir = public_path('uploads/skills/previews');
-            if (!File::exists($previewDir)) {
-                File::makeDirectory($previewDir, 0755, true);
-            }
             foreach ($request->file('preview_images') as $idx => $previewFile) {
-                $pFileName = $slug . '-prev-' . $idx . '-' . time() . '.' . $previewFile->getClientOriginalExtension();
-                $previewFile->move($previewDir, $pFileName);
-                $previewPaths[] = 'uploads/skills/previews/' . $pFileName;
+                $pMeta = $this->mediaStorage->uploadImage(
+                    $previewFile,
+                    'previews',
+                    $slug . '-prev-' . $idx . '-' . time()
+                );
+                $previewPaths[] = $pMeta['file_path'];
             }
         }
 
@@ -419,11 +411,9 @@ class AdminSkillsController extends Controller
                 ->whereIn('id', $request->remove_media_ids)
                 ->get();
             foreach ($toDelete as $delItem) {
-                if (!empty($delItem->file_path) && !str_starts_with($delItem->file_path, 'http')) {
-                    $fPath = public_path($delItem->file_path);
-                    if (File::exists($fPath)) {
-                        @File::delete($fPath);
-                    }
+                $this->mediaStorage->deletePath($delItem->file_path);
+                if ($delItem->thumbnail_path && $delItem->thumbnail_path !== $delItem->file_path) {
+                    $this->mediaStorage->deletePath($delItem->thumbnail_path);
                 }
                 $delItem->delete();
             }
@@ -443,11 +433,6 @@ class AdminSkillsController extends Controller
         }
 
         // Handle Example Media: Upload new items
-        $mediaDir = public_path('uploads/skills/media');
-        if (!File::exists($mediaDir)) {
-            File::makeDirectory($mediaDir, 0755, true);
-        }
-
         $maxOrder = SkillMedia::where('skill_id', $skill->id)->max('sort_order') ?? 0;
         $nextOrder = $maxOrder + 1;
 
@@ -458,36 +443,40 @@ class AdminSkillsController extends Controller
 
                 $ext = strtolower($mediaFile->getClientOriginalExtension());
                 $isVideo = in_array($ext, ['mp4', 'webm', 'mov']);
-                $mediaType = $isVideo ? 'video' : 'image';
-                $mFileName = $slug . '-gallery-' . $nextOrder . '-' . time() . '.' . $ext;
-                $mediaFile->move($mediaDir, $mFileName);
-                $relPath = 'uploads/skills/media/' . $mFileName;
-
-                $width = null;
-                $height = null;
-                $aspectRatio = null;
-                if (!$isVideo) {
-                    $size = @getimagesize($mediaDir . '/' . $mFileName);
-                    if ($size && $size[1] > 0) {
-                        $width = $size[0];
-                        $height = $size[1];
-                        $aspectRatio = round($width / $height, 2);
-                    }
-                }
-
                 $title = !empty($titles[$mIdx]) ? $titles[$mIdx] : ($isVideo ? 'Motion Preview' : 'Angle Variation ' . $nextOrder);
 
-                SkillMedia::create([
-                    'skill_id' => $skill->id,
-                    'media_type' => $mediaType,
-                    'file_path' => $relPath,
-                    'thumbnail_path' => $isVideo ? null : $relPath,
-                    'title' => $title,
-                    'width' => $width,
-                    'height' => $height,
-                    'aspect_ratio' => $aspectRatio,
-                    'sort_order' => $nextOrder++,
-                ]);
+                if ($isVideo) {
+                    $mFileName = $slug . '-gallery-' . $nextOrder . '-' . time() . '.' . $ext;
+                    $res = $this->mediaStorage->uploadVideo($mediaFile, 'media', $mFileName);
+                    SkillMedia::create([
+                        'skill_id' => $skill->id,
+                        'media_type' => 'video',
+                        'file_path' => $res['file_path'],
+                        'thumbnail_path' => null,
+                        'title' => $title,
+                        'width' => null,
+                        'height' => null,
+                        'aspect_ratio' => null,
+                        'sort_order' => $nextOrder++,
+                    ]);
+                } else {
+                    $res = $this->mediaStorage->uploadImage(
+                        $mediaFile,
+                        'media',
+                        $slug . '-gallery-' . $nextOrder . '-' . time()
+                    );
+                    SkillMedia::create([
+                        'skill_id' => $skill->id,
+                        'media_type' => 'image',
+                        'file_path' => $res['file_path'],
+                        'thumbnail_path' => $res['thumbnail_path'],
+                        'title' => $title,
+                        'width' => $res['width'],
+                        'height' => $res['height'],
+                        'aspect_ratio' => $res['aspect_ratio'],
+                        'sort_order' => $nextOrder++,
+                    ]);
+                }
             }
         }
 
@@ -547,11 +536,9 @@ class AdminSkillsController extends Controller
         $this->checkAdminAccess();
         $media = SkillMedia::where('skill_id', $skillId)->findOrFail($mediaId);
 
-        if (!empty($media->file_path) && !str_starts_with($media->file_path, 'http')) {
-            $fPath = public_path($media->file_path);
-            if (File::exists($fPath)) {
-                @File::delete($fPath);
-            }
+        $this->mediaStorage->deletePath($media->file_path);
+        if ($media->thumbnail_path && $media->thumbnail_path !== $media->file_path) {
+            $this->mediaStorage->deletePath($media->thumbnail_path);
         }
         $media->delete();
 

@@ -14,6 +14,7 @@ return [
     */
 
     'default' => env('FILESYSTEM_DRIVER', 'default'),
+    'skills_howto_video_url' => env('SKILLS_HOWTO_VIDEO_URL'),
 
     /*
     |--------------------------------------------------------------------------
@@ -57,6 +58,9 @@ return [
             'bucket' => env('AWS_BUCKET'),
             'url' => env('AWS_URL'),
             'endpoint' => env('AWS_ENDPOINT'),
+            'options' => [
+                'CacheControl' => 'public, max-age=31536000, immutable',
+            ],
         ],
 
         'dospace' => [

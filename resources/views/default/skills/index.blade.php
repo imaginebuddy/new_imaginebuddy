@@ -2295,7 +2295,7 @@ html[data-bs-theme="light"] .imaginebuddy-verified-badge i,
         <div class="ratio ratio-16x9 bg-black position-relative">
           <video id="howItWorksSectionVideo"
                  class="w-100 h-100"
-                 src="{{ asset('public/uploads/skills/How-To-Install.mp4') }}"
+                 src="{{ config('filesystems.skills_howto_video_url') ?: asset('public/uploads/skills/How-To-Install.mp4') }}"
                  controls
                  playsinline
                  preload="none"
@@ -3078,7 +3078,7 @@ html[data-bs-theme="light"] .imaginebuddy-verified-badge i,
                  playsinline
                  muted
                  preload="none"
-                 data-video-src="{{ asset('public/uploads/skills/How-To-Install.mp4') }}"
+                 data-video-src="{{ config('filesystems.skills_howto_video_url') ?: asset('public/uploads/skills/How-To-Install.mp4') }}"
                  style="object-fit: contain; background: #000;">
             Your browser does not support HTML5 video playback.
           </video>
