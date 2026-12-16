@@ -176,25 +176,23 @@
                      style="height: 100%; width: 100%;">
                     <a href="{{ url('skills/' . $skill->slug) }}" class="d-block w-100 h-100 text-decoration-none position-relative overflow-hidden skill-card-media-link" style="display: flex; align-items: center; justify-content: center; background-color: transparent;">
                         @if ($isVid)
-                            @php
-                                $videoThumbSrc = $hasValidPoster ? $posterImage : ($skill->cover_image_url ?? '');
-                            @endphp
-                            @if (!empty($videoThumbSrc))
-                                <img src="{{ $videoThumbSrc }}"
+                            @if ($hasValidPoster)
+                                <img src="{{ $posterImage }}"
                                      alt="{{ $item->title ?? $skill->title }} - Video Preview"
                                      class="w-100 h-100 d-block skill-gallery-img"
-                                     style="object-fit: contain;"
+                                     style="object-fit: cover;"
                                      onload="if(window.detectSkillCardAspect) window.detectSkillCardAspect(this);"
                                      loading="lazy"
                                      decoding="async">
                             @else
-                                <video data-src="{{ $src }}#t=0.001"
-                                       preload="none"
+                                <video src="{{ $src }}#t=0.001"
+                                       preload="{{ $idx === 0 ? 'metadata' : 'none' }}"
                                        muted
                                        playsinline
                                        loop
                                        class="w-100 h-100 d-block skill-gallery-video skill-card-video"
-                                       style="object-fit: contain; pointer-events: none;">
+                                       style="object-fit: contain; pointer-events: none;"
+                                       onloadedmetadata="if(window.detectSkillVideoAspect) window.detectSkillVideoAspect(this);">
                                 </video>
                             @endif
                             
