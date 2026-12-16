@@ -501,12 +501,21 @@ $(document).on('click', '.prompt-carousel-arrow', function(e) {
   // Switch active slide
   var targetSlide = slides.eq(nextIdx);
 
-  // Guarantee correct image src
+  // Guarantee correct image & video src
   var intendedSrc = targetSlide.attr('data-img-src');
   if (intendedSrc) {
-    var img = targetSlide.find('img');
-    if (img.length && img.attr('src') !== intendedSrc) {
-      img.attr('src', intendedSrc);
+    targetSlide.find('img').each(function() {
+      if ($(this).attr('src') !== intendedSrc) {
+        $(this).attr('src', intendedSrc);
+      }
+    });
+  }
+  var intendedVidSrc = targetSlide.attr('data-video-src');
+  if (intendedVidSrc) {
+    var vidEl = targetSlide.find('video').get(0);
+    if (vidEl && !vidEl.getAttribute('src')) {
+      vidEl.setAttribute('src', intendedVidSrc);
+      vidEl.load();
     }
   }
 
@@ -694,6 +703,22 @@ $(document).on('click', '.skill-gallery-thumb-item', function(e) {
   if (slides.length > targetIdx) {
     slides.removeClass('active').attr('aria-hidden', 'true');
     var targetSlide = slides.eq(targetIdx);
+    var intendedImgSrc = targetSlide.attr('data-img-src');
+    if (intendedImgSrc) {
+      targetSlide.find('img').each(function() {
+        if ($(this).attr('src') !== intendedImgSrc) {
+          $(this).attr('src', intendedImgSrc);
+        }
+      });
+    }
+    var intendedVidSrc = targetSlide.attr('data-video-src');
+    if (intendedVidSrc) {
+      var vidEl = targetSlide.find('video').get(0);
+      if (vidEl && !vidEl.getAttribute('src')) {
+        vidEl.setAttribute('src', intendedVidSrc);
+        vidEl.load();
+      }
+    }
     targetSlide.addClass('active').attr('aria-hidden', 'false');
     carousel.attr('data-current-slide', targetIdx);
 

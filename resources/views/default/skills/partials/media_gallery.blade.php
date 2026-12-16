@@ -586,6 +586,7 @@
                     <div class="prompt-carousel-slide {{ $idx === 0 ? 'active' : '' }}" 
                          data-slide-index="{{ $idx }}" 
                          data-media-type="{{ $isVid ? 'video' : 'image' }}"
+                         @if (!$isVid) data-img-src="{{ $src }}" @else data-video-src="{{ $src }}" @endif
                          data-aspect-ratio="{{ $aspectCss }}"
                          data-orientation="{{ $orientation }}">
                         
@@ -593,7 +594,7 @@
                              @if($aspectCss) style="aspect-ratio: {{ $aspectCss }}; background: #0b0f17;" @else style="background: #0b0f17;" @endif>
                             @if ($isVid)
                                 <div class="position-absolute top-0 start-0 w-100 h-100 overflow-hidden pointer-events-none" style="z-index: 1; background: radial-gradient(circle at center, #1e293b 0%, #0b0f17 100%);"></div>
-                                <video src="{{ $src }}" 
+                                <video @if ($idx === 0) src="{{ $src }}" @else data-src="{{ $src }}" @endif
                                        @if ($hasValidPoster) poster="{{ $posterImage }}" @endif
                                        controls 
                                        playsinline 
@@ -601,13 +602,12 @@
                                        class="w-100 h-100 object-fit-contain d-block mx-auto position-relative skill-main-video" 
                                        style="max-height: 480px; z-index: 2;"
                                        onloadedmetadata="if(window.detectSkillVideoAspect) window.detectSkillVideoAspect(this);">
-                                    <source src="{{ $src }}" type="video/mp4">
                                     Your browser does not support HTML5 video.
                                 </video>
                             @else
                                 <!-- Dynamic Ambient Blurred Backdrop Layer matching the photo colors -->
                                 <div class="position-absolute top-0 start-0 w-100 h-100 overflow-hidden pointer-events-none" style="z-index: 1;">
-                                    <img src="{{ $src }}" 
+                                    <img @if ($idx === 0) src="{{ $src }}" @endif
                                          alt="" 
                                          class="w-100 h-100 object-fit-cover" 
                                          style="filter: blur(44px) brightness(1.05) saturate(1.15); transform: scale(1.22); opacity: 0.2;" 
@@ -620,12 +620,13 @@
                                    class="glightbox skill-detail-lightbox-link d-flex align-items-center justify-content-center w-100 h-100 text-decoration-none position-relative" 
                                    style="cursor: zoom-in; z-index: 2;" 
                                    data-gallery="skill-gallery-{{ $skill->id }}">
-                                    <img src="{{ $src }}" 
+                                    <img @if ($idx === 0) src="{{ $src }}" @endif
                                          alt="{{ $item->title ?? $skill->title }} - Showcase View {{ $idx + 1 }}" 
                                          class="skill-detail-main-img position-relative w-100 h-100 d-block object-fit-contain mx-auto shadow-sm" 
                                          style="max-width: 100%; max-height: 480px;" 
                                          onload="if(window.detectSkillDetailAspect) window.detectSkillDetailAspect(this);"
-                                         loading="{{ $idx === 0 ? 'eager' : 'lazy' }}">
+                                         loading="{{ $idx === 0 ? 'eager' : 'lazy' }}"
+                                         decoding="async">
                                 </a>
                             @endif
                         </div>
@@ -749,7 +750,7 @@
                              style="{{ $thumbAspectCss ? 'aspect-ratio: ' . $thumbAspectCss . ';' : '' }} height: 64px; width: auto; min-width: 48px; background: #0b0f17;">
                             @if ($isVid && !$hasValidPoster)
                                 <video src="{{ $src }}#t=0.001" 
-                                       preload="metadata" 
+                                       preload="{{ $idx === 0 ? 'metadata' : 'none' }}" 
                                        muted 
                                        playsinline 
                                        class="w-100 h-100 d-block object-fit-cover pointer-events-none skill-thumb-video" 
@@ -760,6 +761,8 @@
                                      alt="{{ $isVid ? 'Video Preview' : 'Variation ' . ($idx + 1) }}" 
                                      class="w-100 h-100 d-block" 
                                      style="object-fit: contain;"
+                                     loading="lazy"
+                                     decoding="async"
                                      onload="if(window.onSkillDetailThumbLoad) window.onSkillDetailThumbLoad(this);"
                                      onerror="this.onerror=null; this.src='{{ $skill->cover_image_url }}';">
                             @endif
