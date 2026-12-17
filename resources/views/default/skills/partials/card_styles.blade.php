@@ -8,7 +8,7 @@
   border: 1px solid #eef2f6;
   border-radius: 24px;
   padding: 12px 12px 16px 12px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
+  box-shadow: 0 2px 12px rgba(15, 23, 42, 0.05);
   transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
   display: flex;
   flex-direction: column;
@@ -20,12 +20,12 @@ body.dark-mode .skill-card-wrapper,
 html[data-bs-theme="dark"] .skill-card-wrapper {
   background: #0d131f;
   border-color: rgba(255, 255, 255, 0.08);
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
 }
 
 .skill-card-wrapper:hover {
   transform: translateY(-4px);
-  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.09);
+  box-shadow: 0 12px 24px -4px rgba(15, 23, 42, 0.12), 0 4px 10px -2px rgba(15, 23, 42, 0.05);
   border-color: #cbd5e1;
 }
 
@@ -34,7 +34,7 @@ html[data-bs-theme="dark"] .skill-card-wrapper {
 body.dark-mode .skill-card-wrapper:hover,
 html[data-bs-theme="dark"] .skill-card-wrapper:hover {
   border-color: rgba(0, 214, 144, 0.4);
-  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 12px 26px -4px rgba(0, 0, 0, 0.55);
 }
 
 /* ==========================================================================
@@ -44,13 +44,13 @@ html[data-bs-theme="dark"] .skill-card-wrapper:hover {
 .skills-masonry-grid {
   display: block !important;
   column-count: 3 !important;
-  column-gap: 1.25rem !important;
+  column-gap: 0.25rem !important;
   overflow: visible !important;
   height: auto !important;
-  margin: 0 !important;
+  margin: 0 -10px !important;
   padding: 0 !important;
   box-sizing: border-box !important;
-  width: 100% !important;
+  width: calc(100% + 20px) !important;
 }
 
 #skillsFlexGrid .item,
@@ -64,7 +64,7 @@ html[data-bs-theme="dark"] .skill-card-wrapper:hover {
   page-break-inside: avoid !important;
   -webkit-column-break-inside: avoid !important;
   margin: 0 !important;
-  padding: 0 0 1.25rem 0 !important;
+  padding: 6px 10px 20px 10px !important;
   background: transparent !important;
   background-color: transparent !important;
   border: none !important;
@@ -227,15 +227,21 @@ body.dark-mode .skill-card-media-box {
 
 /* Badges */
 .skill-badge-category {
-  background: rgba(0, 0, 0, 0.65) !important;
-  backdrop-filter: blur(8px);
-  color: #ffffff !important;
-  font-weight: 600;
-  font-size: 0.74rem;
-  padding: 0.32rem 0.85rem;
-  border-radius: 100px;
-  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: rgba(15, 23, 42, 0.07) !important;
+  color: #334155 !important;
+  font-weight: 700;
+  font-size: 0.65rem;
+  padding: 2px 7px;
+  border-radius: 9999px;
+  border: 1px solid rgba(15, 23, 42, 0.14);
   line-height: 1.2;
+}
+
+[data-bs-theme="dark"] .skill-badge-category,
+html[data-bs-theme="dark"] .skill-badge-category {
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: #e2e8f0 !important;
+  border-color: rgba(255, 255, 255, 0.15);
 }
 
 /* Heart / Favorite / Download Circle Badge */

@@ -67,24 +67,6 @@
          data-total-slides="{{ $count }}"
          style="{{ $initialAspectCss ? 'aspect-ratio: ' . $initialAspectCss . ';' : '' }} border-radius: 18px; background-color: #f8fafc;">
 
-        <!-- Top Badges Overlay: Category on Left, Heart / Likes on Right -->
-        <div class="position-absolute top-0 start-0 w-100 d-flex justify-content-between align-items-center" style="z-index: 15; pointer-events: none; padding: 14px 14px;">
-            <div class="d-inline-flex align-items-center gap-1.5 flex-wrap" style="pointer-events: auto;">
-                <!-- Category Pill Badge -->
-                <span class="badge skill-badge-category">
-                    {{ $skill->categoryRel->name ?? ($skill->category === 'video' ? 'Video & Motion' : 'Commercial Packshot') }}
-                </span>
-            </div>
-
-            <!-- Top Right Heart / Favorite Counter Circle -->
-            <div style="pointer-events: auto;">
-                <div class="skill-card-fav-badge" data-skill-id="{{ $skill->id }}" title="Like this skill">
-                    <i class="bi bi-download fav-icon"></i>
-                    <span class="fav-count">{{ max(1, $skill->downloads_count) }}</span>
-                </div>
-            </div>
-        </div>
-
         <!-- Quick View Overlay Button (Hover Reveal) -->
         <button type="button" 
                 class="btn btn-sm btn-dark rounded-pill position-absolute top-50 start-50 translate-middle z-3 shadow-lg quick-view-btn skill-card-quickview-btn d-none d-md-inline-flex align-items-center" 
