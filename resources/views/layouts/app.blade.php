@@ -82,7 +82,7 @@
     @guest
       @include('includes.modal-auth-copy')
       @if (isset($settings->google_login) && $settings->google_login == 'on' && config('services.google.client_id'))
-        <script src="https://accounts.google.com/gsi/client" async defer></script>
+        <script src="https://accounts.google.com/gsi/client" async defer onload="if (typeof window.initGoogleOneTap === 'function') { window.initGoogleOneTap(); }"></script>
       @endif
     @endguest
 

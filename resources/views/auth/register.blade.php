@@ -28,39 +28,35 @@
                 @endphp
 
                 @if ($settings->facebook_login == 'on' || $settings->twitter_login == 'on' || $settings->google_login == 'on')
-                <div class="d-flex mb-2">
-                  @if ($settings->facebook_login == 'on')
-            					<div class="w-100 d-block position-relative mb-2 me-2">
-            						<a href="{{url('oauth/facebook')}}?return={{ urlencode($returnUrl) }}" class="btn btn-lg btn-facebook w-100">
-                          <i class="fab fa-facebook me-1"></i> <span class="d-none d-lg-inline-block">Facebook</span>
-                        </a>
-            					</div>
-            					@endif
-
-                    @if ($settings->twitter_login == 'on')
-              					<div class="w-100 d-block position-relative mb-2 me-2">
-              						<a href="{{url('oauth/twitter')}}?return={{ urlencode($returnUrl) }}" class="btn btn-lg btn-twitter w-100">
-                            <i class="fab fa-twitter me-1"></i> <span class="d-none d-lg-inline-block">Twitter</span>
-                          </a>
-              					</div>
-              					@endif
-
-                      @if ($settings->google_login == 'on')
-                        <div class="w-100 d-block position-relative mb-2">
-              						<a href="{{url('oauth/google')}}?return={{ urlencode($returnUrl) }}" class="btn btn-lg btn-google w-100">
-                            <img src="{{ url('public/img/google.svg') }}" class="me-1" width="18" height="18" /> <span class="d-none d-lg-inline-block">Google</span>
-                          </a>
-              					</div>
-                      @endif
-
-                    </div><!-- d-flex -->
-
-                    <div class="text-muted small text-center mb-2 px-1" style="font-size: 11px; line-height: 1.4;">
-                      By continuing with social login, you agree to our <a href="{{$settings->link_terms}}" target="_blank" class="text-decoration-underline text-reset">{{__('admin.terms_conditions')}}</a> and to receive platform updates. You can opt out anytime in settings.
-                    </div>
-
-                    <small class="btn-block text-center my-3 text-uppercase or">{{ trans('misc.or') }}</small>
+                <div class="d-grid gap-2 mb-2">
+                  @if ($settings->google_login == 'on')
+                    <a href="{{url('oauth/google')}}?return={{ urlencode($returnUrl) }}" class="btn btn-lg btn-google w-100 d-flex align-items-center justify-content-center gap-2 auth-social-btn" data-provider="google">
+                      <img src="{{ url('public/img/google.svg') }}" width="20" height="20" alt="Google" />
+                      <span>Continue with Google</span>
+                    </a>
                   @endif
+
+                  @if ($settings->facebook_login == 'on')
+                    <a href="{{url('oauth/facebook')}}?return={{ urlencode($returnUrl) }}" class="btn btn-lg btn-facebook w-100 d-flex align-items-center justify-content-center gap-2 auth-social-btn" data-provider="facebook">
+                      <i class="fab fa-facebook"></i>
+                      <span>Continue with Facebook</span>
+                    </a>
+                  @endif
+
+                  @if ($settings->twitter_login == 'on')
+                    <a href="{{url('oauth/twitter')}}?return={{ urlencode($returnUrl) }}" class="btn btn-lg btn-twitter w-100 d-flex align-items-center justify-content-center gap-2 auth-social-btn" data-provider="twitter">
+                      <i class="fab fa-twitter"></i>
+                      <span>Continue with Twitter</span>
+                    </a>
+                  @endif
+                </div>
+
+                <div class="text-muted small text-center mb-2 px-1" style="font-size: 11px; line-height: 1.4;">
+                  By continuing with social login, you agree to our <a href="{{$settings->link_terms}}" target="_blank" class="text-decoration-underline text-reset">{{__('admin.terms_conditions')}}</a> and to receive platform updates. You can opt out anytime in settings.
+                </div>
+
+                <small class="btn-block text-center my-3 text-uppercase or">{{ trans('misc.or') }}</small>
+                @endif
 
               <h3 class="login-title">{{ trans('auth.sign_up') }}</h3>
               <div class="alert alert-light border shadow-sm text-center py-2 px-3 mb-3 small rounded-3">
@@ -71,37 +67,20 @@
 
                 <input type="hidden" name="_token" value="{{ csrf_token() }}">
                 <input type="hidden" name="_url" value="{{ $returnUrl }}">
-                <div class="row">
 
-                  <div class="col-md-6">
-                    <div class="form-floating mb-3">
-                     <input type="email" required class="form-control" id="inputemail" value="{{old('email')}}" name="email" placeholder="{{ trans('auth.email') }}" autocomplete="off">
-                     <label for="inputemail">{{ trans('auth.email') }}</label>
-                   </div>
-                  </div>
-
-                  <div class="col-md-6">
-                   <div class="form-floating mb-3">
-                    <input type="text" class="form-control" id="inputname" value="{{ old('username') }}" name="username" placeholder="{{ trans('auth.username') }} (Optional)" autocomplete="off">
-                    <label for="inputname">{{ trans('auth.username') }} <span class="text-muted small">(Optional)</span></label>
-                  </div>
-                  </div>
-
-               </div><!-- row -->
+                <div class="form-floating mb-3">
+                 <input type="email" required class="form-control" id="inputemail" value="{{old('email')}}" name="email" placeholder="{{ trans('auth.email') }}" autocomplete="email" inputmode="email">
+                 <label for="inputemail">{{ trans('auth.email') }}</label>
+               </div>
 
                <div class="form-floating mb-3">
-                <input type="password" minlength="8" required class="form-control showHideInput" id="inputepassword" name="password" placeholder="{{ trans('auth.password') }}">
-                <label for="inputpassword">{{ trans('auth.password') }}</label>
+                <input type="password" minlength="8" required class="form-control showHideInput" id="inputepassword" name="password" placeholder="{{ trans('auth.password') }}" autocomplete="new-password">
+                <label for="inputepassword">{{ trans('auth.password') }} <span class="text-muted small">(8+ characters)</span></label>
 
                 <span class="input-show-password" id="showHidePassword">
                   <i class="far fa-eye-slash"></i>
                 </span>
               </div>
-
-              <div class="form-floating mb-3">
-               <input type="password" minlength="8" class="form-control showHideInput" id="inputepassword2" name="password_confirmation" placeholder="{{ trans('auth.confirm_password') }} (Optional)">
-               <label for="inputepassword2">{{ trans('auth.confirm_password') }} <span class="text-muted small">(Optional)</span></label>
-             </div>
 
               <div class="form-check mb-3">
                 <input class="form-check-input" required type="checkbox" name="agree_gdpr" value="1" id="flexCheckDefault" @if (old('agree_gdpr')) checked="checked" @endif>
@@ -152,4 +131,53 @@
 
         </div>
       </div>
+@endsection
+
+@section('javascript')
+<script type="text/javascript">
+(function() {
+  var form = document.getElementById('signup_form');
+  var formStarted = false;
+
+  if (form) {
+    form.addEventListener('focusin', function() {
+      if (formStarted) return;
+      formStarted = true;
+      fetch('{{ url("analytics/event") }}', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRF-TOKEN': '{{ csrf_token() }}'
+        },
+        body: JSON.stringify({ event: 'register_form_start' }),
+        keepalive: true
+      }).catch(function() {});
+    });
+
+    form.addEventListener('submit', function() {
+      var btn = document.getElementById('buttonSubmitRegister');
+      if (btn && !btn.disabled && form.checkValidity()) {
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Creating account...';
+      }
+    });
+  }
+
+  document.querySelectorAll('.auth-social-btn').forEach(function(el) {
+    el.addEventListener('click', function() {
+      var provider = el.getAttribute('data-provider') || 'unknown';
+      fetch('{{ url("analytics/event") }}', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRF-TOKEN': '{{ csrf_token() }}'
+        },
+        body: JSON.stringify({ event: 'oauth_click', metadata: { provider: provider, page: 'register' } }),
+        keepalive: true
+      }).catch(function() {});
+      el.classList.add('disabled');
+    });
+  });
+})();
+</script>
 @endsection

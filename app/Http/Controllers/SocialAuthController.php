@@ -10,10 +10,27 @@ use Socialite; // socialite namespace
 
 class SocialAuthController extends Controller
 {
+    /**
+     * Validate that a return URL is a safe same-origin or relative path.
+     */
+    protected function isSafeReturnUrl(?string $url): bool
+    {
+        if (empty($url) || !is_string($url)) {
+            return false;
+        }
+
+        if (str_starts_with($url, '/') && !str_starts_with($url, '//')) {
+            return true;
+        }
+
+        return url()->isValidUrl($url) && Helper::checkSourceURL($url);
+    }
+
     // redirect function
     public function redirect(Request $request, $provider){
-      if ($request->has('return')) {
-        session(['url.intended' => $request->input('return')]);
+      $return = $request->input('return');
+      if ($this->isSafeReturnUrl($return)) {
+        session(['url.intended' => $return]);
       }
       return Socialite::driver($provider)->redirect();
     }
@@ -21,8 +38,8 @@ class SocialAuthController extends Controller
     public function callback(SocialAccountService $service, Request $request, $provider){
 
       if ($request->has('error')) {
-        $errorMsg = $request->get('error_description') ?: $request->get('error');
-        return redirect('login')->with(['login_required' => trans('misc.error') . ' - ' . $errorMsg]);
+        \Log::warning("OAuth provider error ($provider): " . ($request->get('error_description') ?: $request->get('error')));
+        return redirect('login')->with(['login_required' => trans('misc.error')]);
       }
 
       try {
@@ -49,6 +66,7 @@ class SocialAuthController extends Controller
           }
 
           auth()->login($user);
+          $request->session()->regenerate();
 
           if (class_exists('\App\Services\AnalyticsService')) {
             \App\Services\AnalyticsService::stitchUser($user->id);
@@ -57,11 +75,11 @@ class SocialAuthController extends Controller
 
       } catch (\Exception $e) {
            \Log::error("OAuth login error ($provider): " . $e->getMessage());
-           return redirect('login')->with(['login_required' => trans('misc.error').' - '.$e->getMessage() ]);
+           return redirect('login')->with(['login_required' => trans('misc.error')]);
       }
 
       $returnUrl = session()->pull('url.intended', '/');
-      if ($returnUrl && (url()->isValidUrl($returnUrl) || str_starts_with($returnUrl, '/'))) {
+      if ($this->isSafeReturnUrl($returnUrl)) {
         return redirect()->to($returnUrl);
       }
 
@@ -94,8 +112,8 @@ class SocialAuthController extends Controller
                 return response()->json(['success' => false, 'message' => 'Client ID mismatch.'], 401);
             }
 
-            if (empty($payload['email']) || empty($payload['sub'])) {
-                return response()->json(['success' => false, 'message' => 'Incomplete Google profile data.'], 400);
+            if (empty($payload['email']) || empty($payload['sub']) || empty($payload['email_verified']) || ($payload['email_verified'] !== true && $payload['email_verified'] !== 'true')) {
+                return response()->json(['success' => false, 'message' => 'Incomplete or unverified Google profile data.'], 400);
             }
 
             $providerUser = new \Laravel\Socialite\Two\User();
@@ -122,6 +140,7 @@ class SocialAuthController extends Controller
             }
 
             auth()->login($user, true);
+            $request->session()->regenerate();
 
             if (class_exists('\App\Services\AnalyticsService')) {
                 \App\Services\AnalyticsService::stitchUser($user->id);

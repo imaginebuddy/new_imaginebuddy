@@ -30,8 +30,8 @@
                </div>
 
                <div class="form-floating mb-3">
-                <input type="password" required class="form-control showHideInput" id="inputepassword" name="password" placeholder="{{ trans('auth.password') }}">
-                <label for="inputpassword">{{ trans('auth.password') }}</label>
+                <input type="password" required class="form-control showHideInput" id="inputepassword" name="password" placeholder="{{ trans('auth.password') }}" autocomplete="new-password">
+                <label for="inputepassword">{{ trans('auth.password') }}</label>
 
                 <span class="input-show-password" id="showHidePassword">
                   <i class="far fa-eye-slash"></i>

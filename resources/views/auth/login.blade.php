@@ -28,55 +28,51 @@
                 @endphp
 
                 @if ($settings->facebook_login == 'on' || $settings->twitter_login == 'on' || $settings->google_login == 'on')
-                <div class="d-flex mb-2">
-                  @if ($settings->facebook_login == 'on')
-            					<div class="w-100 d-block position-relative mb-2 me-2">
-            						<a href="{{url('oauth/facebook')}}?return={{ urlencode($returnUrl) }}" class="btn btn-lg btn-facebook w-100">
-                          <i class="fab fa-facebook me-1"></i> <span class="d-none d-lg-inline-block">Facebook</span>
-                        </a>
-            					</div>
-            					@endif
-
-                    @if ($settings->twitter_login == 'on')
-              					<div class="w-100 d-block position-relative mb-2 me-2">
-              						<a href="{{url('oauth/twitter')}}?return={{ urlencode($returnUrl) }}" class="btn btn-lg btn-twitter w-100">
-                            <i class="fab fa-twitter me-1"></i> <span class="d-none d-lg-inline-block">Twitter</span>
-                          </a>
-              					</div>
-              					@endif
-
-                      @if ($settings->google_login == 'on')
-                        <div class="w-100 d-block position-relative mb-2">
-              						<a href="{{url('oauth/google')}}?return={{ urlencode($returnUrl) }}" class="btn btn-lg btn-google w-100">
-                            <img src="{{ url('public/img/google.svg') }}" class="me-1" width="18" height="18" /> <span class="d-none d-lg-inline-block">Google</span>
-                          </a>
-              					</div>
-                      @endif
-
-                    </div><!-- d-flex -->
-
-                    <div class="text-muted small text-center mb-2 px-1" style="font-size: 11px; line-height: 1.4;">
-                      By continuing with social login, you agree to our <a href="{{$settings->link_terms}}" target="_blank" class="text-decoration-underline text-reset">{{__('admin.terms_conditions')}}</a> and to receive platform updates. You can opt out anytime in settings.
-                    </div>
-
-                    <small class="btn-block text-center my-3 text-uppercase or">{{ __('misc.or') }}</small>
+                <div class="d-grid gap-2 mb-2">
+                  @if ($settings->google_login == 'on')
+                    <a href="{{url('oauth/google')}}?return={{ urlencode($returnUrl) }}" class="btn btn-lg btn-google w-100 d-flex align-items-center justify-content-center gap-2 auth-social-btn" data-provider="google">
+                      <img src="{{ url('public/img/google.svg') }}" width="20" height="20" alt="Google" />
+                      <span>Continue with Google</span>
+                    </a>
                   @endif
+
+                  @if ($settings->facebook_login == 'on')
+                    <a href="{{url('oauth/facebook')}}?return={{ urlencode($returnUrl) }}" class="btn btn-lg btn-facebook w-100 d-flex align-items-center justify-content-center gap-2 auth-social-btn" data-provider="facebook">
+                      <i class="fab fa-facebook"></i>
+                      <span>Continue with Facebook</span>
+                    </a>
+                  @endif
+
+                  @if ($settings->twitter_login == 'on')
+                    <a href="{{url('oauth/twitter')}}?return={{ urlencode($returnUrl) }}" class="btn btn-lg btn-twitter w-100 d-flex align-items-center justify-content-center gap-2 auth-social-btn" data-provider="twitter">
+                      <i class="fab fa-twitter"></i>
+                      <span>Continue with Twitter</span>
+                    </a>
+                  @endif
+                </div>
+
+                <div class="text-muted small text-center mb-2 px-1" style="font-size: 11px; line-height: 1.4;">
+                  By continuing with social login, you agree to our <a href="{{$settings->link_terms}}" target="_blank" class="text-decoration-underline text-reset">{{__('admin.terms_conditions')}}</a> and to receive platform updates. You can opt out anytime in settings.
+                </div>
+
+                <small class="btn-block text-center my-3 text-uppercase or">{{ __('misc.or') }}</small>
+                @endif
 
               <h3 class="login-title">{{ __('auth.login') }}</h3>
 
-              <form action="{{ url('login') }}" method="post" id="signup_form">
+              <form action="{{ url('login') }}" method="post" id="login_form">
 
                 <input type="hidden" name="_token" value="{{ csrf_token() }}">
                 <input type="hidden" name="_url" value="{{ $returnUrl }}">
 
                 <div class="form-floating mb-3">
-                 <input type="text" required class="form-control" id="inputemail" value="{{old('email')}}" name="email" placeholder="{{ __('auth.username_or_email') }}">
+                 <input type="text" required class="form-control" id="inputemail" value="{{old('email')}}" name="email" placeholder="{{ __('auth.username_or_email') }}" autocomplete="username">
                  <label for="inputemail">{{ __('auth.username_or_email') }}</label>
                </div>
 
                <div class="form-floating mb-3">
-                <input type="password" required class="form-control showHideInput" id="inputepassword" name="password" placeholder="{{ __('auth.password') }}">
-                <label for="inputpassword">{{ __('auth.password') }}</label>
+                <input type="password" required class="form-control showHideInput" id="inputepassword" name="password" placeholder="{{ __('auth.password') }}" autocomplete="current-password">
+                <label for="inputepassword">{{ __('auth.password') }}</label>
 
                 <span class="input-show-password" id="showHidePassword">
                   <i class="far fa-eye-slash"></i>
@@ -91,7 +87,7 @@
               </div>
 
               @if ($settings->captcha == 'on')
-                {!! NoCaptcha::displaySubmit('signup_form', __('auth.login'), [
+                {!! NoCaptcha::displaySubmit('login_form', __('auth.login'), [
                   'data-size' => 'invisible', 
                   'class' => 'btn w-100 btn-lg btn-custom'
                   ]) !!}
@@ -131,4 +127,26 @@
         @include('includes.modal-2fa')
       @endif
 
+@endsection
+
+@section('javascript')
+<script type="text/javascript">
+(function() {
+  var form = document.getElementById('login_form');
+  if (form) {
+    form.addEventListener('submit', function() {
+      var btn = document.getElementById('buttonSubmit');
+      if (btn && !btn.disabled && form.checkValidity()) {
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Logging in...';
+      }
+    });
+  }
+  document.querySelectorAll('.auth-social-btn').forEach(function(el) {
+    el.addEventListener('click', function() {
+      el.classList.add('disabled');
+    });
+  });
+})();
+</script>
 @endsection

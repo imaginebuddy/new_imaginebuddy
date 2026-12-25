@@ -712,7 +712,7 @@ class AnalyticsController extends Controller
     public function clientEvent(Request $request)
     {
         $eventName = $request->input('event');
-        $validEvents = ['prompt_copy_attempt', 'checkout_start'];
+        $validEvents = ['prompt_copy_attempt', 'checkout_start', 'register_form_start', 'oauth_click'];
 
         if (in_array($eventName, $validEvents)) {
             $imageId = $request->input('image_id');

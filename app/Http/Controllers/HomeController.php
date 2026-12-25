@@ -154,6 +154,7 @@ class HomeController extends Controller
 
 
         Auth::loginUsingId($user->id);
+        request()->session()->regenerate();
 
         if (class_exists('\App\Services\AnalyticsService')) {
           \App\Services\AnalyticsService::stitchUser($user->id);
@@ -166,7 +167,13 @@ class HomeController extends Controller
           \Log::warning('Could not dispatch welcome notification on verify: ' . $e->getMessage());
         }
 
-        return redirect('/')
+        $intended = session()->pull('url.intended', '/');
+        $isSafeIntended = is_string($intended) && (
+            (str_starts_with($intended, '/') && !str_starts_with($intended, '//'))
+            || (url()->isValidUrl($intended) && Helper::checkSourceURL($intended))
+        );
+
+        return redirect($isSafeIntended ? $intended : '/')
           ->with([
             'success_verify' => true,
           ]);

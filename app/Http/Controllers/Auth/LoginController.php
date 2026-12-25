@@ -89,9 +89,15 @@ class LoginController extends Controller
         $credentials = $request->only('username', 'password');
     }
 
+    if (method_exists($this, 'hasTooManyLoginAttempts') && $this->hasTooManyLoginAttempts($request)) {
+        $this->fireLockoutEvent($request);
+        return $this->sendLockoutResponse($request);
+    }
+
      if ($this->auth->attempt($credentials, $request->has('remember'))) {
 
 			if ($this->auth->user()->status == 'active') {
+        $this->clearLoginAttempts($request);
         \App\Services\AnalyticsService::stitchUser($this->auth->user()->id);
         if (class_exists('\App\Services\AnalyticsService')) {
           \App\Services\AnalyticsService::logEvent('user_login', request()->fullUrl(), null, ['login_type' => $login_type]);
@@ -109,7 +115,14 @@ class LoginController extends Controller
           ->with(['required_2fa' => true]);
         }
 
-            if (isset($urlReturn) && url()->isValidUrl($urlReturn) && Helper::checkSourceURL($urlReturn)) {
+        $request->session()->regenerate();
+
+        $isSafeReturn = is_string($urlReturn) && (
+            (str_starts_with($urlReturn, '/') && !str_starts_with($urlReturn, '//'))
+            || (url()->isValidUrl($urlReturn) && Helper::checkSourceURL($urlReturn))
+        );
+
+            if ($isSafeReturn) {
                 return redirect($urlReturn);
               } else {
                 return redirect()->intended('/');
@@ -134,6 +147,8 @@ class LoginController extends Controller
         }
 
 	}
+
+    $this->incrementLoginAttempts($request);
 
     return redirect()->back()
 				->withInput($request->only('email', 'remember'))

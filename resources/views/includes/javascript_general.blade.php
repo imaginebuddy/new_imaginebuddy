@@ -327,8 +327,10 @@ window.handleGoogleOneTap = function(response) {
   }
 };
 
-$(document).ready(function() {
+window.initGoogleOneTap = function() {
+  if (window._googleOneTapInitialized) return;
   if (typeof google !== 'undefined' && google.accounts && google.accounts.id) {
+    window._googleOneTapInitialized = true;
     google.accounts.id.initialize({
       client_id: "{{ config('services.google.client_id') }}",
       callback: window.handleGoogleOneTap,
@@ -337,6 +339,10 @@ $(document).ready(function() {
     });
     google.accounts.id.prompt();
   }
+};
+
+$(document).ready(function() {
+  window.initGoogleOneTap();
 });
 @endif
 @endguest

@@ -195,7 +195,15 @@ class RegisterController extends Controller
             $request->merge(['password_confirmation' => $request->input('password')]);
         }
 
-        $this->validator($request->all())->validate();
+        $validator = $this->validator($request->all());
+        if ($validator->fails()) {
+            if (class_exists('\App\Services\AnalyticsService')) {
+                \App\Services\AnalyticsService::logEvent('register_validation_error', url('register'), null, [
+                    'fields' => array_keys($validator->errors()->toArray()),
+                ]);
+            }
+            $validator->validate();
+        }
 
         event(new Registered($user = $this->create($request->all())));
 
@@ -215,15 +223,25 @@ class RegisterController extends Controller
           }
         }
 
+        $urlReturn = $request->input('_url');
+        $isSafeReturn = is_string($urlReturn) && (
+            (str_starts_with($urlReturn, '/') && !str_starts_with($urlReturn, '//'))
+            || (url()->isValidUrl($urlReturn) && Helper::checkSourceURL($urlReturn))
+        );
+
         // Verify Settings Admin
     	if ($settings->email_verification == '1') {
           session()->put('registered_email_for_verification', $user->email);
+          if ($isSafeReturn) {
+            session()->put('url.intended', $urlReturn);
+          }
 
           return redirect()->route('register.verify')
                 ->with('status', trans('auth.check_account'));
 
         } else {
             $this->guard()->login($user);
+            $request->session()->regenerate();
 
             try {
                 $user->notify(new \App\Notifications\WelcomeNewUserNotification());
@@ -231,8 +249,7 @@ class RegisterController extends Controller
                 \Log::warning('Could not dispatch welcome notification on register: ' . $e->getMessage());
             }
 
-            $urlReturn = $request->input('_url');
-            if (isset($urlReturn) && url()->isValidUrl($urlReturn) && Helper::checkSourceURL($urlReturn)) {
+            if ($isSafeReturn) {
               return redirect($urlReturn);
             }
             return $this->registered($request, $user)
