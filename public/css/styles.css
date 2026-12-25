@@ -160,11 +160,15 @@ input[type='file']:not(.custom-file) {
 }
 @media (max-width: 575.98px) {
   .login-section-wrapper {
-    padding: 32px 20px !important;
+    padding: 28px 20px !important;
+    min-height: 100vh;
   }
   .auth-social-btn {
     min-height: 48px;
     font-weight: 600;
+  }
+  .login-wrapper .form-control {
+    font-size: 16px;
   }
 }
 @media (min-width: 1400px) {
@@ -492,8 +496,63 @@ a:hover.item-category::after {
     -webkit-box-orient: vertical;
     -webkit-box-direction: normal;
     flex-direction: column;
-    padding: 68px 100px;
+    padding: 48px 56px;
     background-color: #fff;
+    min-height: 100vh;
+}
+.login-wrapper {
+    width: 100%;
+    max-width: 420px;
+    margin-left: auto;
+    margin-right: auto;
+}
+.auth-cta-btn {
+    background-color: #0f172a;
+    border-color: #0f172a;
+    color: #ffffff;
+    font-weight: 600;
+    font-size: 1rem;
+    min-height: 48px;
+    border-radius: 10px;
+    transition: transform 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+.auth-cta-btn:hover,
+.auth-cta-btn:focus {
+    background-color: #1e293b;
+    border-color: #1e293b;
+    color: #ffffff;
+    transform: translateY(-1px);
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.16);
+}
+[data-bs-theme=dark] .auth-cta-btn {
+    background-color: var(--color-default);
+    border-color: var(--color-default);
+    color: #0f172a;
+}
+[data-bs-theme=dark] .auth-cta-btn:hover,
+[data-bs-theme=dark] .auth-cta-btn:focus {
+    opacity: 0.92;
+    color: #0f172a;
+}
+.auth-social-btn {
+    min-height: 48px;
+    border-radius: 10px;
+    font-weight: 600;
+    font-size: 0.95rem;
+    transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.btn-google.auth-social-btn {
+    border-color: #d1d5db;
+    color: #1f2937;
+}
+.btn-google.auth-social-btn:hover {
+    background-color: #f9fafb;
+    border-color: #9ca3af;
+}
+[data-bs-theme=dark] .btn-google.auth-social-btn {
+    background-color: #111827;
+    border-color: #374151;
+    color: #f9fafb;
 }
 .bg-auth {
   background-image: var(--bg-auth);
@@ -510,6 +569,15 @@ a:hover.item-category::after {
   -webkit-box-pack: center;
   -ms-flex-pack: center;
   justify-content: center;
+}
+.bg-auth-overlay {
+  background: linear-gradient(155deg, rgba(15, 23, 42, 0.88) 0%, rgba(15, 23, 42, 0.72) 50%, rgba(15, 23, 42, 0.90) 100%);
+}
+.auth-back-link:hover {
+  opacity: 1 !important;
+}
+.showHideInput {
+  padding-right: 3rem !important;
 }
 .form-check .form-check-input ~ .form-check-label,
 .form-check-label,

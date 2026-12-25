@@ -6,19 +6,30 @@
   <div class="container-fluid">
         <div class="row">
 
-          <div class="col-sm-6 px-0 d-none d-sm-block bg-auth"></div>
+          @include('auth.partials.auth-showcase')
 
           <div class="col-sm-6 login-section-wrapper">
-            <a href="{{ url('/') }}" class="mb-4 mb-lg-0 logo-login">
-              <img src="{{ url('public/img', $settings->logo) }}" class="logoMain" alt="logo" width="150">
-              <img src="{{ url('public/img', $settings->logo_light) }}" class="logoLight" alt="logo" width="150">
-            </a>
             <div class="login-wrapper my-auto">
+
+              <div class="d-flex align-items-center justify-content-between mb-4">
+                <a href="{{ url('/') }}" class="logo-login">
+                  <img src="{{ url('public/img', $settings->logo) }}" class="logoMain" alt="{{ $settings->title }}" width="145">
+                  <img src="{{ url('public/img', $settings->logo_light) }}" class="logoLight" alt="{{ $settings->title }}" width="145">
+                </a>
+                <a href="{{ url('/') }}" class="d-sm-none text-muted small text-decoration-none">
+                  <i class="bi bi-arrow-left me-1"></i> Home
+                </a>
+              </div>
+
+              <div class="mb-4">
+                <h1 class="h3 fw-bold mb-1" style="letter-spacing: -0.02em;">Welcome back</h1>
+                <p class="text-muted small mb-0">Log in to access your daily prompts and saved collections.</p>
+              </div>
 
               @include('errors.errors-forms')
 
           			@if (session('login_required'))
-          			<div class="alert alert-danger">
+          			<div class="alert alert-danger mb-3">
               		<i class="fa fa-exclamation-triangle me-1"></i> {{ is_string(session('login_required')) ? session('login_required') : __('auth.login_required') }}
               		</div>
                 @endif
@@ -51,14 +62,12 @@
                   @endif
                 </div>
 
-                <div class="text-muted small text-center mb-2 px-1" style="font-size: 11px; line-height: 1.4;">
-                  By continuing with social login, you agree to our <a href="{{$settings->link_terms}}" target="_blank" class="text-decoration-underline text-reset">{{__('admin.terms_conditions')}}</a> and to receive platform updates. You can opt out anytime in settings.
+                <div class="text-muted text-center mb-2 px-1" style="font-size: 11px; line-height: 1.4;">
+                  By continuing with social login, you agree to our <a href="{{$settings->link_terms}}" target="_blank" class="text-decoration-underline text-reset">{{__('admin.terms_conditions')}}</a> &amp; <a href="{{$settings->link_privacy}}" target="_blank" class="text-decoration-underline text-reset">{{ trans('admin.privacy_policy') }}</a>.
                 </div>
 
-                <small class="btn-block text-center my-3 text-uppercase or">{{ __('misc.or') }}</small>
+                <small class="btn-block text-center my-3 text-uppercase or" style="font-size: 11px; letter-spacing: 0.06em;">{{ __('misc.or') }}</small>
                 @endif
-
-              <h3 class="login-title">{{ __('auth.login') }}</h3>
 
               <form action="{{ url('login') }}" method="post" id="login_form">
 
@@ -79,43 +88,45 @@
                 </span>
               </div>
 
-              <div class="form-check mb-3">
-                <input class="form-check-input" type="checkbox" name="remember" value="1" id="flexCheckDefault" @if (old('remember')) checked="checked" @endif>
-                <label class="form-check-label" for="flexCheckDefault">
-                  {{ __('auth.remember_me') }}
-                </label>
+              <div class="d-flex justify-content-between align-items-center mb-3">
+                <div class="form-check mb-0">
+                  <input class="form-check-input" type="checkbox" name="remember" value="1" id="flexCheckDefault" @if (old('remember')) checked="checked" @endif>
+                  <label class="form-check-label small" for="flexCheckDefault">
+                    {{ __('auth.remember_me') }}
+                  </label>
+                </div>
+                <a href="{{url('password/reset')}}" class="small text-reset text-decoration-underline">{{ __('auth.forgot_password') }}</a>
               </div>
 
               @if ($settings->captcha == 'on')
-                {!! NoCaptcha::displaySubmit('login_form', __('auth.login'), [
+                {!! NoCaptcha::displaySubmit('login_form', 'Log In to Imagine Buddy', [
                   'data-size' => 'invisible', 
-                  'class' => 'btn w-100 btn-lg btn-custom'
+                  'class' => 'btn w-100 btn-lg auth-cta-btn'
                   ]) !!}
       
                 {!! NoCaptcha::renderJs() !!}
               @else
 
-              <button type="submit" id="buttonSubmit" class="btn w-100 btn-lg btn-custom">{{ __('auth.login') }}</button>
+              <button type="submit" id="buttonSubmit" class="btn w-100 btn-lg auth-cta-btn">Log In to Imagine Buddy</button>
               @endif
 
               @if ($settings->captcha == 'on')
-                <small class="d-block mt-3">
+                <small class="d-block mt-2 text-muted text-center" style="font-size: 11px;">
                   {{__('misc.protected_recaptcha')}}
-                  <a href="https://policies.google.com/privacy" target="_blank">{{__('misc.privacy')}}</a> - <a href="https://policies.google.com/terms" target="_blank">{{__('misc.terms')}}</a>
+                  <a href="https://policies.google.com/privacy" target="_blank" class="text-reset text-decoration-underline">{{__('misc.privacy')}}</a> - <a href="https://policies.google.com/terms" target="_blank" class="text-reset text-decoration-underline">{{__('misc.terms')}}</a>
                 </small>
               @endif
 
               </form>
 
-              <div class="my-2 d-block">
-                <a href="{{url('password/reset')}}" class="text-reset text-decoration-underline">{{ __('auth.forgot_password') }}</a>
-              </div>
-
               @if ($settings->registration_active)
-              <p class="login-wrapper-footer-text">
-                {{ __('auth.not_have_account') }} <a href="{{ url('register') }}{{ $returnUrl ? '?return=' . urlencode($returnUrl) : '' }}" class="text-reset text-decoration-underline">{{ __('auth.sign_up') }}</a>
-              </p>
-            @endif
+              <div class="text-center mt-4 pt-3 border-top">
+                <p class="mb-0 small text-muted">
+                  {{ __('auth.not_have_account') }}
+                  <a href="{{ url('register') }}{{ $returnUrl ? '?return=' . urlencode($returnUrl) : '' }}" class="fw-semibold text-reset text-decoration-underline ms-1">Create free account</a>
+                </p>
+              </div>
+              @endif
 
             </div>
           </div>

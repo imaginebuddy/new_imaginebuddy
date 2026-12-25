@@ -6,15 +6,19 @@
 <div class="container-fluid">
   <div class="row">
 
-    <div class="col-sm-6 px-0 d-none d-sm-block bg-auth"></div>
+    @include('auth.partials.auth-showcase')
 
     <div class="col-sm-6 login-section-wrapper">
-      <a href="{{ url('/') }}" class="mb-4 mb-lg-0 logo-login">
-        <img src="{{ url('public/img', $settings->logo) }}" class="logoMain" alt="logo" width="150">
-        <img src="{{ url('public/img', $settings->logo_light) }}" class="logoLight" alt="logo" width="150">
-      </a>
-
       <div class="login-wrapper my-auto py-3">
+        <div class="d-flex align-items-center justify-content-between mb-4">
+          <a href="{{ url('/') }}" class="logo-login">
+            <img src="{{ url('public/img', $settings->logo) }}" class="logoMain" alt="{{ $settings->title }}" width="145">
+            <img src="{{ url('public/img', $settings->logo_light) }}" class="logoLight" alt="{{ $settings->title }}" width="145">
+          </a>
+          <a href="{{ url('/') }}" class="d-sm-none text-muted small text-decoration-none">
+            <i class="bi bi-arrow-left me-1"></i> Home
+          </a>
+        </div>
 
         @include('errors.errors-forms')
 

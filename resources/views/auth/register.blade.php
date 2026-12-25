@@ -6,19 +6,32 @@
   <div class="container-fluid">
         <div class="row">
 
-          <div class="col-sm-6 px-0 d-none d-sm-block bg-auth"></div>
+          @include('auth.partials.auth-showcase')
 
           <div class="col-sm-6 login-section-wrapper">
-            <a href="{{ url('/') }}" class="mb-4 mb-lg-0 logo-login">
-              <img src="{{ url('public/img', $settings->logo) }}" class="logoMain" alt="logo" width="150">
-              <img src="{{ url('public/img', $settings->logo_light) }}" class="logoLight" alt="logo" width="150">
-            </a>
             <div class="login-wrapper my-auto">
+
+              <div class="d-flex align-items-center justify-content-between mb-4">
+                <a href="{{ url('/') }}" class="logo-login">
+                  <img src="{{ url('public/img', $settings->logo) }}" class="logoMain" alt="{{ $settings->title }}" width="145">
+                  <img src="{{ url('public/img', $settings->logo_light) }}" class="logoLight" alt="{{ $settings->title }}" width="145">
+                </a>
+                <a href="{{ url('/') }}" class="d-sm-none text-muted small text-decoration-none">
+                  <i class="bi bi-arrow-left me-1"></i> Home
+                </a>
+              </div>
+
+              <div class="mb-4">
+                <h1 class="h3 fw-bold mb-1" style="letter-spacing: -0.02em;">Create your free account</h1>
+                <p class="text-muted small mb-0">
+                  <i class="bi bi-stars text-warning me-1"></i> Unlock <strong>{{ isset($settings->daily_limit_prompts) && $settings->daily_limit_prompts == 0 ? strtolower(trans('admin.unlimited')) : ($settings->daily_limit_prompts ?? 5) }} free prompt copies</strong> every day
+                </p>
+              </div>
 
               @include('errors.errors-forms')
 
               @if (session('status'))
-      						<div class="alert alert-success text-center mt-3">
+      						<div class="alert alert-success text-center mb-3">
       							<i class="bi bi-stars me-2"></i> {{ session('status') }}
       						</div>
       					@endif
@@ -51,17 +64,12 @@
                   @endif
                 </div>
 
-                <div class="text-muted small text-center mb-2 px-1" style="font-size: 11px; line-height: 1.4;">
-                  By continuing with social login, you agree to our <a href="{{$settings->link_terms}}" target="_blank" class="text-decoration-underline text-reset">{{__('admin.terms_conditions')}}</a> and to receive platform updates. You can opt out anytime in settings.
+                <div class="text-muted text-center mb-2 px-1" style="font-size: 11px; line-height: 1.4;">
+                  By continuing with social login, you agree to our <a href="{{$settings->link_terms}}" target="_blank" class="text-decoration-underline text-reset">{{__('admin.terms_conditions')}}</a> &amp; <a href="{{$settings->link_privacy}}" target="_blank" class="text-decoration-underline text-reset">{{ trans('admin.privacy_policy') }}</a>.
                 </div>
 
-                <small class="btn-block text-center my-3 text-uppercase or">{{ trans('misc.or') }}</small>
+                <small class="btn-block text-center my-3 text-uppercase or" style="font-size: 11px; letter-spacing: 0.06em;">{{ trans('misc.or') }}</small>
                 @endif
-
-              <h3 class="login-title">{{ trans('auth.sign_up') }}</h3>
-              <div class="alert alert-light border shadow-sm text-center py-2 px-3 mb-3 small rounded-3">
-                <i class="bi bi-stars text-warning me-1"></i> Free account includes <strong>{{ isset($settings->daily_limit_prompts) && $settings->daily_limit_prompts == 0 ? strtolower(trans('admin.unlimited')) : ($settings->daily_limit_prompts ?? 5) }} free prompt copies every day</strong>
-              </div>
 
               <form action="{{ url('register') }}" method="post" id="signup_form">
 
@@ -82,49 +90,51 @@
                 </span>
               </div>
 
-              <div class="form-check mb-3">
+              <div class="form-check mb-2">
                 <input class="form-check-input" required type="checkbox" name="agree_gdpr" value="1" id="flexCheckDefault" @if (old('agree_gdpr')) checked="checked" @endif>
-                <label class="form-check-label" for="flexCheckDefault">
+                <label class="form-check-label small" for="flexCheckDefault">
                   {{ trans('admin.i_agree_gdpr') }}
-
                   <a href="{{$settings->link_terms}}" class="text-decoration-underline" target="_blank">{{__('admin.terms_conditions')}}</a>,
-                    <a href="{{$settings->link_privacy}}" target="_blank" class="text-decoration-underline">{{ trans('admin.privacy_policy') }}</a>
+                  <a href="{{$settings->link_privacy}}" target="_blank" class="text-decoration-underline">{{ trans('admin.privacy_policy') }}</a>
                 </label>
               </div>
 
               <div class="form-check mb-3">
                 <input class="form-check-input" type="checkbox" name="marketing_opt_in" value="1" id="marketingOptInCheck" @if (old('marketing_opt_in')) checked="checked" @endif>
-                <label class="form-check-label text-muted small" for="marketingOptInCheck" style="font-size: 12px; line-height: 1.4;">
-                  Send me the weekly drop of commercial photoshoot prompts, AI updates, and member discounts. (Optional, 1-click unsubscribe anytime)
+                <label class="form-check-label text-muted" for="marketingOptInCheck" style="font-size: 12px; line-height: 1.4;">
+                  Send me weekly commercial photoshoot prompts &amp; AI updates. (Optional)
                 </label>
               </div>
 
               @if ($settings->captcha == 'on')
-                {!! NoCaptcha::displaySubmit('signup_form', __('auth.sign_up'), [
+                {!! NoCaptcha::displaySubmit('signup_form', 'Create Free Account', [
                   'data-size' => 'invisible', 
-                  'class' => 'btn w-100 btn-lg btn-custom'
+                  'class' => 'btn w-100 btn-lg auth-cta-btn'
                   ]) !!}
       
                 {!! NoCaptcha::renderJs() !!}
               @else
 
-              <button type="submit" id="buttonSubmitRegister" class="btn w-100 btn-lg btn-custom">{{ trans('auth.sign_up') }}</button>
+              <button type="submit" id="buttonSubmitRegister" class="btn w-100 btn-lg auth-cta-btn">Create Free Account</button>
               @endif
 
               @if ($settings->captcha == 'on')
-                <small class="d-block mt-3">
+                <small class="d-block mt-2 text-muted text-center" style="font-size: 11px;">
                   {{trans('misc.protected_recaptcha')}}
-                  <a href="https://policies.google.com/privacy" target="_blank">{{trans('misc.privacy')}}</a> - <a href="https://policies.google.com/terms" target="_blank">{{trans('misc.terms')}}</a>
+                  <a href="https://policies.google.com/privacy" target="_blank" class="text-reset text-decoration-underline">{{trans('misc.privacy')}}</a> - <a href="https://policies.google.com/terms" target="_blank" class="text-reset text-decoration-underline">{{trans('misc.terms')}}</a>
                 </small>
               @endif
 
               </form>
 
               @if ($settings->registration_active == 1)
-              <p class="login-wrapper-footer-text mt-3">
-                {{ trans('auth.already_have_an_account') }} <a href="{{ url('login') }}{{ $returnUrl ? '?return=' . urlencode($returnUrl) : '' }}" class="text-reset text-decoration-underline">{{ trans('auth.login') }}</a>
-              </p>
-            @endif
+              <div class="text-center mt-4 pt-3 border-top">
+                <p class="mb-0 small text-muted">
+                  {{ trans('auth.already_have_an_account') }}
+                  <a href="{{ url('login') }}{{ $returnUrl ? '?return=' . urlencode($returnUrl) : '' }}" class="fw-semibold text-reset text-decoration-underline ms-1">{{ trans('auth.login') }}</a>
+                </p>
+              </div>
+              @endif
 
             </div>
           </div>
