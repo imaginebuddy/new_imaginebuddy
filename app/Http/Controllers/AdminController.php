@@ -1674,8 +1674,23 @@ class AdminController extends Controller
 		$this->settings->twitter_login  = $request->twitter_login ?? 'off';
 		$this->settings->save();
 
-		foreach ($request->except(['_token']) as $key => $value) {
-			Helper::envUpdate($key, $value);
+		$allowedEnvKeys = [
+			'FACEBOOK_CLIENT_ID',
+			'FACEBOOK_CLIENT_SECRET',
+			'TWITTER_CLIENT_ID',
+			'TWITTER_CLIENT_SECRET',
+			'GOOGLE_CLIENT_ID',
+			'GOOGLE_CLIENT_SECRET',
+		];
+
+		foreach ($request->only($allowedEnvKeys) as $key => $value) {
+			if (!empty(trim((string) $value))) {
+				Helper::envUpdate($key, $value);
+			}
+		}
+
+		if (app()->configurationIsCached()) {
+			\Artisan::call('config:clear');
 		}
 
 		\Session::flash('success_message', trans('admin.success_update'));
