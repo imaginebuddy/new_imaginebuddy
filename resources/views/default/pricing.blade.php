@@ -510,7 +510,7 @@
         <div class="d-flex justify-content-center align-items-center mb-2">
           <div class="form-check form-switch form-switch-md flex-row d-flex align-items-center p-0 m-0">
             <label class="c-pointer fw-semibold pricing-toggle-label fs-6" for="plan">{{ __('misc.monthly') }}</label>
-            <input class="form-check-input mx-3" value="mo" type="checkbox" id="plan" checked style="cursor: pointer; width: 48px; height: 26px;">
+            <input class="form-check-input mx-3" value="mo" type="checkbox" id="plan" style="cursor: pointer; width: 48px; height: 26px;">
             <label class="c-pointer fw-semibold pricing-toggle-label fs-6 d-flex align-items-center" for="plan">
               {{ __('misc.yearly') }}
               <span class="badge bg-success text-white rounded-pill ms-2 px-2.5 py-1 font-monospace" style="font-size: 0.72rem; letter-spacing: 0.3px;">
@@ -1388,8 +1388,8 @@
 
   <script type="text/javascript">
   $(document).ready(function () {
-    // Ensure default toggle state is Yearly (Save up to 48%)
-    $('#plan').prop('checked', true).trigger('change');
+    // Ensure default toggle state is Monthly
+    $('#plan').prop('checked', false).trigger('change');
   });
 
   $('#plan').change(function () {
