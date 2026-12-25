@@ -109,13 +109,13 @@
               @if ($settings->captcha == 'on')
                 {!! NoCaptcha::displaySubmit('signup_form', 'Create Free Account', [
                   'data-size' => 'invisible', 
-                  'class' => 'btn w-100 btn-lg auth-cta-btn'
+                  'class' => 'btn btn-custom w-100 btn-lg auth-cta-btn'
                   ]) !!}
       
                 {!! NoCaptcha::renderJs() !!}
               @else
 
-              <button type="submit" id="buttonSubmitRegister" class="btn w-100 btn-lg auth-cta-btn">Create Free Account</button>
+              <button type="submit" id="buttonSubmitRegister" class="btn btn-custom w-100 btn-lg auth-cta-btn">Create Free Account</button>
               @endif
 
               @if ($settings->captcha == 'on')

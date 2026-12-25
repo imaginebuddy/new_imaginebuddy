@@ -101,13 +101,13 @@
               @if ($settings->captcha == 'on')
                 {!! NoCaptcha::displaySubmit('login_form', 'Log In to Imagine Buddy', [
                   'data-size' => 'invisible', 
-                  'class' => 'btn w-100 btn-lg auth-cta-btn'
+                  'class' => 'btn btn-custom w-100 btn-lg auth-cta-btn'
                   ]) !!}
       
                 {!! NoCaptcha::renderJs() !!}
               @else
 
-              <button type="submit" id="buttonSubmit" class="btn w-100 btn-lg auth-cta-btn">Log In to Imagine Buddy</button>
+              <button type="submit" id="buttonSubmit" class="btn btn-custom w-100 btn-lg auth-cta-btn">Log In to Imagine Buddy</button>
               @endif
 
               @if ($settings->captcha == 'on')

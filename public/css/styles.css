@@ -1,6 +1,6 @@
 @import url('https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,400;0,800;0,900;1,800&display=swap');
  html, body {
-height: 100%;
+min-height: 100%;
 /* Content lists (bullet discs & numbered lists) */
 ul:not([class*="nav"]):not([class*="list-"]):not(.dropdown-menu):not(.pagination):not(.breadcrumb) {
   list-style-type: disc;
@@ -57,7 +57,7 @@ h1, h2, h3, h4, h5, h6 {
   font-weight: 800 !important;
 }
 
-iframe {
+iframe:not([id^="aswift_"]):not([id^="google_ads_iframe"]):not([name^="google_ads_iframe"]) {
     border: 0;
     outline: 0;
     width: 100% !important;
@@ -507,32 +507,17 @@ a:hover.item-category::after {
     margin-right: auto;
 }
 .auth-cta-btn {
-    background-color: #0f172a;
-    border-color: #0f172a;
-    color: #ffffff;
     font-weight: 600;
     font-size: 1rem;
     min-height: 48px;
     border-radius: 10px;
-    transition: transform 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+    transition: transform 0.15s ease, opacity 0.15s ease, box-shadow 0.15s ease;
 }
 .auth-cta-btn:hover,
 .auth-cta-btn:focus {
-    background-color: #1e293b;
-    border-color: #1e293b;
-    color: #ffffff;
+    opacity: 0.94;
     transform: translateY(-1px);
-    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.16);
-}
-[data-bs-theme=dark] .auth-cta-btn {
-    background-color: var(--color-default);
-    border-color: var(--color-default);
-    color: #0f172a;
-}
-[data-bs-theme=dark] .auth-cta-btn:hover,
-[data-bs-theme=dark] .auth-cta-btn:focus {
-    opacity: 0.92;
-    color: #0f172a;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
 }
 .auth-social-btn {
     min-height: 48px;
