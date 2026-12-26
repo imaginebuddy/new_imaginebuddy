@@ -52,9 +52,8 @@
     $finalRobots = View::hasSection('robots') ? trim(View::yieldContent('robots')) : $seoData['robots'];
     $finalCanonical = View::hasSection('canonical_override') ? seo()->canonicalUrl(trim(View::yieldContent('canonical_override'))) : $seoData['canonical'];
 
-    $pageParam = request()->query('page');
-    if ($pageParam !== null && is_numeric($pageParam) && (int) $pageParam > 1) {
-        $finalCanonical = seo()->canonicalUrl(request()->path()) . '?page=' . (int) $pageParam;
+    if (seo()->isPaginatedRequest()) {
+        $finalCanonical = seo()->canonicalUrl(request()->path()) . '?page=' . (int) request()->query('page');
     }
 
     $isDiscoverEligible = request()->routeIs(['guides.show', 'blog.show', 'guides.preview', 'blog.preview'])
@@ -110,7 +109,7 @@
 @endphp
 
 {{-- Primary Meta Tags --}}
-<title>@auth {{ auth()->user()->unseenNotifications() ? '('.auth()->user()->unseenNotifications().') ' : null }} @endauth{{ $finalTitle }}</title>
+<title>@auth{{ auth()->user()->unseenNotifications() ? '(' . auth()->user()->unseenNotifications() . ') ' : '' }}@endauth{{ $finalTitle }}</title>
 @if (!empty($finalDesc))
 <meta name="description" content="{{ $finalDesc }}">
 @endif

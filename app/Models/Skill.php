@@ -14,6 +14,7 @@ class Skill extends Model
 
     protected $casts = [
         'preview_images' => 'array',
+        'faqs' => 'array',
         'is_featured' => 'boolean',
         'file_size' => 'integer',
         'views_count' => 'integer',

@@ -297,7 +297,24 @@ class SeoService
     public function isPaginatedRequest(): bool
     {
         $page = Request::query('page');
-        return $page !== null && is_numeric($page) && (int) $page > 1;
+        if ($page === null || !is_numeric($page) || (int) $page <= 1) {
+            return false;
+        }
+
+        // Only treat ?page=N as paginated on listing/index routes, never on detail pages
+        $routeName = Request::route() ? Request::route()->getName() : null;
+        $nonPaginatedRoutes = [
+            'skills.show',
+            'guides.show',
+            'blog.show',
+            'prompt.detail',
+            'photoshoots.show',
+        ];
+        if ($routeName && in_array($routeName, $nonPaginatedRoutes, true)) {
+            return false;
+        }
+
+        return true;
     }
 
     /**
@@ -723,6 +740,60 @@ class SeoService
             ];
         }
 
+        // Case H: Skill
+        if ($className === 'Skill') {
+            $platformName = $entity->ai_platform ?: 'AI';
+            if (!empty($entity->meta_title)) {
+                $skillTitle = trim(strip_tags((string) $entity->meta_title));
+            } else {
+                $skillTitle = $entity->title . ' AI Skill (' . $platformName . ') | ' . $siteTitle;
+                if (mb_strlen($skillTitle) > 65) {
+                    $skillTitle = Str::limit($entity->title, 45, '') . ' AI Skill | ' . $siteTitle;
+                }
+            }
+
+            if (!empty($entity->meta_description)) {
+                $cleanMetaDesc = trim(preg_replace('/\s+/', ' ', strip_tags((string) $entity->meta_description)));
+                $skillDesc = mb_strlen($cleanMetaDesc) <= 165
+                    ? $cleanMetaDesc
+                    : (rtrim(preg_replace('/\s+\S*$/u', '', mb_substr($cleanMetaDesc, 0, 160)), '.,;:- ') . '...');
+            } else {
+                $rawDesc = !empty($entity->short_description)
+                    ? strip_tags($entity->short_description)
+                    : strip_tags((string) ($entity->description ?? ''));
+                $cleanDesc = trim(preg_replace('/\s+/', ' ', $rawDesc));
+                if (mb_strlen($cleanDesc) < 60) {
+                    $cleanDesc = rtrim($cleanDesc, '.') . '. Ready-to-use AI workflow for ' . $platformName . '.';
+                }
+                $skillDesc = mb_strlen($cleanDesc) <= 160
+                    ? $cleanDesc
+                    : (rtrim(preg_replace('/\s+\S*$/u', '', mb_substr($cleanDesc, 0, 155)), '.,;:- ') . '...');
+            }
+            $skillCanonical = $this->canonicalUrl('skills/' . $entity->slug);
+            $skillOgImage = $entity->cover_image_url ?: url('public/img', config('settings.logo_light', 'logo.png'));
+
+            return [
+                'title' => $skillTitle,
+                'description' => $skillDesc,
+                'keywords' => !empty($entity->tags) ? $entity->tags : ($entity->title . ', AI skill, ' . $platformName),
+                'canonical' => $skillCanonical,
+                'robots' => 'index, follow',
+                'og_title' => $skillTitle,
+                'og_description' => $skillDesc,
+                'og_image' => $skillOgImage,
+                'og_type' => 'website',
+                'twitter_card' => 'summary_large_image',
+                'schema_type' => 'Skill',
+                'schema_custom' => null,
+                'entity' => $entity,
+                'has_custom_title' => true,
+                'has_custom_desc' => true,
+                'has_custom_keywords' => !empty($entity->tags),
+                'has_custom_og_title' => true,
+                'has_custom_og_desc' => true,
+            ];
+        }
+
         // Default fallback
         return $this->resolve();
     }
@@ -733,6 +804,10 @@ class SeoService
     public function generateJsonLd(): string
     {
         $data = $this->resolve();
+        if (($data['schema_type'] ?? '') === 'Skill') {
+            return '';
+        }
+
         $siteUrl = self::CANONICAL_ORIGIN . '/';
         $siteName = config('settings.title') ?: config('app.name', 'ImagineBuddy');
         $logoUrl = url('public/img', config('settings.logo_light', 'logo.png'));
@@ -758,7 +833,7 @@ class SeoService
                     'url' => $siteUrl,
                     'potentialAction' => [
                         '@type' => 'SearchAction',
-                        'target' => $siteUrl . '/search?q={search_term_string}',
+                        'target' => rtrim($siteUrl, '/') . '/search?q={search_term_string}',
                         'query-input' => 'required name=search_term_string',
                     ],
                 ];
@@ -993,6 +1068,10 @@ class SeoService
                         'url' => $data['canonical'],
                     ];
                 }
+                break;
+
+            case 'Skill':
+                // Skill-specific SoftwareApplication, HowTo, and FAQPage @graph is rendered in default.skills.show
                 break;
 
             case 'Blog':

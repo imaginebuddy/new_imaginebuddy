@@ -587,8 +587,14 @@ Route::group(['middleware' => 'role'], function() {
 	Route::post('panel/admin/skills/hero-showcase/seed-defaults', [\App\Http\Controllers\AdminSkillsHeroController::class, 'seedDefaults'])->name('admin.skills.hero.seed_defaults');
 	Route::get('panel/admin/skills/create', [\App\Http\Controllers\AdminSkillsController::class, 'create'])->name('admin.skills.create');
 	Route::post('panel/admin/skills/store', [\App\Http\Controllers\AdminSkillsController::class, 'store'])->name('admin.skills.store');
+	Route::get('panel/admin/skills/import', [\App\Http\Controllers\AdminSkillsController::class, 'importForm'])->name('admin.skills.import');
+	Route::post('panel/admin/skills/import/preview', [\App\Http\Controllers\AdminSkillsController::class, 'importPreview'])->name('admin.skills.import.preview');
+	Route::post('panel/admin/skills/import/store', [\App\Http\Controllers\AdminSkillsController::class, 'importStore'])->name('admin.skills.import.store');
 	Route::get('panel/admin/skills/edit/{id}', [\App\Http\Controllers\AdminSkillsController::class, 'edit'])->name('admin.skills.edit');
 	Route::post('panel/admin/skills/update/{id}', [\App\Http\Controllers\AdminSkillsController::class, 'update'])->name('admin.skills.update');
+	Route::get('panel/admin/skills/edit/{id}/json', [\App\Http\Controllers\AdminSkillsController::class, 'editJsonForm'])->name('admin.skills.edit.json');
+	Route::post('panel/admin/skills/edit/{id}/json/preview', [\App\Http\Controllers\AdminSkillsController::class, 'editJsonPreview'])->name('admin.skills.edit.json.preview');
+	Route::post('panel/admin/skills/edit/{id}/json/update', [\App\Http\Controllers\AdminSkillsController::class, 'editJsonUpdate'])->name('admin.skills.edit.json.update');
 	Route::post('panel/admin/skills/delete/{id}', [\App\Http\Controllers\AdminSkillsController::class, 'destroy'])->name('admin.skills.destroy');
 	Route::post('panel/admin/skills/{skillId}/media/delete/{mediaId}', [\App\Http\Controllers\AdminSkillsController::class, 'deleteMedia'])->name('admin.skills.media.delete');
 	Route::post('panel/admin/skills/toggle-status/{id}', [\App\Http\Controllers\AdminSkillsController::class, 'toggleStatus'])->name('admin.skills.toggle_status');

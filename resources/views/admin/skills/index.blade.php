@@ -16,6 +16,9 @@
         <a href="{{ route('admin.skills.categories.index') }}" class="btn btn-sm btn-outline-secondary">
             <i class="bi bi-tags me-1"></i> Categories
         </a>
+        <a href="{{ route('admin.skills.import') }}" class="btn btn-sm btn-outline-dark">
+            <i class="bi bi-filetype-json me-1"></i> Import JSON
+        </a>
         <a href="{{ route('admin.skills.create') }}" class="btn btn-sm btn-dark">
             <i class="bi bi-plus-lg me-1"></i> Add New Skill
         </a>

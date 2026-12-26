@@ -200,13 +200,21 @@ class SkillsController extends Controller
     {
         $skill = Skill::published()->where('slug', $slug)->with(['categoryRel', 'media'])->firstOrFail();
 
-        // Increment view count quietly
-        $skill->increment('views_count');
+        Helper::seo()->setEntity($skill);
+
+        // Increment view count quietly for real visitors (skip search/AI crawlers)
+        if (!\App\Services\AnalyticsService::isSearchEngineCrawler(request())) {
+            $skill->increment('views_count');
+        }
 
         $relatedSkills = Skill::published()
             ->where('id', '!=', $skill->id)
             ->where('category', $skill->category)
             ->with(['categoryRel', 'media'])
+            ->orderByRaw('CASE WHEN category_id = ? THEN 0 ELSE 1 END', [(int) ($skill->category_id ?? 0)])
+            ->orderByDesc('is_featured')
+            ->orderByDesc('downloads_count')
+            ->orderByDesc('id')
             ->take(3)
             ->get();
 
@@ -214,12 +222,88 @@ class SkillsController extends Controller
         $isIndia = Helper::isIndia();
         $curr = Helper::currentCurrency();
 
+        $topicClusterLinks = \Illuminate\Support\Facades\Cache::remember(
+            'skill_topic_links_' . $skill->id,
+            900,
+            function () use ($skill) {
+                $terms = array_values(array_unique(array_filter(array_merge(
+                    $skill->tags_array,
+                    $skill->categoryRel ? [$skill->categoryRel->name] : [],
+                    array_filter(explode(' ', preg_replace('/[^a-z0-9\s]/i', ' ', $skill->title)), fn($w) => mb_strlen($w) >= 4)
+                ))));
+                $terms = array_slice($terms, 0, 6);
+
+                $promptLinks = collect();
+                if (class_exists(\App\Models\PromptCollection::class)) {
+                    $pQuery = \App\Models\PromptCollection::where('status', 'active')
+                        ->whereNotNull('slug')
+                        ->where('slug', '!=', '')
+                        ->whereHas('activePrompts');
+
+                    if (!empty($terms)) {
+                        $pQuery->where(function ($q) use ($terms) {
+                            foreach ($terms as $t) {
+                                $q->orWhere('title', 'like', "%{$t}%")
+                                  ->orWhere('slug', 'like', "%{$t}%");
+                            }
+                        });
+                    }
+
+                    $promptLinks = $pQuery->orderByDesc('is_featured')->orderByDesc('id')->take(3)->get(['id', 'title', 'slug']);
+                    if ($promptLinks->isEmpty()) {
+                        $promptLinks = \App\Models\PromptCollection::where('status', 'active')
+                            ->whereNotNull('slug')->where('slug', '!=', '')
+                            ->whereHas('activePrompts')
+                            ->orderByDesc('is_featured')->orderByDesc('id')->take(3)->get(['id', 'title', 'slug']);
+                    }
+                }
+
+                $guideLinks = collect();
+                if (class_exists(\App\Models\SeoLandingPage::class)) {
+                    $gQuery = \App\Models\SeoLandingPage::published()
+                        ->where(function ($q) {
+                            $q->whereNull('robots')->orWhere('robots', 'not like', '%noindex%');
+                        });
+
+                    if (!empty($terms)) {
+                        $gQuery->where(function ($q) use ($terms) {
+                            foreach ($terms as $t) {
+                                $q->orWhere('title', 'like', "%{$t}%")
+                                  ->orWhere('primary_keyword', 'like', "%{$t}%");
+                            }
+                        });
+                    }
+
+                    $guideLinks = $gQuery->orderByDesc('id')->take(3)->get(['id', 'title', 'slug', 'route_prefix', 'page_type']);
+                }
+
+                return [
+                    'prompts' => $promptLinks->map(fn($p) => [
+                        'title' => $p->title,
+                        'url' => url('prompts/' . $p->slug),
+                        'type' => 'Prompt Collection',
+                    ])->values()->all(),
+                    'guides' => $guideLinks->map(function ($g) {
+                        $path = !empty($g->route_prefix)
+                            ? ($g->page_type === 'hub' ? $g->route_prefix : $g->route_prefix . '/' . $g->slug)
+                            : 'guides/' . $g->slug;
+                        return [
+                            'title' => $g->title,
+                            'url' => url($path),
+                            'type' => 'Workflow Guide',
+                        ];
+                    })->values()->all(),
+                ];
+            }
+        );
+
         return view('default.skills.show', compact(
             'skill',
             'relatedSkills',
             'canDownload',
             'isIndia',
-            'curr'
+            'curr',
+            'topicClusterLinks'
         ));
     }
 

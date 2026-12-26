@@ -602,8 +602,9 @@
                                    class="glightbox skill-detail-lightbox-link d-flex align-items-center justify-content-center w-100 h-100 text-decoration-none position-relative" 
                                    style="cursor: zoom-in; z-index: 2;" 
                                    data-gallery="skill-gallery-{{ $skill->id }}">
-                                    <img @if ($idx === 0) src="{{ $src }}" @endif
+                                    <img @if ($idx === 0) src="{{ $src }}" fetchpriority="high" @endif
                                          alt="{{ $item->title ?? $skill->title }} - Showcase View {{ $idx + 1 }}" 
+                                         @if (!empty($itemW) && !empty($itemH)) width="{{ $itemW }}" height="{{ $itemH }}" @endif
                                          class="skill-detail-main-img position-relative w-100 h-100 d-block object-fit-contain mx-auto shadow-sm" 
                                          style="max-width: 100%; max-height: 480px;" 
                                          onload="if(window.detectSkillDetailAspect) window.detectSkillDetailAspect(this);"

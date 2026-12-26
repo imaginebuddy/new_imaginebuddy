@@ -4,10 +4,12 @@ namespace App\Services;
 
 use App\Models\Subscriptions;
 use App\Models\Purchases;
+use App\Models\SkillDownload;
 use App\Models\User;
 use App\Models\Plans;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Carbon\Carbon;
 
 class SocialProofService
@@ -25,7 +27,7 @@ class SocialProofService
     public static function getPayload(): array
     {
         try {
-            return Cache::remember('social_proof_payload_v1', self::CACHE_TTL, function () {
+            return Cache::remember('social_proof_payload_v2', self::CACHE_TTL, function () {
                 return self::buildPayload();
             });
         } catch (\Throwable $e) {
@@ -44,15 +46,18 @@ class SocialProofService
     {
         $livePurchases = $includeLive ? self::fetchLivePurchases() : [];
         $liveSignups = $includeLive ? self::fetchLiveSignups() : [];
+        $liveSkillDownloads = $includeLive ? self::fetchLiveSkillDownloads() : [];
 
         $demoPurchases = self::getDemoPurchases();
         $demoSignups = self::getDemoSignups();
+        $demoSkillDownloads = self::getDemoSkillDownloads();
         $trendingItems = self::getTrendingItems();
         $milestoneItems = self::getMilestoneItems();
 
         // Merge live items with demo pool (live items placed first for authenticity)
         $purchases = array_merge($livePurchases, $demoPurchases);
         $signups = array_merge($liveSignups, $demoSignups);
+        $skillDownloads = !empty($liveSkillDownloads) ? $liveSkillDownloads : $demoSkillDownloads;
 
         return [
             'enabled' => true,
@@ -66,16 +71,25 @@ class SocialProofService
             'categories' => [
                 'purchase' => [
                     'id' => 'purchase',
-                    'weight' => 50,
+                    'weight' => 35,
                     'title' => 'Purchase / Upgrade',
                     'badge' => 'Pro Upgrade',
                     'icon' => 'bi-lightning-charge-fill',
                     'accent' => '#10b981', // Emerald
                     'items' => $purchases,
                 ],
+                'skill_download' => [
+                    'id' => 'skill_download',
+                    'weight' => 25,
+                    'title' => 'AI Skill Download',
+                    'badge' => 'Skill Download',
+                    'icon' => 'bi-download',
+                    'accent' => '#0ea5e9', // Sky Blue
+                    'items' => $skillDownloads,
+                ],
                 'signup' => [
                     'id' => 'signup',
-                    'weight' => 25,
+                    'weight' => 20,
                     'title' => 'Creator Signup',
                     'badge' => 'New Creator',
                     'icon' => 'bi-person-check-fill',
@@ -84,7 +98,7 @@ class SocialProofService
                 ],
                 'trending' => [
                     'id' => 'trending',
-                    'weight' => 15,
+                    'weight' => 10,
                     'title' => 'Trending Activity',
                     'badge' => 'Trending',
                     'icon' => 'bi-fire',
@@ -128,12 +142,14 @@ class SocialProofService
 
                 $anonymized = self::anonymizeUser($sub->user);
                 $planName = $sub->plan ? $sub->plan->name : 'Pro Photography Plan';
-                $timeAgo = $sub->created_at ? Carbon::parse($sub->created_at)->diffForHumans() : 'Recently';
+                $createdAt = $sub->created_at ? Carbon::parse($sub->created_at) : null;
+                $timeAgo = $createdAt ? $createdAt->diffForHumans() : 'Recently';
+                $isRecent = $createdAt && $createdAt->greaterThanOrEqualTo(Carbon::now()->subHours(24));
 
                 $items[] = [
                     'id' => 'live_sub_' . $sub->id,
                     'headline' => $anonymized['display'],
-                    'message' => 'Just upgraded to ' . $planName,
+                    'message' => ($isRecent ? 'Just upgraded to ' : 'Upgraded to ') . $planName,
                     'time' => $timeAgo,
                     'avatar' => $anonymized['avatar_text'],
                     'avatar_color' => self::getAvatarColor($anonymized['name_seed']),
@@ -145,6 +161,80 @@ class SocialProofService
         }
 
         return $items;
+    }
+
+    /**
+     * Fetch recent verified AI Skill downloads (privacy-safe).
+     *
+     * @return array
+     */
+    protected static function fetchLiveSkillDownloads(): array
+    {
+        $items = [];
+
+        try {
+            $recentDownloads = SkillDownload::with(['user', 'skill'])
+                ->whereHas('user')
+                ->whereHas('skill', fn($q) => $q->published())
+                ->orderByDesc('downloaded_at')
+                ->take(5)
+                ->get();
+
+            foreach ($recentDownloads as $dl) {
+                if (!$dl->user || !$dl->skill) {
+                    continue;
+                }
+
+                $anonymized = self::anonymizeUser($dl->user);
+                $skillTitle = Str::limit(trim((string) $dl->skill->title), 52);
+                $downloadedAt = $dl->downloaded_at ? Carbon::parse($dl->downloaded_at) : null;
+                $timeAgo = $downloadedAt ? $downloadedAt->diffForHumans() : 'Recently';
+                $isRecent = $downloadedAt && $downloadedAt->greaterThanOrEqualTo(Carbon::now()->subHours(24));
+
+                $items[] = [
+                    'id' => 'live_skill_dl_' . $dl->id,
+                    'headline' => $anonymized['display'],
+                    'message' => ($isRecent ? 'Just downloaded ' : 'Downloaded ') . $skillTitle,
+                    'time' => $timeAgo,
+                    'avatar' => $anonymized['avatar_text'],
+                    'avatar_color' => self::getAvatarColor($anonymized['name_seed']),
+                    'verified' => true,
+                ];
+            }
+        } catch (\Throwable $e) {
+            // Silently fallback if table or connection is not ready
+        }
+
+        return $items;
+    }
+
+    /**
+     * Fallback demo AI Skill downloads when no live downloads exist yet.
+     *
+     * @return array
+     */
+    protected static function getDemoSkillDownloads(): array
+    {
+        return [
+            [
+                'id' => 'demo_sd1',
+                'headline' => 'Rohan K. from Bengaluru',
+                'message' => 'Just downloaded Festive Commercial Packshot Studio',
+                'time' => '3 minutes ago',
+                'avatar' => 'RK',
+                'avatar_color' => '#0ea5e9',
+                'verified' => true,
+            ],
+            [
+                'id' => 'demo_sd2',
+                'headline' => 'Meera S. from Mumbai',
+                'message' => 'Just downloaded Skincare & Botanical Staging Blueprint',
+                'time' => '8 minutes ago',
+                'avatar' => 'MS',
+                'avatar_color' => '#10b981',
+                'verified' => true,
+            ],
+        ];
     }
 
     /**

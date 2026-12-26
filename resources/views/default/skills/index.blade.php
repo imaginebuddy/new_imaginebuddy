@@ -2030,12 +2030,12 @@ html[data-bs-theme="light"] .imaginebuddy-verified-badge i,
 
         <!-- Category Type Toggles (Image / Video) -->
         <div class="d-flex flex-wrap justify-content-center gap-2 mt-3 mt-md-4" id="skills-category-tabs" role="tablist" aria-label="Skill type">
-          <button type="button" role="tab" aria-selected="{{ ($activeType ?? 'image') === 'image' ? 'true' : 'false' }}" class="imaginebuddy-tab-pill filter-type-btn {{ ($activeType ?? 'image') === 'image' ? 'active' : '' }}" data-type="image">
+          <a href="{{ url('skills') }}" role="tab" aria-selected="{{ ($activeType ?? 'image') === 'image' ? 'true' : 'false' }}" class="imaginebuddy-tab-pill filter-type-btn text-decoration-none {{ ($activeType ?? 'image') === 'image' ? 'active' : '' }}" data-type="image">
             <i class="bi bi-image me-1"></i> Image Skills
-          </button>
-          <button type="button" role="tab" aria-selected="{{ ($activeType ?? 'image') === 'video' ? 'true' : 'false' }}" class="imaginebuddy-tab-pill filter-type-btn {{ ($activeType ?? 'image') === 'video' ? 'active' : '' }}" data-type="video">
+          </a>
+          <a href="{{ url('skills?type=video') }}" role="tab" aria-selected="{{ ($activeType ?? 'image') === 'video' ? 'true' : 'false' }}" class="imaginebuddy-tab-pill filter-type-btn text-decoration-none {{ ($activeType ?? 'image') === 'video' ? 'active' : '' }}" data-type="video">
             <i class="bi bi-camera-reels me-1"></i> Video Skills
-          </button>
+          </a>
         </div>
 
       </div>
@@ -3333,7 +3333,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // Type Tabs (Image Skills / Video Skills)
     typeButtons.forEach(btn => {
-        btn.addEventListener('click', function () {
+        btn.addEventListener('click', function (e) {
+            e.preventDefault();
             const nextType = this.dataset.type || 'image';
             if (currentFilters.type === nextType) return;
 

@@ -435,29 +435,48 @@ class SitemapController extends Controller
         }
 
         $xml = Cache::remember('sitemap_skills_xml', now()->addMinutes(self::CACHE_MINUTES), function () {
-            $urls = [];
+            $items = [];
             $seen = [];
             $redirected = $this->getRedirectedPaths();
 
             if (class_exists(Skill::class)) {
                 $skills = Skill::published()
+                    ->with(['media' => fn($q) => $q->orderBy('sort_order', 'asc')->orderBy('id', 'asc')])
                     ->whereNotNull('slug')
                     ->where('slug', '!=', '')
                     ->orderBy('updated_at', 'desc')
                     ->get();
 
                 foreach ($skills as $skill) {
-                    $this->pushUrl(
-                        $urls,
-                        $seen,
-                        $redirected,
-                        'skills/' . $skill->slug,
-                        $this->formatIsoDate($skill->updated_at ?: $skill->created_at)
-                    );
+                    $loc = $this->canonicalUrl('skills/' . $skill->slug);
+                    $normPath = strtolower('/skills/' . $skill->slug);
+                    if (isset($seen[$loc]) || in_array($normPath, $redirected, true)) {
+                        continue;
+                    }
+                    $seen[$loc] = true;
+
+                    $rawCover = $skill->cover_image_url;
+                    $imageLoc = null;
+                    if (!empty($rawCover)) {
+                        if (str_starts_with($rawCover, 'https://') && !str_contains($rawCover, '127.0.0.1') && !str_contains($rawCover, 'localhost')) {
+                            $imageLoc = $rawCover;
+                        } else {
+                            $imgPath = parse_url($rawCover, PHP_URL_PATH);
+                            if ($imgPath) {
+                                $imageLoc = SeoService::CANONICAL_ORIGIN . '/' . ltrim($imgPath, '/');
+                            }
+                        }
+                    }
+
+                    $items[] = [
+                        'loc' => $loc,
+                        'image_loc' => $imageLoc,
+                        'lastmod' => $this->formatIsoDate($skill->updated_at ?: $skill->created_at),
+                    ];
                 }
             }
 
-            return view('default.sitemap-urlset', ['urls' => $urls])->render();
+            return view('default.sitemaps-media-chunk', ['items' => $items])->render();
         });
 
         return $this->xmlResponse($xml);

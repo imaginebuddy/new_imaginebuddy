@@ -21,11 +21,11 @@
                 </span>
             </div>
 
-            <h5 class="skill-card-heading">
+            <h3 class="skill-card-heading">
                 <a href="{{ url('skills/' . $skill->slug) }}" title="{{ $skill->title }}">
                     {{ $skill->title }}
                 </a>
-            </h5>
+            </h3>
 
             <p class="skill-card-snippet" title="{{ $skill->short_description }}">
                 {{ $skill->short_description ?: $skill->description }}

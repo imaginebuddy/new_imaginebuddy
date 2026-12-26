@@ -40,13 +40,23 @@ input[type="file"].custom-file:focus,
 @endsection
 
 @section('content')
-<h5 class="mb-4 fw-light">
-    <a class="text-reset" href="{{ url('panel/admin') }}">{{ __('admin.dashboard') }}</a>
-    <i class="bi-chevron-right me-1 fs-6"></i>
-    <a class="text-reset" href="{{ route('admin.skills.index') }}">AI Skills Library</a>
-    <i class="bi-chevron-right me-1 fs-6"></i>
-    <span class="text-muted">Edit Skill: {{ $skill->title }}</span>
-</h5>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <h5 class="mb-0 fw-light">
+        <a class="text-reset" href="{{ url('panel/admin') }}">{{ __('admin.dashboard') }}</a>
+        <i class="bi-chevron-right me-1 fs-6"></i>
+        <a class="text-reset" href="{{ route('admin.skills.index') }}">AI Skills Library</a>
+        <i class="bi-chevron-right me-1 fs-6"></i>
+        <span class="text-muted">Edit Skill: {{ $skill->title }}</span>
+    </h5>
+    <div class="d-flex gap-2 flex-shrink-0">
+        <a href="{{ route('admin.skills.edit.json', $skill->id) }}" class="btn btn-sm btn-outline-dark">
+            <i class="bi bi-filetype-json me-1"></i> Edit via JSON
+        </a>
+        <a href="{{ route('admin.skills.index') }}" class="btn btn-sm btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1"></i> Back to Library
+        </a>
+    </div>
+</div>
 
 <div class="content">
     @if ($errors->any())
@@ -98,6 +108,60 @@ input[type="file"].custom-file:focus,
                             <label class="form-label fw-semibold">Usage & Setup Instructions</label>
                             <textarea name="usage_instructions" rows="6" class="form-control">{{ old('usage_instructions', $skill->usage_instructions) }}</textarea>
                         </div>
+                    </div>
+                </div>
+
+                <!-- SEO & Custom FAQs Card (Optional) -->
+                <div class="card shadow-custom border-0 mb-4">
+                    <div class="card-header bg-white py-3 border-bottom d-flex align-items-center justify-content-between">
+                        <h6 class="fw-bold mb-0 text-dark"><i class="bi bi-search me-2 text-success"></i>SEO &amp; Custom FAQs (Optional)</h6>
+                        <span class="badge bg-success-subtle text-success fw-semibold px-2.5 py-1">Search &amp; AEO</span>
+                    </div>
+                    <div class="card-body p-4">
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Custom Meta Title</label>
+                            <input type="text" name="meta_title" class="form-control" maxlength="255" value="{{ old('meta_title', $skill->meta_title) }}" placeholder="Leave blank to auto-generate (recommended <= 60 chars)">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Custom Meta Description</label>
+                            <textarea name="meta_description" rows="2" class="form-control" maxlength="320" placeholder="Leave blank to auto-generate from short description (recommended <= 155 chars)">{{ old('meta_description', $skill->meta_description) }}</textarea>
+                        </div>
+                        <div class="mb-2 d-flex justify-content-between align-items-center">
+                            <label class="form-label fw-semibold mb-0">Skill-Specific FAQs (Overrides default boilerplate FAQs)</label>
+                            <button type="button" class="btn btn-sm btn-outline-success" onclick="addSkillFaqRow()"><i class="bi bi-plus-lg me-1"></i>Add FAQ</button>
+                        </div>
+                        <div id="skill_faqs_container" class="d-flex flex-column gap-2">
+                            @php
+                                $existingFaqs = is_array($skill->faqs) ? $skill->faqs : [];
+                            @endphp
+                            @foreach ($existingFaqs as $faqItem)
+                                <div class="border rounded-3 p-3 bg-light">
+                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                        <span class="small fw-semibold text-muted">FAQ Item</span>
+                                        <button type="button" class="btn-close btn-sm" aria-label="Remove" onclick="this.closest('.border').remove()"></button>
+                                    </div>
+                                    <input type="text" name="faq_questions[]" class="form-control form-control-sm mb-2" value="{{ $faqItem['question'] ?? '' }}" placeholder="Question" maxlength="500">
+                                    <textarea name="faq_answers[]" rows="2" class="form-control form-control-sm" placeholder="Direct, concise answer..." maxlength="2000">{{ $faqItem['answer'] ?? '' }}</textarea>
+                                </div>
+                            @endforeach
+                        </div>
+                        <script>
+                            function addSkillFaqRow(q = '', a = '') {
+                                const c = document.getElementById('skill_faqs_container');
+                                if (!c) return;
+                                const row = document.createElement('div');
+                                row.className = 'border rounded-3 p-3 bg-light';
+                                row.innerHTML = '<div class="d-flex justify-content-between align-items-center mb-2">'
+                                    + '<span class="small fw-semibold text-muted">FAQ Item</span>'
+                                    + '<button type="button" class="btn-close btn-sm" aria-label="Remove" onclick="this.closest(\'.border\').remove()"></button>'
+                                    + '</div>'
+                                    + '<input type="text" name="faq_questions[]" class="form-control form-control-sm mb-2" placeholder="Question (e.g., Does this preserve amber glass bottle labels?)" maxlength="500">'
+                                    + '<textarea name="faq_answers[]" rows="2" class="form-control form-control-sm" placeholder="Direct, concise answer..." maxlength="2000"></textarea>';
+                                row.querySelector('input').value = q;
+                                row.querySelector('textarea').value = a;
+                                c.appendChild(row);
+                            }
+                        </script>
                     </div>
                 </div>
 

@@ -34,6 +34,32 @@ class AdminSkillsController extends Controller
     }
 
     /**
+     * Parse optional custom FAQ question/answer pairs from request inputs.
+     */
+    protected function parseFaqsFromRequest(Request $request): ?array
+    {
+        $questions = $request->input('faq_questions', []);
+        $answers = $request->input('faq_answers', []);
+        if (!is_array($questions) || !is_array($answers)) {
+            return null;
+        }
+
+        $faqs = [];
+        foreach ($questions as $idx => $q) {
+            $qText = trim(strip_tags((string) $q));
+            $aText = trim(strip_tags((string) ($answers[$idx] ?? '')));
+            if ($qText !== '' && $aText !== '') {
+                $faqs[] = [
+                    'question' => $qText,
+                    'answer' => $aText,
+                ];
+            }
+        }
+
+        return !empty($faqs) ? $faqs : null;
+    }
+
+    /**
      * Display a listing of skills
      */
     public function index(Request $request)
@@ -105,6 +131,10 @@ class AdminSkillsController extends Controller
             'ai_platform' => 'required|string|max:100',
             'platform_version' => 'nullable|string|max:50',
             'tags' => 'nullable|string|max:500',
+            'meta_title' => 'nullable|string|max:255',
+            'meta_description' => 'nullable|string|max:320',
+            'faq_questions.*' => 'nullable|string|max:500',
+            'faq_answers.*' => 'nullable|string|max:2000',
             'version' => 'required|string|max:50',
             'status' => 'required|in:draft,published,archived',
             'cover_image' => 'required|image|mimes:jpeg,png,jpg,webp|max:10240',
@@ -131,6 +161,7 @@ class AdminSkillsController extends Controller
         ]);
 
         try {
+            $oldSlug = $skill->slug;
             $slug = !empty($request->slug) ? Str::slug($request->slug) : Str::slug($request->title);
             $originalSlug = $slug;
             $counter = 1;
@@ -180,10 +211,13 @@ class AdminSkillsController extends Controller
                 'ai_platform' => $request->ai_platform,
                 'platform_version' => $request->platform_version,
                 'tags' => $request->tags,
+                'meta_title' => $request->filled('meta_title') ? trim($request->meta_title) : null,
+                'meta_description' => $request->filled('meta_description') ? trim($request->meta_description) : null,
                 'cover_image' => $coverFileName,
                 'preview_images' => $previewPaths,
                 'preview_video_url' => $request->preview_video_url,
                 'usage_instructions' => $request->usage_instructions,
+                'faqs' => $this->parseFaqsFromRequest($request),
                 'zip_file_path' => $zipMeta['storage_path'],
                 'zip_file_name' => $zipMeta['original_name'],
                 'file_size' => $zipMeta['file_size'],
@@ -309,6 +343,10 @@ class AdminSkillsController extends Controller
             'ai_platform' => 'required|string|max:100',
             'platform_version' => 'nullable|string|max:50',
             'tags' => 'nullable|string|max:500',
+            'meta_title' => 'nullable|string|max:255',
+            'meta_description' => 'nullable|string|max:320',
+            'faq_questions.*' => 'nullable|string|max:500',
+            'faq_answers.*' => 'nullable|string|max:2000',
             'version' => 'required|string|max:50',
             'status' => 'required|in:draft,published,archived',
             'cover_image' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:10240',
@@ -338,6 +376,7 @@ class AdminSkillsController extends Controller
         ]);
 
         try {
+            $oldSlug = $skill->slug;
             $slug = !empty($request->slug) ? Str::slug($request->slug) : Str::slug($request->title);
         if ($slug !== $skill->slug) {
             $originalSlug = $slug;
@@ -508,10 +547,13 @@ class AdminSkillsController extends Controller
             'ai_platform' => $request->ai_platform,
             'platform_version' => $request->platform_version,
             'tags' => $request->tags,
+            'meta_title' => $request->filled('meta_title') ? trim($request->meta_title) : null,
+            'meta_description' => $request->filled('meta_description') ? trim($request->meta_description) : null,
             'cover_image' => $coverFileName,
             'preview_images' => $previewPaths,
             'preview_video_url' => $request->preview_video_url,
             'usage_instructions' => $request->usage_instructions,
+            'faqs' => $this->parseFaqsFromRequest($request),
             'zip_file_path' => $zipFilePath,
             'zip_file_name' => $zipFileName,
             'file_size' => $fileSize,
@@ -520,6 +562,22 @@ class AdminSkillsController extends Controller
             'is_featured' => $request->has('is_featured'),
             'sort_order' => $request->sort_order ?: 0,
         ]);
+
+        if (!empty($oldSlug) && $slug !== $oldSlug) {
+            $sourcePath = \App\Models\UrlRedirect::normalizeSourceUrl('/skills/' . $oldSlug);
+            $destPath = '/skills/' . $slug;
+            \App\Models\UrlRedirect::updateOrCreate(
+                ['source_url' => $sourcePath],
+                [
+                    'destination_url' => $destPath,
+                    'redirect_type' => 301,
+                    'status' => true,
+                    'preserve_query' => true,
+                    'notes' => 'Auto-created on skill slug update (Skill #' . $skill->id . ')',
+                ]
+            );
+            \App\Models\UrlRedirect::where('source_url', \App\Models\UrlRedirect::normalizeSourceUrl($destPath))->delete();
+        }
 
             return redirect()->route('admin.skills.index')->withSuccess('Skill updated successfully.');
         } catch (\Throwable $e) {
@@ -556,6 +614,10 @@ class AdminSkillsController extends Controller
     {
         $this->checkAdminAccess();
         $skill = Skill::findOrFail($id);
+        if (!str_contains($skill->slug, '-deleted-' . $skill->id)) {
+            $skill->slug = Str::limit($skill->slug, 230, '') . '-deleted-' . $skill->id;
+            $skill->save();
+        }
         $skill->delete(); // Soft delete
         return redirect()->route('admin.skills.index')->withSuccess('Skill has been archived.');
     }
@@ -607,5 +669,176 @@ class AdminSkillsController extends Controller
             ->paginate(25);
 
         return view('admin.skills.analytics', compact('totalDownloads', 'uniqueUsers', 'topSkills', 'recentDownloads'));
+    }
+
+    /**
+     * Show JSON Skill Import form
+     */
+    public function importForm()
+    {
+        $this->checkAdminAccess();
+        $categories = SkillCategory::active()->get(['id', 'name', 'slug', 'type']);
+        return view('admin.skills.import', compact('categories'));
+    }
+
+    /**
+     * Validate and preview a JSON skill payload without saving
+     */
+    public function importPreview(Request $request, \App\Services\SkillJsonImportService $importer)
+    {
+        $this->checkAdminAccess();
+
+        $duplicateMode = $request->input('duplicate_mode') === 'suffix' ? 'suffix' : 'fail';
+        $hasZip = $request->boolean('has_zip') || $request->hasFile('zip_file');
+        $hasCover = $request->boolean('has_cover') || $request->hasFile('cover_image');
+
+        $result = $importer->parseAndValidate(
+            (string) $request->input('json_payload', ''),
+            $duplicateMode,
+            $hasZip,
+            $hasCover
+        );
+
+        return response()->json($result, $result['valid'] ? 200 : 422);
+    }
+
+    /**
+     * Validate and atomically import a JSON skill payload
+     */
+    public function importStore(Request $request, \App\Services\SkillJsonImportService $importer)
+    {
+        $this->checkAdminAccess();
+
+        $request->validate([
+            'json_payload' => 'required|string|max:524288',
+            'duplicate_mode' => 'nullable|in:fail,suffix',
+            'cover_image' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:10240',
+            'zip_file' => [
+                'nullable',
+                'file',
+                'max:262144',
+                function ($attribute, $value, $fail) {
+                    if ($value && strtolower($value->getClientOriginalExtension()) !== 'zip') {
+                        $fail('The ZIP archive file must be a valid .zip compressed archive.');
+                    }
+                },
+            ],
+        ]);
+
+        $duplicateMode = $request->input('duplicate_mode') === 'suffix' ? 'suffix' : 'fail';
+        $zipFile = $request->file('zip_file');
+        $coverFile = $request->file('cover_image');
+
+        $validation = $importer->parseAndValidate(
+            (string) $request->input('json_payload', ''),
+            $duplicateMode,
+            $zipFile !== null,
+            $coverFile !== null
+        );
+
+        if (!$validation['valid']) {
+            return back()->withInput()->with('import_errors', $validation['errors']);
+        }
+
+        try {
+            $skill = $importer->import($validation['normalized'], $zipFile, $coverFile);
+            return redirect()
+                ->route('admin.skills.edit', $skill->id)
+                ->withSuccess('Skill "' . $skill->title . '" imported successfully (' . ucfirst($skill->status) . ').');
+        } catch (\Throwable $e) {
+            \Log::error('JSON Skill import failed: ' . $e->getMessage(), ['trace' => $e->getTraceAsString()]);
+            return back()->withInput()->with('import_errors', [
+                'import' => ['Import failed safely and no partial records were saved. ' . $e->getMessage()],
+            ]);
+        }
+    }
+
+    /**
+     * Show JSON Editor pre-filled with an existing skill's details
+     */
+    public function editJsonForm($id, \App\Services\SkillJsonImportService $importer)
+    {
+        $this->checkAdminAccess();
+        $editingSkill = Skill::with('categoryRel')->findOrFail($id);
+        $categories = SkillCategory::active()->get(['id', 'name', 'slug', 'type']);
+        $initialJson = json_encode($importer->toJsonPayload($editingSkill), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+
+        return view('admin.skills.import', compact('categories', 'editingSkill', 'initialJson'));
+    }
+
+    /**
+     * Validate and preview a JSON skill update payload without saving
+     */
+    public function editJsonPreview($id, Request $request, \App\Services\SkillJsonImportService $importer)
+    {
+        $this->checkAdminAccess();
+        $editingSkill = Skill::findOrFail($id);
+
+        $duplicateMode = $request->input('duplicate_mode') === 'suffix' ? 'suffix' : 'fail';
+        $hasZip = $request->boolean('has_zip') || $request->hasFile('zip_file');
+        $hasCover = $request->boolean('has_cover') || $request->hasFile('cover_image');
+
+        $result = $importer->parseAndValidate(
+            (string) $request->input('json_payload', ''),
+            $duplicateMode,
+            $hasZip,
+            $hasCover,
+            $editingSkill
+        );
+
+        return response()->json($result, $result['valid'] ? 200 : 422);
+    }
+
+    /**
+     * Validate and atomically update an existing skill via JSON
+     */
+    public function editJsonUpdate($id, Request $request, \App\Services\SkillJsonImportService $importer)
+    {
+        $this->checkAdminAccess();
+        $editingSkill = Skill::findOrFail($id);
+
+        $request->validate([
+            'json_payload' => 'required|string|max:524288',
+            'duplicate_mode' => 'nullable|in:fail,suffix',
+            'cover_image' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:10240',
+            'zip_file' => [
+                'nullable',
+                'file',
+                'max:262144',
+                function ($attribute, $value, $fail) {
+                    if ($value && strtolower($value->getClientOriginalExtension()) !== 'zip') {
+                        $fail('The ZIP archive file must be a valid .zip compressed archive.');
+                    }
+                },
+            ],
+        ]);
+
+        $duplicateMode = $request->input('duplicate_mode') === 'suffix' ? 'suffix' : 'fail';
+        $zipFile = $request->file('zip_file');
+        $coverFile = $request->file('cover_image');
+
+        $validation = $importer->parseAndValidate(
+            (string) $request->input('json_payload', ''),
+            $duplicateMode,
+            $zipFile !== null,
+            $coverFile !== null,
+            $editingSkill
+        );
+
+        if (!$validation['valid']) {
+            return back()->withInput()->with('import_errors', $validation['errors']);
+        }
+
+        try {
+            $skill = $importer->updateSkill($editingSkill, $validation['normalized'], $zipFile, $coverFile);
+            return redirect()
+                ->route('admin.skills.edit', $skill->id)
+                ->withSuccess('Skill "' . $skill->title . '" updated via JSON successfully.');
+        } catch (\Throwable $e) {
+            \Log::error('JSON Skill update failed: ' . $e->getMessage(), ['trace' => $e->getTraceAsString()]);
+            return back()->withInput()->with('import_errors', [
+                'import' => ['Update failed safely and no partial changes were saved. ' . $e->getMessage()],
+            ]);
+        }
     }
 }
