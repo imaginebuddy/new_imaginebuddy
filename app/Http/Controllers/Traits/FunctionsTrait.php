@@ -257,11 +257,22 @@ trait FunctionsTrait
 		return $sql;
 	}
 
-	protected function invoiceDeposits($userId, $depositId, $amount, $percentageApplied, $transactionFee, $taxes, $status, $currency = null)
+	protected function invoiceDeposits($userId, $depositId, $amount, $percentageApplied, $transactionFee, $taxes, $status, $currency = null, $paymentGateway = null, $gatewayTxnId = null)
 	{
 		$user = User::find($userId);
+		$deposit = $depositId ? Deposits::find($depositId) : null;
+		$paymentGateway = $paymentGateway ?: ($deposit->payment_gateway ?? null);
+		$gatewayTxnId = $gatewayTxnId ?: ($deposit->txn_id ?? null);
 		$currencyCode = $currency ?: (Helper::isIndia() ? 'INR' : 'USD');
 		$gst = TaxService::calculateGst((float)$amount, $user, $currencyCode, true);
+
+		$taxDetails = $gst['tax_details'];
+		if ($paymentGateway) {
+			$taxDetails['payment_gateway'] = $paymentGateway;
+		}
+		if ($gatewayTxnId) {
+			$taxDetails['gateway_txn_id'] = $gatewayTxnId;
+		}
 
 		$invoice = new Invoices();
 		$invoice->user_id = $userId;
@@ -283,15 +294,30 @@ trait FunctionsTrait
 		$invoice->total_tax_amount = $gst['total_tax_amount'];
 		$invoice->total_amount = round($gst['total_amount'] + (float)$transactionFee, 2);
 		$invoice->tax_type = $gst['tax_type'];
-		$invoice->tax_details = $gst['tax_details'];
+		$invoice->tax_details = $taxDetails;
+		if (\Illuminate\Support\Facades\Schema::hasColumn('invoices', 'payment_gateway')) {
+			$invoice->payment_gateway = $paymentGateway;
+			$invoice->gateway_txn_id = $gatewayTxnId;
+		}
 		$invoice->save();
 	}
 
-	protected function invoiceSubscription($userId, $subscriptionId, $amount, $taxes, $approved, $currency = null)
+	protected function invoiceSubscription($userId, $subscriptionId, $amount, $taxes, $approved, $currency = null, $paymentGateway = null, $gatewayTxnId = null)
 	{
 		$user = User::find($userId);
+		$subscription = $subscriptionId ? \App\Models\Subscriptions::find($subscriptionId) : null;
+		$paymentGateway = $paymentGateway ?: ($subscription->payment_gateway ?? null);
+		$gatewayTxnId = $gatewayTxnId ?: ($subscription ? ($subscription->last_payment ?: $subscription->stripe_id) : null);
 		$currencyCode = $currency ?: (Helper::isIndia() ? 'INR' : 'USD');
 		$gst = TaxService::calculateGst((float)$amount, $user, $currencyCode, true);
+
+		$taxDetails = $gst['tax_details'];
+		if ($paymentGateway) {
+			$taxDetails['payment_gateway'] = $paymentGateway;
+		}
+		if ($gatewayTxnId) {
+			$taxDetails['gateway_txn_id'] = $gatewayTxnId;
+		}
 
 		$invoice = new Invoices();
 		$invoice->user_id = $userId;
@@ -311,7 +337,11 @@ trait FunctionsTrait
 		$invoice->total_tax_amount = $gst['total_tax_amount'];
 		$invoice->total_amount = $gst['total_amount'];
 		$invoice->tax_type = $gst['tax_type'];
-		$invoice->tax_details = $gst['tax_details'];
+		$invoice->tax_details = $taxDetails;
+		if (\Illuminate\Support\Facades\Schema::hasColumn('invoices', 'payment_gateway')) {
+			$invoice->payment_gateway = $paymentGateway;
+			$invoice->gateway_txn_id = $gatewayTxnId;
+		}
 		$invoice->save();
 	}
 

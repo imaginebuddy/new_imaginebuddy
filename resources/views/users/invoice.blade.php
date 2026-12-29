@@ -284,12 +284,28 @@
       $sacCode = $taxDetails['sac_code'] ?? '998439';
       $isExport = ($data->tax_type === 'export_zero_rated');
 
-      // Customer state resolution
-      $customerStateName = $taxDetails['customer_state'] ?? ($data->user()->state ?: null);
-      $customerCountryName = isset($data->user()->country()->country_name) ? $data->user()->country()->country_name : ($taxDetails['customer_country'] ?? ($invoiceCurrency === 'INR' ? 'India' : 'International'));
+      // Customer billing resolution (prefer immutable invoice snapshot, fallback to live user)
+      $customerUser = $data->user();
+      $customerName = $taxDetails['customer_name'] ?? ($customerUser ? ($customerUser->name ?: $customerUser->username) : 'Customer');
+      $customerEmail = $taxDetails['customer_email'] ?? ($customerUser->email ?? null);
+      $customerCompany = $taxDetails['customer_company'] ?? ($customerUser->company ?? null);
+      $customerAddress = $taxDetails['customer_address'] ?? ($customerUser->address ?? null);
+      $customerCity = $taxDetails['customer_city'] ?? ($customerUser->city ?? null);
+      $customerZip = $taxDetails['customer_zip'] ?? ($customerUser->zip ?? null);
+      $customerGstin = $taxDetails['customer_gstin'] ?? ($customerUser->customer_gstin ?? null);
+      $customerStateName = $taxDetails['customer_state'] ?? ($customerUser && $customerUser->state ? $customerUser->state : null);
+      $customerCountryName = $taxDetails['customer_country'] ?? ($customerUser && $customerUser->country() ? $customerUser->country()->country_name : ($invoiceCurrency === 'INR' ? 'India' : 'International'));
 
       // Clean Place of Supply
-      $placeOfSupply = $taxDetails['place_of_supply'] ?? ($customerStateName ? $customerStateName : ($supplierState ?: 'India'));
+      if ($isExport) {
+        $placeOfSupply = $taxDetails['place_of_supply'] ?? ('Outside India (' . $customerCountryName . ')');
+      } else {
+        $placeOfSupply = $taxDetails['place_of_supply'] ?? ($customerStateName ? $customerStateName : ($supplierState ?: 'India'));
+      }
+
+      // Payment Method resolution
+      $paymentMethodLabel = $data->payment_gateway
+        ?: ($taxDetails['payment_gateway'] ?? ($data->subscriptions_id && $data->subscription() ? ($data->subscription()->payment_gateway ?: 'Online Payment') : 'Online Payment'));
 
       // Clean Description
       $planName = '';
@@ -312,7 +328,7 @@
       </div>
 
       <div class="d-flex align-items-center gap-2">
-        <button type="button" onclick="copyInvoiceLink()" class="btn btn-sm btn-light border btn-invoice-action" title="Copy public invoice link">
+        <button type="button" onclick="copyInvoiceLink()" class="btn btn-sm btn-light border btn-invoice-action" title="Copy invoice link">
           <i class="bi bi-link-45deg"></i>
           <span>Copy Link</span>
         </button>
@@ -397,30 +413,32 @@
           <div class="entity-card">
             <div class="entity-label">Billed To (Customer)</div>
             <div class="fw-bold text-dark fs-6 mb-1">
-              {{ $data->user()->name }}
-              @if ($data->user()->company)
-                <span class="text-secondary fw-normal">({{ $data->user()->company }})</span>
+              {{ $customerName }}
+              @if ($customerCompany)
+                <span class="text-secondary fw-normal">({{ $customerCompany }})</span>
               @endif
             </div>
 
             <div class="text-secondary small line-height-sm">
-              @if ($data->user()->address)
-                <div>{{ $data->user()->address }}</div>
+              @if ($customerAddress)
+                <div>{{ $customerAddress }}</div>
               @endif
-              @if ($data->user()->city || $data->user()->zip)
-                <div>{{ $data->user()->city }} {{ $data->user()->zip }}</div>
+              @if ($customerCity || $customerZip)
+                <div>{{ trim($customerCity . ' ' . $customerZip) }}</div>
               @endif
               @if ($customerStateName)
                 <div>State: <span class="text-dark fw-medium">{{ $customerStateName }}</span></div>
               @endif
               <div>{{ $customerCountryName }}</div>
-              <div>Email: {{ $data->user()->email }}</div>
+              @if ($customerEmail)
+                <div>Email: {{ $customerEmail }}</div>
+              @endif
             </div>
 
-            @if (!empty($data->user()->customer_gstin))
-              <div class="gstin-pill" title="Customer GSTIN (B2B Tax Credit)" onclick="copyText('{{ $data->user()->customer_gstin }}')">
+            @if (!empty($customerGstin))
+              <div class="gstin-pill" title="Customer GSTIN (B2B Tax Credit)" onclick="copyText('{{ $customerGstin }}')">
                 <i class="bi bi-briefcase text-primary"></i>
-                <span>GSTIN: {{ $data->user()->customer_gstin }}</span>
+                <span>GSTIN: {{ $customerGstin }}</span>
               </div>
             @endif
           </div>
@@ -458,7 +476,7 @@
 
         <div class="particular-item">
           <div class="p-label">Payment Method</div>
-          <div class="p-val">{{ $data->payment_gateway ?: 'Online Payment' }}</div>
+          <div class="p-val">{{ $paymentMethodLabel }}</div>
         </div>
       </div>
 
@@ -611,15 +629,17 @@
 
     <!-- Toast Notification for Link Copy -->
     <div id="copyToast">
-      <i class="bi bi-check2-circle text-success me-1"></i> Link copied to clipboard!
+      <i class="bi bi-check2-circle text-success me-1"></i> <span id="copyToastMsg">Link copied to clipboard!</span>
     </div>
 
     <script>
       function copyInvoiceLink() {
         if (navigator.clipboard) {
-          navigator.clipboard.writeText(window.location.href).then(showToast);
+          navigator.clipboard.writeText(window.location.href).then(function() {
+            showToast('Link copied to clipboard!');
+          });
         } else {
-          showToast();
+          showToast('Link copied to clipboard!');
         }
       }
 
@@ -633,7 +653,8 @@
 
       function showToast(msg) {
         const toast = document.getElementById('copyToast');
-        if (msg) toast.innerHTML = '<i class="bi bi-check2-circle text-success me-1"></i> ' + msg;
+        const msgEl = document.getElementById('copyToastMsg');
+        if (msg && msgEl) msgEl.textContent = msg;
         toast.style.display = 'block';
         setTimeout(function() {
           toast.style.display = 'none';

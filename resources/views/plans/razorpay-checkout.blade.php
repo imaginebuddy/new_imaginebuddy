@@ -26,6 +26,12 @@
               <i class="bi bi-credit-card me-2"></i> Pay Now with Razorpay
             </button>
           </form>
+
+          <div class="mt-3">
+            <a href="{{ url('pricing') }}" class="text-muted small text-decoration-none">
+              <i class="bi bi-arrow-left me-1"></i> Back to Pricing
+            </a>
+          </div>
         </div>
       </div>
     </div>

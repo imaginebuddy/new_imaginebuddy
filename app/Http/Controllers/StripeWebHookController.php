@@ -59,6 +59,14 @@ class StripeWebHookController extends WebhookController
       $taxes    = $object['lines']['data'][0]['metadata']['taxes'] ?? null;
 
       if ($user) {
+        $stripeInvoiceId = $object['id'] ?? null;
+
+        // Idempotency guard against duplicate Stripe webhook deliveries
+        if ($stripeInvoiceId && \Illuminate\Support\Facades\Schema::hasColumn('invoices', 'gateway_txn_id')
+            && \App\Models\Invoices::where('gateway_txn_id', $stripeInvoiceId)->exists()) {
+          return new Response('Webhook Already Handled: {handleInvoicePaymentSucceeded}', 200);
+        }
+
         $subscription = Subscription::whereStripeId($object['subscription'])->first();
         if ($subscription) {
           $subscription->stripe_status = "active";
@@ -88,7 +96,7 @@ class StripeWebHookController extends WebhookController
           $subscription->save();
 
           // Create Invoice
-          $this->invoiceSubscription($subscription->user_id, $subscription->id, $amount, $taxes, true);
+          $this->invoiceSubscription($subscription->user_id, $subscription->id, $amount, $taxes, true, null, 'Stripe', $stripeInvoiceId);
         }
         return new Response('Webhook Handled: {handleInvoicePaymentSucceeded}', 200);
       }

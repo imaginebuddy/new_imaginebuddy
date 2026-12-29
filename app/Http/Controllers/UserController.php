@@ -47,6 +47,10 @@ class UserController extends Controller
 			'username'  => 'required|min:3|max:15|ascii_only|alpha_dash|letters|unique:pages,slug|unique:reserved,name|unique:users,username,' . $id,
 			'email'     => 'required|email|unique:users,email,' . $id,
 			'countries_id' => 'required',
+			'company' => 'nullable|string|max:150',
+			'address' => 'nullable|string|max:255',
+			'city' => 'nullable|string|max:100',
+			'zip' => 'nullable|string|max:30',
 			'state' => 'nullable|string|max:100',
 			'customer_gstin' => ['nullable', 'regex:/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/i'],
 			'paypal_account' => 'email',
@@ -362,6 +366,12 @@ class UserController extends Controller
 		$user->countries_id    = $input['countries_id'];
 		$user->state           = $input['state'] ?? null;
 		$user->customer_gstin  = !empty($input['customer_gstin']) ? strtoupper(trim($input['customer_gstin'])) : null;
+		if (\Illuminate\Support\Facades\Schema::hasColumn('users', 'company')) {
+			$user->company = !empty($input['company']) ? trim($input['company']) : null;
+			$user->address = !empty($input['address']) ? trim($input['address']) : null;
+			$user->city    = !empty($input['city']) ? trim($input['city']) : null;
+			$user->zip     = !empty($input['zip']) ? trim($input['zip']) : null;
+		}
 		$user->author_exclusive = $input['author_exclusive'] ?? auth()->user()->author_exclusive;
 		$user->paypal_account = trim($input['paypal_account']);
 		$user->website     = trim(strtolower($input['website']));

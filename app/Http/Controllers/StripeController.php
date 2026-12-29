@@ -174,10 +174,6 @@ class StripeController extends Controller
 
   public function subscription()
   {
-    if (! $this->request->expectsJson()) {
-        abort(404);
-    }
-
     $plan = Plans::wherePlanId($this->request->plan)->whereStatus('1')->firstOrFail();
 
     // Check Subscription
@@ -231,19 +227,27 @@ class StripeController extends Controller
             'cancel_url' => url('pricing'),
         ]);
 
-        return response()->json([
-          'success' => true,
-          'url' => $checkout->url,
-        ]);
+        if ($this->request->expectsJson()) {
+          return response()->json([
+            'success' => true,
+            'url' => $checkout->url,
+          ]);
+        }
+
+        return redirect()->away($checkout->url);
 
       } catch (\Exception $exception) {
 
         \Log::debug($exception);
 
-        return response()->json([
-          'success' => false,
-          'errors' => ['error' => $exception->getMessage()]
-        ]);
+        if ($this->request->expectsJson()) {
+          return response()->json([
+            'success' => false,
+            'errors' => ['error' => $exception->getMessage()]
+          ]);
+        }
+
+        return redirect('pricing')->withError($exception->getMessage());
     }
   }
 

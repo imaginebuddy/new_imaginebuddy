@@ -976,7 +976,7 @@ Route::post('stripe/webhook', [StripeWebHookController::class, 'handleWebhook'])
 Route::get('user/dashboard/downloads',[DashboardController::class, 'downloads'])->middleware('auth');
 // Stateless preview routes (files/preview/* and assets/preview/*) are registered in RouteServiceProvider.
 
-Route::get('invoice/{id}',[UserController::class, 'invoice']);
+Route::get('invoice/{id}',[UserController::class, 'invoice'])->middleware('auth');
 Route::get('my/referrals',[UserController::class, 'myReferrals'])->middleware('auth');
 Route::post('verify/2fa', [TwoFactorAuthController::class, 'verify']);
 Route::post('2fa/resend', [TwoFactorAuthController::class, 'resend']);

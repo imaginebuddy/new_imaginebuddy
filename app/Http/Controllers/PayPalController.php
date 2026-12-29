@@ -407,7 +407,7 @@ class PayPalController extends Controller
         'application_context' => [
           'brand_name' => config('settings.title'),
           'locale' => 'en-US',
-          'shipping_preference' => 'SET_PROVIDED_ADDRESS',
+          'shipping_preference' => 'NO_SHIPPING',
           'user_action' => 'SUBSCRIBE_NOW',
           'payment_method' => [
             'payer_selected' => 'PAYPAL',
@@ -424,14 +424,17 @@ class PayPalController extends Controller
         ])
       ]);
 
+      $approveLink = collect($subscription['links'] ?? [])->firstWhere('rel', 'approve')['href']
+        ?? ($subscription['links'][0]['href'] ?? url('pricing'));
+
       if ($this->request->expectsJson()) {
         return response()->json([
           'success' => true,
-          'url' => $subscription['links'][0]['href']
+          'url' => $approveLink
         ]);
       }
 
-      return redirect()->away($subscription['links'][0]['href']);
+      return redirect()->away($approveLink);
     } catch (\Exception $e) {
       if ($this->request->expectsJson()) {
         return response()->json([
@@ -512,11 +515,23 @@ class PayPalController extends Controller
     if ($data) {
       if ($payload['event_type'] == 'PAYMENT.SALE.COMPLETED') {
         if (array_key_exists('billing_agreement_id', $payload['resource']) && !empty($payload['resource']['billing_agreement_id'])) {
+          $saleId = $payload['resource']['id'] ?? null;
+
+          // Idempotency guard against duplicate PayPal webhook deliveries
+          if ($saleId && \Illuminate\Support\Facades\Schema::hasColumn('invoices', 'gateway_txn_id')
+              && \App\Models\Invoices::where('gateway_txn_id', $saleId)->exists()) {
+            return response()->json(['status' => 'already_processed'], 200);
+          }
+
           // Get user data
-          $subscriber = User::find($data['subscriber']);
+          $subscriber = User::find($data['subscriber'] ?? null);
 
           // Check if Plan exists
-          $plan = Plans::find($data['planId']);
+          $plan = Plans::find($data['planId'] ?? null);
+
+          if (!$subscriber || !$plan) {
+            return response()->json(['status' => 'ignored'], 200);
+          }
 
           // Subscription ID
           $subscriptionId = $payload['resource']['billing_agreement_id'];
@@ -530,6 +545,9 @@ class PayPalController extends Controller
           // Update date if subscription exists
           if ($subscription && $subscription->cancelled == 'no') {
             $subscription->ends_at = Helper::planInterval($data['interval']);
+            if ($saleId) {
+              $subscription->last_payment = $saleId;
+            }
             $subscription->save();
 
             if ($plan->unused_downloads_rollover) {
@@ -548,7 +566,7 @@ class PayPalController extends Controller
             $subscription->user_id = $data['subscriber'];
             $subscription->stripe_price = $plan->plan_id;
             $subscription->paypal_id = $subscriptionId;
-            $subscription->last_payment = $payload['resource']['id'] ?? $subscriptionId;
+            $subscription->last_payment = $saleId ?: $subscriptionId;
             $subscription->payment_gateway = 'PayPal';
             $subscription->payment_method = 'paypal';
             $subscription->amount = $planAmount;
@@ -574,7 +592,7 @@ class PayPalController extends Controller
           }
 
           // Create Invoice
-          $this->invoiceSubscription($subscription->user_id, $subscription->id, $planAmount, $taxes, true, 'USD');
+          $this->invoiceSubscription($subscription->user_id, $subscription->id, $planAmount, $taxes, true, 'USD', 'PayPal', $saleId ?: $subscriptionId);
 
         }
       } // Payment Sale Completed

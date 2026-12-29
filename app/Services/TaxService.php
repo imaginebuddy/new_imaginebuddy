@@ -153,6 +153,7 @@ class TaxService
 
         $businessGstin = $settings ? trim($settings->gstin ?? '') : '';
         $configuredRate = $settings && $settings->gst_percentage !== null ? (float)$settings->gst_percentage : 0.00;
+        $customerSnapshot = self::customerSnapshot($customer, $customerState);
 
         // Base fallback response when business is unregistered or GST is not applicable
         $defaultResult = [
@@ -167,11 +168,11 @@ class TaxService
             'total_tax_amount' => 0.00,
             'total_amount'     => round($amount, 2),
             'tax_type'         => 'unregistered',
-            'tax_details'      => [
+            'tax_details'      => array_merge($customerSnapshot, [
                 'business_gstin' => $businessGstin ?: null,
                 'sac_code'       => '998439',
                 'currency'       => $currency,
-            ]
+            ])
         ];
 
         // 1. If Business GSTIN is not configured or GST % is 0, no GST is charged
@@ -188,6 +189,8 @@ class TaxService
         }
 
         if (! $isDomestic) {
+            $exportCountry = $customer && $customer->country() ? $customer->country()->country_name : 'International';
+
             // QUALIFYING ZERO-RATED EXPORT OF SERVICES UNDER SECTION 16 OF IGST ACT
             return [
                 'taxable_amount'   => round($amount, 2),
@@ -201,14 +204,15 @@ class TaxService
                 'total_tax_amount' => 0.00,
                 'total_amount'     => round($amount, 2),
                 'tax_type'         => 'export_zero_rated',
-                'tax_details'      => [
+                'tax_details'      => array_merge($customerSnapshot, [
                     'business_gstin'    => $businessGstin,
                     'lut_number'        => $settings->lut_number ?: null,
                     'export_note'       => 'Supply meant for export under Letter of Undertaking (LUT) without payment of integrated tax as per Section 16 of the IGST Act, 2017.',
+                    'place_of_supply'   => 'Outside India (' . $exportCountry . ')',
                     'sac_code'          => '998439',
                     'currency'          => $currency,
-                    'customer_country'  => $customer && $customer->country() ? $customer->country()->country_name : 'International',
-                ]
+                    'customer_country'  => $exportCountry,
+                ])
             ];
         }
 
@@ -264,7 +268,7 @@ class TaxService
                 'total_tax_amount' => $totalTaxAmount,
                 'total_amount'     => $totalAmount,
                 'tax_type'         => 'cgst_sgst',
-                'tax_details'      => [
+                'tax_details'      => array_merge($customerSnapshot, [
                     'business_gstin'      => $businessGstin,
                     'supplier_state'      => $supplierStateName,
                     'supplier_state_code' => $supplierStateCode,
@@ -274,7 +278,7 @@ class TaxService
                     'sac_code'            => '998439',
                     'pricing_type'        => $isPriceTaxInclusive ? 'inclusive' : 'exclusive',
                     'currency'            => 'INR',
-                ]
+                ])
             ];
         } else {
             // Inter-State: IGST
@@ -290,7 +294,7 @@ class TaxService
                 'total_tax_amount' => $totalTaxAmount,
                 'total_amount'     => $totalAmount,
                 'tax_type'         => 'igst',
-                'tax_details'      => [
+                'tax_details'      => array_merge($customerSnapshot, [
                     'business_gstin'      => $businessGstin,
                     'supplier_state'      => $supplierStateName,
                     'supplier_state_code' => $supplierStateCode,
@@ -300,9 +304,34 @@ class TaxService
                     'sac_code'            => '998439',
                     'pricing_type'        => $isPriceTaxInclusive ? 'inclusive' : 'exclusive',
                     'currency'            => 'INR',
-                ]
+                ])
             ];
         }
+    }
+
+    /**
+     * Build an immutable customer billing snapshot for invoice storage.
+     */
+    public static function customerSnapshot(?User $customer, ?string $customerState = null): array
+    {
+        if (! $customer) {
+            return [];
+        }
+
+        $country = $customer->country();
+
+        return [
+            'customer_name'         => trim((string) ($customer->name ?: $customer->username)),
+            'customer_email'        => $customer->email ?: null,
+            'customer_company'      => $customer->company ?: null,
+            'customer_address'      => $customer->address ?: null,
+            'customer_city'         => $customer->city ?: null,
+            'customer_zip'          => $customer->zip ?: null,
+            'customer_state'        => $customerState ?: ($customer->state ?: null),
+            'customer_country'      => $country ? $country->country_name : null,
+            'customer_country_code' => $country ? $country->country_code : null,
+            'customer_gstin'        => $customer->customer_gstin ?: null,
+        ];
     }
 
     /**

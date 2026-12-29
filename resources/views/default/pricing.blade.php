@@ -1228,6 +1228,90 @@
                 @endforelse
               </div>
 
+              @php
+                $authUser = auth()->user();
+                $allCountries = \App\Models\Countries::orderBy('country_name')->get();
+                $userCountryId = $authUser->countries_id;
+                if (!$userCountryId) {
+                  $detectedCode = \App\Helper::resolveUserCountry();
+                  $detectedCountry = $allCountries->firstWhere('country_code', $detectedCode);
+                  $userCountryId = $detectedCountry ? $detectedCountry->id : null;
+                }
+                $hasCompleteBilling = !empty($authUser->name)
+                  && !empty($userCountryId)
+                  && !empty($authUser->address)
+                  && !empty($authUser->city)
+                  && !empty($authUser->zip)
+                  && (!$isIndia || !empty($authUser->state));
+              @endphp
+
+              <!-- Billing Details (For Valid Tax / Export Invoice) -->
+              <div class="p-3 rounded-3 border mb-3 pricing-modal-box">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                  <span class="pricing-modal-text text-uppercase fw-bold small letter-spacing-1">
+                    <i class="bi bi-person-vcard me-1 text-success"></i> Billing Details (For Invoice)
+                  </span>
+                  @if ($hasCompleteBilling)
+                    <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none fw-semibold" id="toggleBillingFields">Edit</button>
+                  @endif
+                </div>
+
+                @if ($hasCompleteBilling)
+                  <div id="billingSummaryBox" class="small pricing-modal-muted lh-sm mb-1">
+                    <div class="fw-semibold pricing-modal-text">
+                      {{ $authUser->name }}@if($authUser->company) ({{ $authUser->company }})@endif
+                    </div>
+                    <div>{{ $authUser->address }}, {{ $authUser->city }} {{ $authUser->zip }}</div>
+                    <div>
+                      @if($authUser->state){{ $authUser->state }}, @endif{{ $authUser->country()->country_name ?? '' }}
+                      @if($authUser->customer_gstin) • GSTIN: <span class="font-monospace">{{ $authUser->customer_gstin }}</span>@endif
+                    </div>
+                  </div>
+                @endif
+
+                <div id="billingFieldsWrap" class="@if($hasCompleteBilling) d-none @endif mt-2">
+                  <div class="row g-2">
+                    <div class="col-12">
+                      <input type="text" name="billing_name" class="form-control form-control-sm" placeholder="Full Name / Legal Name *" value="{{ $authUser->name }}" required maxlength="100">
+                    </div>
+                    <div class="col-sm-6">
+                      <select name="billing_country_id" id="billingCountrySelect" class="form-select form-select-sm" required>
+                        <option value="">Select Country *</option>
+                        @foreach ($allCountries as $country)
+                          <option value="{{ $country->id }}" data-code="{{ strtoupper($country->country_code) }}" @if($userCountryId == $country->id) selected @endif>{{ $country->country_name }}</option>
+                        @endforeach
+                      </select>
+                    </div>
+                    <div class="col-sm-6" id="billingStateIndiaWrap" @if(!$isIndia) style="display:none;" @endif>
+                      <select name="billing_state" id="billingStateSelect" class="form-select form-select-sm">
+                        <option value="">Select State (India) *</option>
+                        @foreach (\App\Services\TaxService::getIndianStates() as $code => $stateName)
+                          <option value="{{ $stateName }}" @if($authUser->state == $stateName || $authUser->state == $code) selected @endif>{{ $code }} - {{ $stateName }}</option>
+                        @endforeach
+                      </select>
+                    </div>
+                    <div class="col-sm-6" id="billingStateIntlWrap" @if($isIndia) style="display:none;" @endif>
+                      <input type="text" id="billingStateIntlInput" class="form-control form-control-sm" placeholder="State / Province (Optional)" value="{{ !$isIndia ? $authUser->state : '' }}" maxlength="100">
+                    </div>
+                    <div class="col-12">
+                      <input type="text" name="billing_address" class="form-control form-control-sm" placeholder="Billing Street Address *" value="{{ $authUser->address }}" required maxlength="255">
+                    </div>
+                    <div class="col-6">
+                      <input type="text" name="billing_city" class="form-control form-control-sm" placeholder="City *" value="{{ $authUser->city }}" required maxlength="100">
+                    </div>
+                    <div class="col-6">
+                      <input type="text" name="billing_zip" class="form-control form-control-sm" placeholder="Postal / ZIP Code *" value="{{ $authUser->zip }}" required maxlength="30">
+                    </div>
+                    <div class="col-sm-6">
+                      <input type="text" name="billing_company" class="form-control form-control-sm" placeholder="Company Name (Optional)" value="{{ $authUser->company }}" maxlength="150">
+                    </div>
+                    <div class="col-sm-6" id="billingGstinWrap" @if(!$isIndia) style="display:none;" @endif>
+                      <input type="text" name="billing_gstin" class="form-control form-control-sm text-uppercase" placeholder="GSTIN (Optional)" value="{{ $authUser->customer_gstin }}" maxlength="15">
+                    </div>
+                  </div>
+                </div>
+              </div>
+
               <!-- Buyer Protection Guarantee Card -->
               <div class="p-3 rounded-3 mt-auto" style="background: rgba(16, 185, 129, 0.05); border: 1px dashed rgba(16, 185, 129, 0.3);">
                 <div class="d-flex align-items-center gap-2 mb-1">
@@ -1383,6 +1467,41 @@
         $('.payment-method-card').removeClass('active');
         $(this).closest('.payment-method-card').addClass('active');
       });
+
+      $(document).on('click', '#toggleBillingFields', function () {
+        $('#billingFieldsWrap').toggleClass('d-none');
+      });
+
+      var initialPageIsIndia = {{ $isIndia ? 'true' : 'false' }};
+
+      function syncBillingCountryFields() {
+        var code = ($('#billingCountrySelect option:selected').data('code') || '').toString().toUpperCase();
+        if (code === 'IN') {
+          $('#billingStateIndiaWrap').show();
+          $('#billingGstinWrap').show();
+          $('#billingStateIntlWrap').hide();
+          $('#billingStateSelect').attr('name', 'billing_state');
+          $('#billingStateIntlInput').removeAttr('name');
+        } else {
+          $('#billingStateIndiaWrap').hide();
+          $('#billingGstinWrap').hide();
+          $('#billingStateIntlWrap').show();
+          $('#billingStateIntlInput').attr('name', 'billing_state');
+          $('#billingStateSelect').removeAttr('name');
+        }
+      }
+
+      $(document).on('change', '#billingCountrySelect', function () {
+        syncBillingCountryFields();
+        var code = ($('#billingCountrySelect option:selected').data('code') || '').toString().toUpperCase();
+        var selectedIsIndia = (code === 'IN');
+        if (code && selectedIsIndia !== initialPageIsIndia) {
+          var url = new URL(window.location.href);
+          url.searchParams.set('country', code);
+          window.location.href = url.toString();
+        }
+      });
+      $(document).ready(syncBillingCountryFields);
     </script>
   @endauth
 

@@ -97,6 +97,38 @@
 				</div><!-- End Col MD-->
 			</div><!-- End row -->
 
+			<div class="row">
+				<div class="col-md-6">
+          <div class="form-floating mb-3">
+            <input type="text" class="form-control" id="inputCompany" value="{{ auth()->user()->company }}" name="company" placeholder="Company / Business Name (Optional)" maxlength="150">
+            <label for="inputCompany">Company / Business Name (Optional)</label>
+          </div>
+				</div><!-- End Col MD-->
+
+				<div class="col-md-6">
+          <div class="form-floating mb-3">
+            <input type="text" class="form-control" id="inputAddress" value="{{ auth()->user()->address }}" name="address" placeholder="Billing Street Address" maxlength="255">
+            <label for="inputAddress">Billing Street Address</label>
+          </div>
+				</div><!-- End Col MD-->
+			</div><!-- End row -->
+
+			<div class="row">
+				<div class="col-md-6">
+          <div class="form-floating mb-3">
+            <input type="text" class="form-control" id="inputCity" value="{{ auth()->user()->city }}" name="city" placeholder="City" maxlength="100">
+            <label for="inputCity">City</label>
+          </div>
+				</div><!-- End Col MD-->
+
+				<div class="col-md-6">
+          <div class="form-floating mb-3">
+            <input type="text" class="form-control" id="inputZip" value="{{ auth()->user()->zip }}" name="zip" placeholder="Postal / ZIP Code" maxlength="30">
+            <label for="inputZip">Postal / ZIP Code</label>
+          </div>
+				</div><!-- End Col MD-->
+			</div><!-- End row -->
+
       {{-- HIDDEN_FIELD: Exclusivity of your items (author_exclusive) --}}
       @if(false)
       @if ($settings->who_can_sell == 'all'
