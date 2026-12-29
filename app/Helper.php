@@ -726,15 +726,20 @@ class Helper
 	public static function envUpdate($key, $value, $comma = false)
 	{
 		$path = base_path('.env');
-		$value = trim($value);
-		$env = $comma ? '"' . env($key) . '"' : env($key);
+		$value = trim((string) $value);
+		$formattedValue = $comma ? '"' . $value . '"' : $value;
 
 		if (file_exists($path)) {
-			file_put_contents($path, str_replace(
-				$key . '=' . $env,
-				$key . '=' . $value,
-				file_get_contents($path)
-			));
+			$contents = file_get_contents($path);
+			$pattern = '/^' . preg_quote($key, '/') . '=.*$/m';
+			if (preg_match($pattern, $contents)) {
+				$contents = preg_replace_callback($pattern, function () use ($key, $formattedValue) {
+					return $key . '=' . $formattedValue;
+				}, $contents, 1);
+			} else {
+				$contents = rtrim($contents, "\r\n") . "\n" . $key . '=' . $formattedValue . "\n";
+			}
+			file_put_contents($path, $contents);
 		}
 	}
 
