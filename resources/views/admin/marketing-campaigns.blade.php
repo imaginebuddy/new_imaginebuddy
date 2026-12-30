@@ -277,6 +277,12 @@
                 <span class="badge {{ $tab === 'weekly-drops' ? 'bg-light text-dark' : 'bg-secondary' }} ms-1">{{ number_format($totalWeeklyDrops) }}</span>
             </a>
         </li>
+        <li class="nav-item">
+            <a class="nav-link {{ $tab === 'weekly-skills-drops' ? 'active bg-dark text-white' : 'bg-white text-dark border' }} fw-semibold px-3 py-2 shadow-sm" href="{{ route('email_campaigns', ['tab' => 'weekly-skills-drops']) }}">
+                <i class="bi bi-lightning-charge me-1"></i> Weekly Skills Drop History
+                <span class="badge {{ $tab === 'weekly-skills-drops' ? 'bg-light text-dark' : 'bg-secondary' }} ms-1">{{ number_format($totalWeeklySkillsDrops) }}</span>
+            </a>
+        </li>
     </ul>
 
     @if($tab === 'weekly-drops')
@@ -440,6 +446,174 @@
 
                 <div class="mt-3">
                     {{ $weeklyDrops->links() }}
+                </div>
+            </div>
+        </div>
+
+    @elseif($tab === 'weekly-skills-drops')
+        <!-- Weekly Skills Drop KPI Cards -->
+        <div class="row g-3 mb-4">
+            <div class="col-md-3">
+                <div class="card shadow-custom border-0 p-3 h-100">
+                    <span class="text-muted small text-uppercase fw-bold mb-1">Total Weekly Skills Drops</span>
+                    <h3 class="fw-bold mb-0 text-dark">{{ number_format($totalWeeklySkillsDrops) }}</h3>
+                    <small class="text-muted"><i class="bi bi-clock-history me-1"></i> Mondays 10:30 AM IST</small>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card shadow-custom border-0 p-3 h-100">
+                    <span class="text-muted small text-uppercase fw-bold mb-1">Skills Featured</span>
+                    <h3 class="fw-bold mb-0 text-primary">{{ number_format($totalSkillsFeatured) }}</h3>
+                    <small class="text-muted"><i class="bi bi-lightning-charge me-1"></i> Published AI Skills</small>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card shadow-custom border-0 p-3 h-100">
+                    <span class="text-muted small text-uppercase fw-bold mb-1">Subscribers Reached</span>
+                    <h3 class="fw-bold mb-0 text-info">{{ number_format($totalWeeklySkillsRecipients) }}</h3>
+                    <small class="text-success"><i class="bi bi-send-check me-1"></i> Delivered in batches</small>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card shadow-custom border-0 p-3 h-100">
+                    <span class="text-muted small text-uppercase fw-bold mb-1">Avg Delivery &amp; Opens</span>
+                    <h3 class="fw-bold mb-0 text-success">{{ $avgSkillsDeliveryRate }}%</h3>
+                    <small class="text-muted">Avg opens: <strong class="text-dark">{{ $avgSkillsOpenRate }}%</strong></small>
+                </div>
+            </div>
+        </div>
+
+        <!-- Weekly Skills Drop History Table -->
+        <div class="card shadow-custom border-0">
+            <div class="card-body p-lg-4">
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+                    <div>
+                        <h6 class="fw-bold mb-0"><i class="bi bi-lightning-charge me-1"></i> Weekly Skills Drop History</h6>
+                        <small class="text-muted">Automated Monday 10:30 AM IST digests showcasing Skills published during the previous week (Mon–Sun).</small>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <form method="POST" action="{{ route('email_campaigns.weekly_skills_drops.run_now') }}" class="m-0 swal-confirm-form" data-swal-title="Run Weekly Skills Drop Now?" data-swal-text="Check for Skills published last week (Mon–Sun) and dispatch the Weekly Skills Drop?" data-swal-type="warning" data-swal-confirm-text="Yes, Run Now" data-swal-confirm-color="#0f172a">
+                            @csrf
+                            <button type="submit" class="btn btn-sm btn-dark">
+                                <i class="bi bi-play-fill me-1"></i> Run Skills Drop Now
+                            </button>
+                        </form>
+                        <form method="POST" action="{{ route('email_campaigns.weekly_skills_drops.delete_all') }}" class="m-0 swal-confirm-form" data-swal-title="Delete All Skills Drop History?" data-swal-text="Permanently delete all {{ number_format($totalWeeklySkillsDrops) }} weekly skills drop history records and their campaigns?" data-swal-type="warning" data-swal-confirm-text="Yes, Delete All" data-swal-confirm-color="#dc3545">
+                            @csrf
+                            <button type="submit" class="btn btn-sm btn-outline-danger" {{ $totalWeeklySkillsDrops === 0 ? 'disabled' : '' }}>
+                                <i class="bi bi-trash3 me-1"></i> Delete All History
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="table-responsive p-0">
+                    <table class="table table-hover align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Reporting Period</th>
+                                <th>Featured Skills</th>
+                                <th>Campaign &amp; Subject</th>
+                                <th>Status</th>
+                                <th>Delivery &amp; Analytics</th>
+                                <th>Dispatched Date</th>
+                                <th class="text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @forelse($weeklySkillsDrops as $drop)
+                            <tr>
+                                <td>
+                                    <strong class="text-dark">{{ $drop->period_label }}</strong>
+                                    <div class="small text-muted font-monospace" style="font-size: 11px;">{{ $drop->period_key }}</div>
+                                </td>
+                                <td>
+                                    <span class="badge bg-success-subtle text-success border mb-1">
+                                        <i class="bi bi-lightning-charge me-1"></i> {{ $drop->photoshoots_count }} Skill{{ $drop->photoshoots_count == 1 ? '' : 's' }}
+                                    </span>
+                                    @if($drop->skills->isNotEmpty())
+                                        <div class="d-flex flex-wrap gap-1 mt-1">
+                                            @foreach($drop->skills->take(3) as $sk)
+                                                <a href="{{ route('skills.show', $sk->slug) }}" target="_blank" class="badge bg-light text-dark border text-decoration-none" title="{{ $sk->title }}">
+                                                    {{ Str::limit($sk->title, 18) }} &nearr;
+                                                </a>
+                                            @endforeach
+                                            @if($drop->photoshoots_count > 3)
+                                                <span class="small text-muted align-self-center">+{{ $drop->photoshoots_count - 3 }} more</span>
+                                            @endif
+                                        </div>
+                                    @endif
+                                </td>
+                                <td>
+                                    @if($drop->campaign)
+                                        <div class="fw-semibold text-dark">{{ $drop->campaign->name }}</div>
+                                        <div class="small text-muted">{{ Str::limit($drop->campaign->subject, 36) }}</div>
+                                    @else
+                                        <span class="text-muted fst-italic">No campaign created (0 skills)</span>
+                                    @endif
+                                </td>
+                                <td>
+                                    @if($drop->status === 'dispatched')
+                                        <span class="badge bg-success"><i class="bi bi-check-circle me-1"></i> Dispatched</span>
+                                    @elseif(in_array($drop->status, ['skipped_no_skills', 'skipped_no_photoshoots', 'no_photoshoots'], true))
+                                        <span class="badge bg-secondary"><i class="bi bi-dash-circle me-1"></i> No Skills</span>
+                                    @elseif(in_array($drop->status, ['stopped', 'failed'], true) || ($drop->campaign && in_array($drop->campaign->status, ['stopped', 'cancelled'])))
+                                        <span class="badge bg-danger"><i class="bi bi-x-circle me-1"></i> Stopped</span>
+                                    @elseif(in_array($drop->status, ['sending', 'processing'], true))
+                                        <span class="badge bg-warning text-dark"><span class="spinner-border spinner-border-sm me-1"></span> Sending</span>
+                                    @else
+                                        <span class="badge bg-secondary">{{ ucfirst($drop->status) }}</span>
+                                    @endif
+                                </td>
+                                <td>
+                                    @if($drop->campaign)
+                                        <div><strong>{{ number_format($drop->recipients_count) }}</strong> recipients</div>
+                                        <div class="small text-muted" style="font-size: 11px;">
+                                            <span class="text-success"><i class="bi bi-check2"></i> {{ $drop->campaign->delivery_rate }}% delivered</span>
+                                            @if($drop->campaign->unique_opens_count > 0)
+                                                &bull; <span class="text-info"><i class="bi bi-eye"></i> {{ $drop->campaign->open_rate }}% opens</span>
+                                            @endif
+                                            @if($drop->campaign->unique_clicks_count > 0)
+                                                &bull; <span class="text-primary"><i class="bi bi-cursor"></i> {{ $drop->campaign->click_rate }}% clicks</span>
+                                            @endif
+                                        </div>
+                                    @else
+                                        <div>{{ number_format($drop->recipients_count) }} recipients</div>
+                                    @endif
+                                </td>
+                                <td class="text-muted small">
+                                    {{ ($drop->campaign && $drop->campaign->sent_at) ? $drop->campaign->sent_at->format('M d, Y H:i') : $drop->created_at->format('M d, Y H:i') }}
+                                </td>
+                                <td class="text-end text-nowrap">
+                                    @if($drop->campaign)
+                                        <a href="{{ url('panel/admin/email-marketing/campaigns/' . $drop->campaign->id . '/analytics') }}" class="btn btn-sm btn-info text-white me-1" title="View Detailed Campaign Analytics &amp; Recipient Delivery Log">
+                                            <i class="bi bi-graph-up me-1"></i> Analytics
+                                        </a>
+                                    @endif
+                                    <form method="POST" action="{{ route('email_campaigns.weekly_skills_drops.delete_single', $drop->id) }}" class="d-inline-block m-0 swal-confirm-form" data-swal-title="Delete Skills Drop Record?" data-swal-text="Delete this weekly skills drop record and its campaign?" data-swal-type="warning" data-swal-confirm-text="Yes, Delete" data-swal-confirm-color="#dc3545">
+                                        @csrf
+                                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete record">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                            @empty
+                            <tr>
+                                <td colspan="7" class="text-center py-5 text-muted">
+                                    <i class="bi bi-lightning-charge text-muted fs-2 d-block mb-2"></i>
+                                    No weekly skills drop history records yet.
+                                    <br>
+                                    <small class="text-muted">Weekly Skills Drops run automatically every Monday at 10:30 AM IST, or can be tested via <code>php artisan email:send-weekly-skills-drop</code>.</small>
+                                </td>
+                            </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="mt-3">
+                    {{ $weeklySkillsDrops->links() }}
                 </div>
             </div>
         </div>

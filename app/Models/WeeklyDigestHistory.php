@@ -10,6 +10,7 @@ class WeeklyDigestHistory extends Model
 
     protected $fillable = [
         'campaign_id',
+        'digest_type',
         'period_key',
         'period_start',
         'period_end',
@@ -37,11 +38,23 @@ class WeeklyDigestHistory extends Model
      */
     public function getPhotoshootsAttribute()
     {
-        if (empty($this->photoshoot_ids)) {
+        if ($this->digest_type === 'skills' || empty($this->photoshoot_ids)) {
             return collect();
         }
 
         return Photoshoot::whereIn('id', $this->photoshoot_ids)->get();
+    }
+
+    /**
+     * Resolve Skill models associated with a weekly skills drop.
+     */
+    public function getSkillsAttribute()
+    {
+        if ($this->digest_type !== 'skills' || empty($this->photoshoot_ids)) {
+            return collect();
+        }
+
+        return Skill::published()->whereIn('id', $this->photoshoot_ids)->get();
     }
 
     /**

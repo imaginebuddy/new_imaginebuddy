@@ -51,6 +51,17 @@ class Kernel extends ConsoleKernel
             ->between('11:00', '23:59')
             ->withoutOverlapping();
 
+        // Weekly Drops Skills (Primary Monday 10:30 AM IST + Monday catch-up if missed)
+        $schedule->command('email:send-weekly-skills-drop')
+            ->weeklyOn(1, '10:30')
+            ->withoutOverlapping();
+
+        $schedule->command('email:send-weekly-skills-drop')
+            ->mondays()
+            ->hourlyAt(10)
+            ->between('11:00', '23:59')
+            ->withoutOverlapping();
+
         $schedule->command('email:send-reengagement --days=30')
             ->monthlyOn(1, '11:00')
             ->withoutOverlapping();

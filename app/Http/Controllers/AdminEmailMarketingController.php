@@ -12,6 +12,7 @@ use App\Notifications\BroadcastCampaignNotification;
 use App\Services\AudienceService;
 use App\Services\EmailTrackingService;
 use App\Services\WeeklyPhotoshootDigestService;
+use App\Services\WeeklySkillsDigestService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -85,13 +86,17 @@ class AdminEmailMarketingController extends Controller
             }
         }
 
-        // 2. Broadcast Campaigns query: Exclude automated Weekly Photoshoot Drops so they stay in their dedicated tab
-        $broadcastQuery = EmailCampaign::with('author')
-            ->where(function ($q) {
-                $q->whereNull('template_preset')
-                  ->orWhere('template_preset', '!=', 'weekly_photoshoot_drop');
+        // 2. Broadcast Campaigns query: Exclude automated Weekly Photoshoot & Skills Drops so they stay in their dedicated tabs
+        $excludeAutomated = function ($q) {
+            $q->where(function ($sub) {
+                $sub->whereNull('template_preset')
+                    ->orWhereNotIn('template_preset', ['weekly_photoshoot_drop', 'weekly_skills_drop']);
             })
-            ->where('name', 'NOT LIKE', 'Weekly Photoshoot Drop%');
+            ->where('name', 'NOT LIKE', 'Weekly Photoshoot Drop%')
+            ->where('name', 'NOT LIKE', 'Weekly Skills Drop%');
+        };
+
+        $broadcastQuery = EmailCampaign::with('author')->where($excludeAutomated);
 
         if ($statusFilter !== 'all' && in_array($statusFilter, ['draft', 'scheduled', 'sending', 'sent', 'cancelled'], true)) {
             $broadcastQuery->where('status', $statusFilter);
@@ -111,35 +116,45 @@ class AdminEmailMarketingController extends Controller
         ]);
 
         $totalAudience = AudienceService::getSegmentCount('all_verified');
-        $totalCampaignsSent = EmailCampaign::where(function ($q) {
-                $q->whereNull('template_preset')
-                  ->orWhere('template_preset', '!=', 'weekly_photoshoot_drop');
-            })
-            ->where('name', 'NOT LIKE', 'Weekly Photoshoot Drop%')
+        $totalCampaignsSent = EmailCampaign::where($excludeAutomated)
             ->where('status', 'sent')
             ->count();
 
-        $totalEmailsDispatched = EmailCampaign::where(function ($q) {
-                $q->whereNull('template_preset')
-                  ->orWhere('template_preset', '!=', 'weekly_photoshoot_drop');
-            })
-            ->where('name', 'NOT LIKE', 'Weekly Photoshoot Drop%')
+        $totalEmailsDispatched = EmailCampaign::where($excludeAutomated)
             ->sum('sent_count');
 
         // Weekly Photoshoot Drops History & Analytics
-        $weeklyDrops = WeeklyDigestHistory::with('campaign')->latest('period_start')->paginate(15, ['*'], 'weekly_page')->appends(['tab' => 'weekly-drops']);
-        $totalWeeklyDrops = WeeklyDigestHistory::count();
-        $totalPhotoshootsFeatured = WeeklyDigestHistory::sum('photoshoots_count');
-        $totalWeeklyRecipients = WeeklyDigestHistory::sum('recipients_count');
+        $photoshootHistoryQuery = WeeklyDigestHistory::where(function ($q) {
+            $q->where('digest_type', 'photoshoot')->orWhereNull('digest_type');
+        });
+        $weeklyDrops = (clone $photoshootHistoryQuery)->with('campaign')->latest('period_start')->paginate(15, ['*'], 'weekly_page')->appends(['tab' => 'weekly-drops']);
+        $totalWeeklyDrops = (clone $photoshootHistoryQuery)->count();
+        $totalPhotoshootsFeatured = (clone $photoshootHistoryQuery)->sum('photoshoots_count');
+        $totalWeeklyRecipients = (clone $photoshootHistoryQuery)->sum('recipients_count');
 
-        // Calculate average delivery and open rates for weekly drops
-        $dispatchedDrops = WeeklyDigestHistory::where('status', 'dispatched')->with('campaign')->get();
+        $dispatchedDrops = (clone $photoshootHistoryQuery)->where('status', 'dispatched')->with('campaign')->get();
         $avgDeliveryRate = 0.0;
         $avgOpenRate = 0.0;
         $dropsWithCampaign = $dispatchedDrops->filter(fn($d) => $d->campaign && $d->campaign->sent_count > 0);
         if ($dropsWithCampaign->isNotEmpty()) {
             $avgDeliveryRate = round($dropsWithCampaign->avg(fn($d) => $d->campaign->delivery_rate), 1);
             $avgOpenRate = round($dropsWithCampaign->avg(fn($d) => $d->campaign->open_rate), 1);
+        }
+
+        // Weekly Skills Drops History & Analytics
+        $skillsHistoryQuery = WeeklyDigestHistory::where('digest_type', 'skills');
+        $weeklySkillsDrops = (clone $skillsHistoryQuery)->with('campaign')->latest('period_start')->paginate(15, ['*'], 'skills_page')->appends(['tab' => 'weekly-skills-drops']);
+        $totalWeeklySkillsDrops = (clone $skillsHistoryQuery)->count();
+        $totalSkillsFeatured = (clone $skillsHistoryQuery)->sum('photoshoots_count');
+        $totalWeeklySkillsRecipients = (clone $skillsHistoryQuery)->sum('recipients_count');
+
+        $dispatchedSkillsDrops = (clone $skillsHistoryQuery)->where('status', 'dispatched')->with('campaign')->get();
+        $avgSkillsDeliveryRate = 0.0;
+        $avgSkillsOpenRate = 0.0;
+        $skillsDropsWithCampaign = $dispatchedSkillsDrops->filter(fn($d) => $d->campaign && $d->campaign->sent_count > 0);
+        if ($skillsDropsWithCampaign->isNotEmpty()) {
+            $avgSkillsDeliveryRate = round($skillsDropsWithCampaign->avg(fn($d) => $d->campaign->delivery_rate), 1);
+            $avgSkillsOpenRate = round($skillsDropsWithCampaign->avg(fn($d) => $d->campaign->open_rate), 1);
         }
 
         return view('admin.marketing-campaigns', [
@@ -157,6 +172,12 @@ class AdminEmailMarketingController extends Controller
             'totalWeeklyRecipients' => $totalWeeklyRecipients,
             'avgDeliveryRate' => $avgDeliveryRate,
             'avgOpenRate' => $avgOpenRate,
+            'weeklySkillsDrops' => $weeklySkillsDrops,
+            'totalWeeklySkillsDrops' => $totalWeeklySkillsDrops,
+            'totalSkillsFeatured' => $totalSkillsFeatured,
+            'totalWeeklySkillsRecipients' => $totalWeeklySkillsRecipients,
+            'avgSkillsDeliveryRate' => $avgSkillsDeliveryRate,
+            'avgSkillsOpenRate' => $avgSkillsOpenRate,
         ]);
     }
 
@@ -995,15 +1016,18 @@ class AdminEmailMarketingController extends Controller
      */
     public function deleteAllWeeklyDropsHistory(Request $request)
     {
-        $count = WeeklyDigestHistory::count();
+        $photoshootHistory = WeeklyDigestHistory::where(function ($q) {
+            $q->where('digest_type', 'photoshoot')->orWhereNull('digest_type');
+        });
+        $count = (clone $photoshootHistory)->count();
 
         if ($count === 0) {
             return redirect()->route('email_campaigns', ['tab' => 'weekly-drops'])
                 ->with('info_message', 'Weekly photoshoot drop history is already empty.');
         }
 
-        // Clean up associated weekly drop campaigns and their child logs so they do not resurrect
-        $weeklyDropCampaignIds = WeeklyDigestHistory::pluck('campaign_id')->filter()->toArray();
+        // Clean up associated weekly photoshoot drop campaigns and their child logs so they do not resurrect
+        $weeklyDropCampaignIds = (clone $photoshootHistory)->pluck('campaign_id')->filter()->toArray();
         $orphanWeeklyCampaigns = EmailCampaign::where('template_preset', 'weekly_photoshoot_drop')
             ->orWhere('name', 'LIKE', 'Weekly Photoshoot Drop%')
             ->pluck('id')
@@ -1016,8 +1040,7 @@ class AdminEmailMarketingController extends Controller
             EmailCampaign::whereIn('id', $allIdsToDelete)->delete();
         }
 
-        // Truncate all records from weekly_digest_history safely
-        WeeklyDigestHistory::truncate();
+        $photoshootHistory->delete();
 
         \Log::info("Admin cleared all Weekly Photoshoot Drop history ({$count} records removed).");
 
@@ -1075,5 +1098,88 @@ class AdminEmailMarketingController extends Controller
 
         return redirect()->route('email_campaigns', ['tab' => 'weekly-drops'])
             ->with($flashType, $result['message'] ?? 'Weekly drop execution completed.');
+    }
+
+    /**
+     * Manually trigger the Weekly Skills Drop from the Admin UI.
+     */
+    public function runWeeklySkillsDropNow(Request $request)
+    {
+        if (AdminSettings::isBulkEmailKillSwitchActive()) {
+            return redirect()->route('email_campaigns', ['tab' => 'weekly-skills-drops'])
+                ->with('error_message', 'Cannot run Weekly Skills Drop: The Bulk Email Emergency Kill-Switch is currently ENGAGED.');
+        }
+
+        $force = $request->boolean('force', false);
+        $result = WeeklySkillsDigestService::run(
+            dryRun: false,
+            force: $force,
+            batchSize: 25,
+            batchDelaySeconds: 15
+        );
+
+        $flashType = $result['success'] ? 'success_message' : 'error_message';
+        if (($result['status'] ?? '') === 'skipped_no_skills') {
+            $flashType = 'info_message';
+        }
+
+        return redirect()->route('email_campaigns', ['tab' => 'weekly-skills-drops'])
+            ->with($flashType, $result['message'] ?? 'Weekly skills drop execution completed.');
+    }
+
+    /**
+     * Delete a single Weekly Skills Drop history record and its campaign.
+     */
+    public function deleteWeeklySkillsDropHistory($id)
+    {
+        $history = WeeklyDigestHistory::where('digest_type', 'skills')->findOrFail($id);
+        $period = $history->period_label;
+        $campaignId = $history->campaign_id;
+
+        $history->delete();
+
+        if ($campaignId) {
+            $campaign = EmailCampaign::find($campaignId);
+            if ($campaign) {
+                $campaign->clicks()->delete();
+                $campaign->recipients()->delete();
+                $campaign->delete();
+            }
+        }
+
+        return redirect()->route('email_campaigns', ['tab' => 'weekly-skills-drops'])
+            ->with('success_message', "Weekly skills drop history for {$period} deleted successfully.");
+    }
+
+    /**
+     * Delete all Weekly Skills Drop history records safely.
+     */
+    public function deleteAllWeeklySkillsDropsHistory(Request $request)
+    {
+        $skillsHistory = WeeklyDigestHistory::where('digest_type', 'skills');
+        $count = (clone $skillsHistory)->count();
+
+        if ($count === 0) {
+            return redirect()->route('email_campaigns', ['tab' => 'weekly-skills-drops'])
+                ->with('info_message', 'Weekly skills drop history is already empty.');
+        }
+
+        $campaignIds = (clone $skillsHistory)->pluck('campaign_id')->filter()->toArray();
+        $orphanIds = EmailCampaign::where('template_preset', 'weekly_skills_drop')
+            ->orWhere('name', 'LIKE', 'Weekly Skills Drop%')
+            ->pluck('id')
+            ->toArray();
+
+        $allIdsToDelete = array_unique(array_merge($campaignIds, $orphanIds));
+        if (!empty($allIdsToDelete)) {
+            \App\Models\CampaignLinkClick::whereIn('campaign_id', $allIdsToDelete)->delete();
+            CampaignRecipient::whereIn('campaign_id', $allIdsToDelete)->delete();
+            EmailCampaign::whereIn('id', $allIdsToDelete)->delete();
+        }
+
+        $skillsHistory->delete();
+
+        return redirect()->route('email_campaigns', ['tab' => 'weekly-skills-drops'])
+            ->with('success_message', "Successfully deleted all {$count} weekly skills drop history records.");
     }
 }

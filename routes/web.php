@@ -808,6 +808,9 @@ Route::group(['middleware' => 'role'], function() {
 	Route::post('panel/admin/email-marketing/weekly-drops/run-now', [\App\Http\Controllers\AdminEmailMarketingController::class, 'runWeeklyDropNow'])->name('email_campaigns.weekly_drops.run_now');
 	Route::post('panel/admin/email-marketing/weekly-drops/delete-all', [\App\Http\Controllers\AdminEmailMarketingController::class, 'deleteAllWeeklyDropsHistory'])->name('email_campaigns.weekly_drops.delete_all');
 	Route::post('panel/admin/email-marketing/weekly-drops/{id}/delete', [\App\Http\Controllers\AdminEmailMarketingController::class, 'deleteWeeklyDropHistory'])->name('email_campaigns.weekly_drops.delete_single');
+	Route::post('panel/admin/email-marketing/weekly-skills-drops/run-now', [\App\Http\Controllers\AdminEmailMarketingController::class, 'runWeeklySkillsDropNow'])->name('email_campaigns.weekly_skills_drops.run_now');
+	Route::post('panel/admin/email-marketing/weekly-skills-drops/delete-all', [\App\Http\Controllers\AdminEmailMarketingController::class, 'deleteAllWeeklySkillsDropsHistory'])->name('email_campaigns.weekly_skills_drops.delete_all');
+	Route::post('panel/admin/email-marketing/weekly-skills-drops/{id}/delete', [\App\Http\Controllers\AdminEmailMarketingController::class, 'deleteWeeklySkillsDropHistory'])->name('email_campaigns.weekly_skills_drops.delete_single');
 
 	// STORAGE
 	Route::view('panel/admin/storage','admin.storage')->name('storage');
