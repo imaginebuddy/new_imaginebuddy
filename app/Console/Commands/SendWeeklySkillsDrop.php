@@ -16,7 +16,8 @@ class SendWeeklySkillsDrop extends Command
                             {--force : Force execution even if already sent for this period}
                             {--batch-size=25 : Number of recipients per batch}
                             {--batch-delay=15 : Delay between batches in seconds}
-                            {--date= : Reference date (YYYY-MM-DD) for backtesting}';
+                            {--date= : Reference date (YYYY-MM-DD) for backtesting}
+                            {--all-unsent : Include all published Skills not yet sent in any previous Weekly Skills Drop}';
 
     /**
      * The console command description.
@@ -34,6 +35,7 @@ class SendWeeklySkillsDrop extends Command
         $batchDelay = max(0, (int) $this->option('batch-delay') ?: 15);
         $dateStr = $this->option('date');
         $referenceDate = $dateStr ? Carbon::parse($dateStr, config('app.schedule_timezone', config('app.timezone', 'Asia/Kolkata'))) : null;
+        $allUnsent = (bool) $this->option('all-unsent');
 
         $this->info('Starting Weekly Skills Drop Digest workflow...');
         if ($dryRun) {
@@ -45,7 +47,8 @@ class SendWeeklySkillsDrop extends Command
             force: $force,
             batchSize: $batchSize,
             batchDelaySeconds: $batchDelay,
-            referenceDate: $referenceDate
+            referenceDate: $referenceDate,
+            allUnsent: $allUnsent
         );
 
         if (!$result['success']) {

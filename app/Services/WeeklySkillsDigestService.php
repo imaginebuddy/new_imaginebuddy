@@ -42,15 +42,19 @@ class WeeklySkillsDigestService
     }
 
     /**
-     * Query newly published, publicly accessible Skills within the previous Mon-Sun period.
+     * Query newly published, publicly accessible Skills within the previous Mon-Sun period,
+     * or all published unsent Skills when $start/$end are omitted.
      * Excludes drafts, unpublished, soft-deleted, and previously dispatched Skills.
      */
-    public static function getEligibleSkills(Carbon $start, Carbon $end, bool $excludePastDigests = true): Collection
+    public static function getEligibleSkills(?Carbon $start = null, ?Carbon $end = null, bool $excludePastDigests = true): Collection
     {
         $query = Skill::published()
-            ->whereBetween('created_at', [$start, $end])
             ->whereNotNull('slug')
             ->where('slug', '!=', '');
+
+        if ($start && $end) {
+            $query->whereBetween('created_at', [$start, $end]);
+        }
 
         if ($excludePastDigests) {
             $pastIds = WeeklyDigestHistory::where('digest_type', 'skills')
@@ -97,7 +101,8 @@ class WeeklySkillsDigestService
         bool $force = false,
         int $batchSize = 25,
         int $batchDelaySeconds = 15,
-        ?Carbon $referenceDate = null
+        ?Carbon $referenceDate = null,
+        bool $allUnsent = false
     ): array {
         // 1. Emergency Kill-Switch Guard
         if (AdminSettings::isBulkEmailKillSwitchActive()) {
@@ -109,8 +114,19 @@ class WeeklySkillsDigestService
             ];
         }
 
-        // 2. Date Range (Previous Monday 00:00:00 - Sunday 23:59:59 IST)
-        $range = self::getWeeklyDateRange($referenceDate);
+        // 2. Date Range
+        if ($allUnsent) {
+            $timezone = config('app.schedule_timezone', config('app.timezone', 'Asia/Kolkata'));
+            $now = Carbon::now($timezone);
+            $range = [
+                'start' => $now->copy()->startOfDay(),
+                'end' => $now->copy()->endOfDay(),
+                'period_key' => 'skills_all_unsent_' . $now->format('Y-m-d'),
+                'label' => 'All Unsent Published Skills (' . $now->format('M d, Y') . ')',
+            ];
+        } else {
+            $range = self::getWeeklyDateRange($referenceDate);
+        }
 
         // 3. Idempotency Check (prevent duplicate sends or repeated catch-up runs)
         $alreadyHandled = WeeklyDigestHistory::where('period_key', $range['period_key'])
@@ -129,7 +145,9 @@ class WeeklySkillsDigestService
         }
 
         // 4. Skill Selection
-        $skills = self::getEligibleSkills($range['start'], $range['end'], !$force);
+        $skills = $allUnsent
+            ? self::getEligibleSkills(null, null, !$force)
+            : self::getEligibleSkills($range['start'], $range['end'], !$force);
 
         if ($skills->isEmpty()) {
             Log::info("Weekly skills digest skipped: No newly published skills found between {$range['label']} ({$range['period_key']}).");
