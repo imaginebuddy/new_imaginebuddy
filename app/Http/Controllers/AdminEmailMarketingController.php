@@ -1002,23 +1002,21 @@ class AdminEmailMarketingController extends Controller
                 ->with('info_message', 'Weekly photoshoot drop history is already empty.');
         }
 
-        // Clean up any stopped/cancelled/empty weekly drop campaigns so they do not resurrect
+        // Clean up associated weekly drop campaigns and their child logs so they do not resurrect
         $weeklyDropCampaignIds = WeeklyDigestHistory::pluck('campaign_id')->filter()->toArray();
-        if (!empty($weeklyDropCampaignIds)) {
-            $campaignsToDelete = EmailCampaign::whereIn('id', $weeklyDropCampaignIds)
-                ->where(function ($q) {
-                    $q->whereIn('status', ['stopped', 'cancelled'])
-                      ->orWhere('sent_count', 0);
-                })
-                ->get();
+        $orphanWeeklyCampaigns = EmailCampaign::where('template_preset', 'weekly_photoshoot_drop')
+            ->orWhere('name', 'LIKE', 'Weekly Photoshoot Drop%')
+            ->pluck('id')
+            ->toArray();
 
-            foreach ($campaignsToDelete as $camp) {
-                $camp->recipients()->delete();
-                $camp->delete();
-            }
+        $allIdsToDelete = array_unique(array_merge($weeklyDropCampaignIds, $orphanWeeklyCampaigns));
+        if (!empty($allIdsToDelete)) {
+            \App\Models\CampaignLinkClick::whereIn('campaign_id', $allIdsToDelete)->delete();
+            CampaignRecipient::whereIn('campaign_id', $allIdsToDelete)->delete();
+            EmailCampaign::whereIn('id', $allIdsToDelete)->delete();
         }
 
-        // Truncate or delete all records from weekly_digest_history safely
+        // Truncate all records from weekly_digest_history safely
         WeeklyDigestHistory::truncate();
 
         \Log::info("Admin cleared all Weekly Photoshoot Drop history ({$count} records removed).");
@@ -1038,10 +1036,11 @@ class AdminEmailMarketingController extends Controller
 
         $history->delete();
 
-        // If the associated campaign was stopped, cancelled, or has 0 delivered recipients, delete it too so it does not resurrect
+        // Delete the associated weekly drop campaign and its child logs so it does not resurrect
         if ($campaignId) {
             $campaign = EmailCampaign::find($campaignId);
-            if ($campaign && (in_array($campaign->status, ['stopped', 'cancelled']) || $campaign->sent_count === 0)) {
+            if ($campaign) {
+                $campaign->clicks()->delete();
                 $campaign->recipients()->delete();
                 $campaign->delete();
             }
