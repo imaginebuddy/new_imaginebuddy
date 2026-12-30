@@ -192,6 +192,64 @@
       </div>
     </div>
 
+    <!-- Card 5: Business, Profile & Marketing -->
+    <div class="col-12">
+      <div class="card border rounded-3 p-3 bg-light-subtle">
+        <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-3">
+          <h6 class="fw-bold text-dark mb-0">
+            <i class="bi bi-briefcase me-1 text-secondary"></i> Business, Profile &amp; Marketing
+          </h6>
+          @if ($user->profile?->profile_completed_at)
+            <span class="badge bg-success-subtle text-success-emphasis border">
+              {{ $user->profile->completion_percentage }}% Completed
+            </span>
+          @else
+            <span class="badge bg-secondary-subtle text-dark border">Incomplete</span>
+          @endif
+        </div>
+        <div class="row g-2 small">
+          <div class="col-md-4">
+            <span class="text-muted d-block">Phone:</span>
+            <strong>{{ $user->profile?->phone ?: '—' }}</strong>
+          </div>
+          <div class="col-md-4">
+            <span class="text-muted d-block">Company / Brand:</span>
+            <strong>{{ $user->company ?: '—' }}</strong>
+          </div>
+          <div class="col-md-4">
+            <span class="text-muted d-block">State / City:</span>
+            <strong>{{ trim(($user->state ?: '') . ($user->city ? ', ' . $user->city : ''), ', ') ?: '—' }}</strong>
+          </div>
+          <div class="col-md-4">
+            <span class="text-muted d-block">Profession / Role:</span>
+            <strong>{{ $user->profile?->job_role ?: '—' }}</strong>
+          </div>
+          <div class="col-md-4">
+            <span class="text-muted d-block">Industry:</span>
+            <strong>{{ $user->profile?->industry ?: '—' }}</strong>
+          </div>
+          <div class="col-md-4">
+            <span class="text-muted d-block">Team Size:</span>
+            <strong>{{ $user->profile?->team_size ?: '—' }}</strong>
+          </div>
+          <div class="col-md-8">
+            <span class="text-muted d-block">Primary Purpose:</span>
+            <strong>{{ $user->profile?->primary_purpose ?: '—' }}</strong>
+          </div>
+          <div class="col-md-4">
+            <span class="text-muted d-block">Marketing Consent:</span>
+            @if ($user->marketing_opt_in && !$user->marketing_unsubscribed_at)
+              <span class="badge bg-info-subtle text-info-emphasis border">Opted In</span>
+            @elseif ($user->marketing_unsubscribed_at)
+              <span class="badge bg-warning-subtle text-warning-emphasis border">Unsubscribed</span>
+            @else
+              <span class="badge bg-secondary-subtle text-dark border">Not Opted In</span>
+            @endif
+          </div>
+        </div>
+      </div>
+    </div>
+
   </div>
 </div>
 

@@ -6,6 +6,7 @@ use App\Http\Controllers\AjaxController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LangController;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\UserProfileController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\PagesController;
 use App\Http\Controllers\PlansController;
@@ -343,6 +344,11 @@ Route::group(['middleware' => 'auth'], function() {
 	// Account Settings
 	Route::get('account',[UserController::class, 'account']);
 	Route::post('account',[UserController::class, 'update_account']);
+
+	// Profile Completion & Lead Nurturing Details
+	Route::get('account/complete-profile', [UserProfileController::class, 'show'])->name('profile.complete.show');
+	Route::post('account/complete-profile', [UserProfileController::class, 'store'])->name('profile.complete.store');
+	Route::post('account/complete-profile/dismiss', [UserProfileController::class, 'dismiss'])->name('profile.complete.dismiss');
 
 	// Password
 	Route::get('account/password',[UserController::class, 'password']);

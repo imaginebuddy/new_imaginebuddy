@@ -86,6 +86,10 @@
       @endif
     @endguest
 
+    @auth
+      @include('includes.modal-complete-profile')
+    @endauth
+
     @include('includes.javascript_general')
 
     @yield('javascript')

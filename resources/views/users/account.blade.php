@@ -27,7 +27,14 @@
 
 			@include('errors.errors-forms')
 
-      <h5 class="mb-4">{{ trans('users.account_settings') }}</h5>
+      <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+        <h5 class="mb-0">{{ trans('users.account_settings') }}</h5>
+        @if (isset($completionPercentage) && $completionPercentage < 100)
+          <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-2">
+            Profile {{ $completionPercentage }}% Complete
+          </span>
+        @endif
+      </div>
 
 		<!-- ***** FORM ***** -->
        <form action="{{ url('account') }}" method="post">
@@ -190,6 +197,72 @@
      <div class="form-floating mb-3">
       <textarea class="form-control" placeholder="{{ trans('misc.description') }}" name="description" id="input-description" style="height: 100px">{{ auth()->user()->bio }}</textarea>
       <label for="input-description">{{ trans('misc.description') }}</label>
+    </div>
+
+    <hr class="my-4">
+    <h6 class="fw-semibold text-uppercase text-muted small mb-3">Business &amp; Profile Details (Optional)</h6>
+
+    <div class="row">
+      <div class="col-md-6">
+        <div class="form-floating mb-3">
+          <input type="tel" class="form-control" id="inputPhone" value="{{ old('phone', $userProfile?->phone ?? '') }}" name="phone" placeholder="Phone Number (Optional)" maxlength="30">
+          <label for="inputPhone">Phone Number (Optional)</label>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="form-floating mb-3">
+          <select name="team_size" class="form-select" id="inputTeamSize">
+            <option value="">Select Team Size (Optional)</option>
+            @foreach (\App\Services\UserProfileService::getTeamSizes() as $size)
+              <option value="{{ $size }}" @selected(old('team_size', $userProfile?->team_size ?? '') === $size)>{{ $size }}</option>
+            @endforeach
+          </select>
+          <label for="inputTeamSize">Team Size (Optional)</label>
+        </div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="col-md-6">
+        <div class="form-floating mb-3">
+          <select name="job_role" class="form-select" id="inputJobRole">
+            <option value="">Select Profession / Role</option>
+            @foreach (\App\Services\UserProfileService::getJobRoles() as $role)
+              <option value="{{ $role }}" @selected(old('job_role', $userProfile?->job_role ?? '') === $role)>{{ $role }}</option>
+            @endforeach
+          </select>
+          <label for="inputJobRole">Profession / Job Role</label>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="form-floating mb-3">
+          <select name="industry" class="form-select" id="inputIndustry">
+            <option value="">Select Industry / Category</option>
+            @foreach (\App\Services\UserProfileService::getIndustries() as $industry)
+              <option value="{{ $industry }}" @selected(old('industry', $userProfile?->industry ?? '') === $industry)>{{ $industry }}</option>
+            @endforeach
+          </select>
+          <label for="inputIndustry">Industry / Business Category</label>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-floating mb-3">
+      <select name="primary_purpose" class="form-select" id="inputPrimaryPurpose">
+        <option value="">Select Primary Purpose</option>
+        @foreach (\App\Services\UserProfileService::getPrimaryPurposes() as $purpose)
+          <option value="{{ $purpose }}" @selected(old('primary_purpose', $userProfile?->primary_purpose ?? '') === $purpose)>{{ $purpose }}</option>
+        @endforeach
+      </select>
+      <label for="inputPrimaryPurpose">Primary Purpose of Using the Platform</label>
+    </div>
+
+    <div class="form-check form-switch form-switch-md mb-3">
+      <input type="hidden" name="marketing_opt_in" value="0">
+      <input class="form-check-input" @checked(old('marketing_opt_in', auth()->user()->marketing_opt_in)) name="marketing_opt_in" type="checkbox" value="1" id="marketingOptInSwitch">
+      <label class="form-check-label" for="marketingOptInSwitch">
+        Receive curated commercial photoshoot prompts &amp; AI updates via email
+      </label>
     </div>
 
     <div class="form-check form-switch form-switch-md mb-3">

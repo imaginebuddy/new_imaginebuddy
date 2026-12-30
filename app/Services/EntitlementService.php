@@ -2,12 +2,79 @@
 
 namespace App\Services;
 
-use App\Models\User;
+use App\Models\AdminSettings;
 use App\Models\Skill;
+use App\Models\SkillDownload;
+use App\Models\User;
 use Carbon\Carbon;
 
 class EntitlementService
 {
+    /**
+     * Check whether the user has an admin/staff override for skill downloads.
+     */
+    public function hasSkillAdminOverride(User $user): bool
+    {
+        return $user->isSuperAdmin() || $user->hasPermission('skills') || $user->hasPermission('full_access');
+    }
+
+    /**
+     * Get the configured daily skill download limit (0 = unlimited).
+     */
+    public function getDailySkillDownloadLimit(): int
+    {
+        $settings = AdminSettings::getCached();
+        if (!$settings || !isset($settings->daily_limit_skills)) {
+            return 5;
+        }
+
+        return max(0, (int) $settings->daily_limit_skills);
+    }
+
+    /**
+     * Get the start and end bounds of the current calendar day in the website's timezone.
+     *
+     * @return array{0: Carbon, 1: Carbon}
+     */
+    public function getTodayBounds(): array
+    {
+        $tz = config('app.timezone', 'UTC');
+        $startOfDay = Carbon::today($tz);
+        $endOfDay = $startOfDay->copy()->addDay();
+
+        return [$startOfDay, $endOfDay];
+    }
+
+    /**
+     * Count how many skill downloads a user has performed today (website timezone).
+     */
+    public function getDailySkillDownloadsCount(User $user): int
+    {
+        [$startOfDay, $endOfDay] = $this->getTodayBounds();
+
+        return SkillDownload::where('user_id', $user->id)
+            ->where('downloaded_at', '>=', $startOfDay)
+            ->where('downloaded_at', '<', $endOfDay)
+            ->count();
+    }
+
+    /**
+     * Check whether the user has reached today's skill download limit.
+     */
+    public function isDailySkillLimitReached(User $user): bool
+    {
+        if ($this->hasSkillAdminOverride($user)) {
+            return false;
+        }
+
+        $limit = $this->getDailySkillDownloadLimit();
+        if ($limit <= 0) {
+            return false;
+        }
+
+        return $this->getDailySkillDownloadsCount($user) >= $limit;
+    }
+
     /**
      * Check whether a user is entitled to download a skill ZIP pack
      *

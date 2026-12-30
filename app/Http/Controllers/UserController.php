@@ -53,12 +53,18 @@ class UserController extends Controller
 			'zip' => 'nullable|string|max:30',
 			'state' => 'nullable|string|max:100',
 			'customer_gstin' => ['nullable', 'regex:/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/i'],
-			'paypal_account' => 'email',
-			'website'   => 'url',
-			'facebook'   => 'url',
-			'twitter'   => 'url',
-			'instagram'   => 'url',
-			'description' => 'max:200',
+			'phone' => ['nullable', 'string', 'max:30', 'regex:/^[+\d\s().-]{6,25}$/'],
+			'job_role' => ['nullable', 'string', \Illuminate\Validation\Rule::in(\App\Services\UserProfileService::getJobRoles())],
+			'industry' => ['nullable', 'string', \Illuminate\Validation\Rule::in(\App\Services\UserProfileService::getIndustries())],
+			'primary_purpose' => ['nullable', 'string', \Illuminate\Validation\Rule::in(\App\Services\UserProfileService::getPrimaryPurposes())],
+			'team_size' => ['nullable', 'string', \Illuminate\Validation\Rule::in(\App\Services\UserProfileService::getTeamSizes())],
+			'marketing_opt_in' => ['nullable', 'boolean'],
+			'paypal_account' => 'nullable|email',
+			'website'   => 'nullable|url',
+			'facebook'   => 'nullable|url',
+			'twitter'   => 'nullable|url',
+			'instagram'   => 'nullable|url',
+			'description' => 'nullable|max:200',
 		]);
 	} //<--- End Method
 
@@ -342,7 +348,14 @@ class UserController extends Controller
 
 	public function account()
 	{
-		return view('users.account');
+		$user = auth()->user();
+		$profile = $user->profile;
+		$completionPercentage = app(\App\Services\UserProfileService::class)->calculateCompletionPercentage($user, $profile);
+
+		return view('users.account', [
+			'userProfile' => $profile,
+			'completionPercentage' => $completionPercentage,
+		]);
 	} //<--- End Method
 
 	public function update_account(Request $request)
@@ -381,6 +394,18 @@ class UserController extends Controller
 		$user->bio = $input['description'];
 		$user->two_factor_auth = $input['two_factor_auth'] ?? 'no';
 		$user->save();
+
+		if (\Illuminate\Support\Facades\Schema::hasTable('user_profiles')) {
+			$clientIp = $request->header('CF-Connecting-IP') ?: $request->ip();
+			app(\App\Services\UserProfileService::class)->updateProfile($user, [
+				'phone' => $input['phone'] ?? null,
+				'job_role' => $input['job_role'] ?? null,
+				'industry' => $input['industry'] ?? null,
+				'primary_purpose' => $input['primary_purpose'] ?? null,
+				'team_size' => $input['team_size'] ?? null,
+				'marketing_opt_in' => $request->has('marketing_opt_in') ? (bool) $request->input('marketing_opt_in') : (bool) $user->marketing_opt_in,
+			], $clientIp);
+		}
 
 		if ($user->country() && !empty($user->country()->country_code)) {
 			session()->put('user_country', strtoupper($user->country()->country_code));

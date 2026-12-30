@@ -1131,4 +1131,66 @@ window.initSkillDetailMedia = function(container) {
     }
   });
 };
+
+window.showSkillDailyLimitAlert = function(title, message) {
+  var alertTitle = title || @json(\Lang::has('misc.daily_limit_reached') ? __('misc.daily_limit_reached') : 'Daily Limit Reached');
+  var alertText = message || @json(\Lang::has('misc.daily_limit_skills_reached') ? __('misc.daily_limit_skills_reached') : "You've reached today's skill download limit. Your download allowance will reset tomorrow.");
+
+  if (typeof swal === 'function') {
+    swal({
+      title: alertTitle,
+      text: alertText,
+      type: "warning",
+      confirmButtonText: @json(\Lang::has('users.ok') ? __('users.ok') : 'OK'),
+      confirmButtonColor: "#101828"
+    });
+  } else {
+    alert(alertTitle + "\n\n" + alertText);
+  }
+};
+
+@if (session('skill_daily_limit_reached'))
+$(document).ready(function() {
+  var limitFlash = @json(session('skill_daily_limit_reached'));
+  window.showSkillDailyLimitAlert(limitFlash.title, limitFlash.message);
+});
+@endif
+
+$(document).on('click', 'a[href*="/skills/"][href$="/download"], a.download-skill-btn, a.btn-quickview-download', function(e) {
+  var $link = $(this);
+  var downloadUrl = $link.attr('href');
+  if (!downloadUrl || downloadUrl.indexOf('/download') === -1) {
+    return;
+  }
+
+  e.preventDefault();
+  if ($link.data('skill-checking')) {
+    return;
+  }
+  $link.data('skill-checking', true);
+
+  var separator = downloadUrl.indexOf('?') === -1 ? '?' : '&';
+  $.ajax({
+    url: downloadUrl + separator + 'preflight=1',
+    type: 'GET',
+    dataType: 'json',
+    success: function(res) {
+      $link.data('skill-checking', false);
+      if (res && res.allowed) {
+        window.location.href = downloadUrl;
+      }
+    },
+    error: function(xhr) {
+      $link.data('skill-checking', false);
+      var res = xhr.responseJSON;
+      if (xhr.status === 429 && res && res.code === 'daily_skill_limit_reached') {
+        window.showSkillDailyLimitAlert(res.title, res.message);
+      } else if (res && res.redirect) {
+        window.location.href = res.redirect;
+      } else {
+        window.location.href = downloadUrl;
+      }
+    }
+  });
+});
 </script>

@@ -416,6 +416,8 @@ return array(
 	// Version 3.7
 	'daily_limit_downloads' => 'Daily limit of downloads (free photos)',
 	'daily_limit_prompts' => 'Daily limit of copy prompts (free)',
+	'daily_limit_skills' => 'Daily limit of skill downloads',
+	'daily_limit_skills_reached' => "You've reached today's skill download limit. Your download allowance will reset tomorrow.",
 	'reached_daily_download' => 'You have reached the daily download limit',
 	'exclusive_author' => 'Exclusive Author',
 	'non_exclusive_author' => 'Non-exclusive author',

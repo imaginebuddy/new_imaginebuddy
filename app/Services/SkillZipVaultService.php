@@ -161,24 +161,44 @@ class SkillZipVaultService
     }
 
     /**
+     * Resolve the storage disk and path for a skill ZIP, or null if missing.
+     */
+    public function resolveStorageDisk(Skill $skill): ?string
+    {
+        $storagePath = $skill->zip_file_path;
+        if (empty($storagePath)) {
+            return null;
+        }
+
+        if (Storage::disk('local')->exists($storagePath) || file_exists(storage_path('app/' . $storagePath))) {
+            return 'local';
+        }
+
+        if (Storage::disk('default')->exists($storagePath) || file_exists(public_path($storagePath))) {
+            return 'default';
+        }
+
+        return null;
+    }
+
+    /**
+     * Check whether the skill ZIP file exists in vault storage.
+     */
+    public function hasZipFile(Skill $skill): bool
+    {
+        return $this->resolveStorageDisk($skill) !== null;
+    }
+
+    /**
      * Stream download response without revealing real server disk paths
      */
     public function downloadResponse(Skill $skill): StreamedResponse
     {
         $storagePath = $skill->zip_file_path;
+        $disk = $this->resolveStorageDisk($skill);
 
-        // Locate storage disk (check local private disk first, fallback to default or direct disk paths)
-        $disk = 'local';
-        if (!Storage::disk('local')->exists($storagePath)) {
-            if (Storage::disk('default')->exists($storagePath)) {
-                $disk = 'default';
-            } elseif (file_exists(storage_path('app/' . $storagePath))) {
-                $disk = 'local';
-            } elseif (file_exists(public_path($storagePath))) {
-                $disk = 'default';
-            } else {
-                abort(404, 'The requested skill archive file was not found in vault storage.');
-            }
+        if ($disk === null) {
+            abort(404, 'The requested skill archive file was not found in vault storage.');
         }
 
         // Use the exact uploaded ZIP file name (e.g. v2-update-latest-poster-creator.zip)

@@ -119,6 +119,24 @@
 		        </div><!-- end row -->
 
             <div class="row mb-3">
+		          <label for="daily_limit_skills" class="col-sm-2 col-form-labe text-lg-end">{{ trans('misc.daily_limit_skills') }}</label>
+		          <div class="col-sm-10">
+		            <input type="number"
+		                   name="daily_limit_skills"
+		                   id="daily_limit_skills"
+		                   class="form-control @error('daily_limit_skills') is-invalid @enderror"
+		                   min="0"
+		                   max="10000"
+		                   step="1"
+		                   required
+		                   value="{{ old('daily_limit_skills', $settings->daily_limit_skills ?? 5) }}">
+		            <small class="d-block w-100 text-muted mt-1">
+		              Maximum number of skill ZIP packs a user can download per day. Set to <strong>0</strong> for unlimited.
+		            </small>
+		          </div>
+		        </div><!-- end row -->
+
+            <div class="row mb-3">
 		          <label class="col-sm-2 col-form-labe text-lg-end">{{ trans('admin.result_request_images') }}</label>
 		          <div class="col-sm-10">
 		            <select name="result_request" class="form-select">
@@ -289,4 +307,27 @@
 
 	</div><!-- end row -->
 </div><!-- end content -->
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var skillLimitInput = document.getElementById('daily_limit_skills');
+  if (!skillLimitInput || !skillLimitInput.form) return;
+
+  skillLimitInput.form.addEventListener('submit', function (e) {
+    var raw = skillLimitInput.value.trim();
+    var val = Number(raw);
+    if (raw === '' || !Number.isInteger(val) || val < 0 || val > 10000) {
+      e.preventDefault();
+      skillLimitInput.setCustomValidity('Please enter a whole number between 0 and 10000.');
+      skillLimitInput.reportValidity();
+    } else {
+      skillLimitInput.setCustomValidity('');
+    }
+  });
+
+  skillLimitInput.addEventListener('input', function () {
+    skillLimitInput.setCustomValidity('');
+  });
+});
+</script>
 @endsection

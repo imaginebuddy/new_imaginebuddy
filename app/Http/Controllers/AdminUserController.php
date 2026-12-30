@@ -24,9 +24,12 @@ use App\Models\RolesAndPermissions;
 use App\Models\Subscriptions;
 use App\Models\Plans;
 use App\Models\Countries;
+use App\Services\MemberDownloadAnalyticsService;
+use App\Services\UserProfileService;
 use App\Helper;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 
 class AdminUserController extends Controller {
 
@@ -49,21 +52,188 @@ class AdminUserController extends Controller {
    *
    * @return Response
    */
-	 public function index()
-	 {		 
-		$query = request()->get('q');
+	 public function index(Request $request)
+	 {
+		$jobRoles = UserProfileService::getJobRoles();
+		$industries = UserProfileService::getIndustries();
+		$primaryPurposes = UserProfileService::getPrimaryPurposes();
+		$downloadPeriods = MemberDownloadAnalyticsService::getPeriods();
+		$periodKeys = array_keys($downloadPeriods);
 
-		if ($query != '' && strlen($query) > 2) {
-		 	$data = User::with('countryRelation')
-				->where('name', 'LIKE', '%'.$query.'%')
-				->orWhere('username', 'LIKE', '%'.$query.'%')
-				->orWhere('email', 'LIKE', '%'.$query.'%')
-		 		->orderBy('id','desc')->paginate(20);
-		 } else {
-		 	$data = User::with('countryRelation')->orderBy('id','desc')->paginate(20);
-		 }
+		$validator = Validator::make($request->all(), [
+			'q' => ['nullable', 'string', 'max:100'],
+			'job_role' => ['nullable', 'string', Rule::in($jobRoles)],
+			'industry' => ['nullable', 'string', Rule::in($industries)],
+			'primary_purpose' => ['nullable', 'string', Rule::in($primaryPurposes)],
+			'country' => ['nullable', 'integer', 'min:1'],
+			'status' => ['nullable', Rule::in(['active', 'pending', 'suspended'])],
+			'marketing' => ['nullable', Rule::in(['opted_in', 'not_opted_in'])],
+			'profile_status' => ['nullable', Rule::in(['completed', 'incomplete'])],
+			'date_from' => ['nullable', 'date_format:Y-m-d'],
+			'date_to' => ['nullable', 'date_format:Y-m-d'],
+			'per_page' => ['nullable', 'integer', Rule::in([20, 50, 100])],
+			'prompt_period' => ['nullable', 'string', Rule::in($periodKeys)],
+			'prompt_from' => ['nullable', 'required_if:prompt_period,custom', 'date_format:Y-m-d'],
+			'prompt_to' => ['nullable', 'required_if:prompt_period,custom', 'date_format:Y-m-d', 'after_or_equal:prompt_from'],
+			'skill_period' => ['nullable', 'string', Rule::in($periodKeys)],
+			'skill_from' => ['nullable', 'required_if:skill_period,custom', 'date_format:Y-m-d'],
+			'skill_to' => ['nullable', 'required_if:skill_period,custom', 'date_format:Y-m-d', 'after_or_equal:skill_from'],
+		], [
+			'prompt_from.required_if' => 'Please select a start date for Prompt Downloads custom range.',
+			'prompt_to.required_if' => 'Please select an end date for Prompt Downloads custom range.',
+			'prompt_to.after_or_equal' => 'Prompt Downloads end date must be on or after the start date.',
+			'skill_from.required_if' => 'Please select a start date for Skill Downloads custom range.',
+			'skill_to.required_if' => 'Please select an end date for Skill Downloads custom range.',
+			'skill_to.after_or_equal' => 'Skill Downloads end date must be on or after the start date.',
+		]);
 
-    	return view('admin.members', ['data' => $data,'query' => $query]);
+		$analyticsErrors = $validator->fails() ? $validator->errors() : null;
+		$validated = $validator->fails() ? [] : $validator->validated();
+
+		$filters = [
+			'q' => trim((string) ($validated['q'] ?? '')),
+			'job_role' => $validated['job_role'] ?? '',
+			'industry' => $validated['industry'] ?? '',
+			'primary_purpose' => $validated['primary_purpose'] ?? '',
+			'country' => !empty($validated['country']) ? (int) $validated['country'] : null,
+			'status' => $validated['status'] ?? '',
+			'marketing' => $validated['marketing'] ?? '',
+			'profile_status' => $validated['profile_status'] ?? '',
+			'date_from' => $validated['date_from'] ?? '',
+			'date_to' => $validated['date_to'] ?? '',
+			'per_page' => (int) ($validated['per_page'] ?? 20),
+			'prompt_period' => $validated['prompt_period'] ?? MemberDownloadAnalyticsService::PERIOD_THIS_MONTH,
+			'prompt_from' => $validated['prompt_from'] ?? '',
+			'prompt_to' => $validated['prompt_to'] ?? '',
+			'skill_period' => $validated['skill_period'] ?? MemberDownloadAnalyticsService::PERIOD_THIS_MONTH,
+			'skill_from' => $validated['skill_from'] ?? '',
+			'skill_to' => $validated['skill_to'] ?? '',
+		];
+
+		$membersQuery = User::with(['countryRelation', 'profile']);
+
+		if ($filters['q'] !== '') {
+			$escaped = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $filters['q']);
+			$like = '%' . $escaped . '%';
+
+			$membersQuery->where(function ($sub) use ($like) {
+				$sub->where('name', 'LIKE', $like)
+					->orWhere('username', 'LIKE', $like)
+					->orWhere('email', 'LIKE', $like)
+					->orWhere('company', 'LIKE', $like)
+					->orWhereHas('profile', function ($p) use ($like) {
+						$p->where('phone', 'LIKE', $like);
+					});
+			});
+		}
+
+		if ($filters['job_role'] !== '' || $filters['industry'] !== '' || $filters['primary_purpose'] !== '') {
+			$membersQuery->whereHas('profile', function ($p) use ($filters) {
+				if ($filters['job_role'] !== '') {
+					$p->where('job_role', $filters['job_role']);
+				}
+				if ($filters['industry'] !== '') {
+					$p->where('industry', $filters['industry']);
+				}
+				if ($filters['primary_purpose'] !== '') {
+					$p->where('primary_purpose', $filters['primary_purpose']);
+				}
+			});
+		}
+
+		if ($filters['profile_status'] === 'completed') {
+			$membersQuery->whereHas('profile', function ($p) {
+				$p->whereNotNull('profile_completed_at');
+			});
+		} elseif ($filters['profile_status'] === 'incomplete') {
+			$membersQuery->where(function ($sub) {
+				$sub->whereDoesntHave('profile')
+					->orWhereHas('profile', function ($p) {
+						$p->whereNull('profile_completed_at');
+					});
+			});
+		}
+
+		if ($filters['country'] !== null) {
+			$membersQuery->where('countries_id', $filters['country']);
+		}
+
+		if ($filters['status'] !== '') {
+			$membersQuery->where('status', $filters['status']);
+		}
+
+		if ($filters['marketing'] === 'opted_in') {
+			$membersQuery->where('marketing_opt_in', 1)->whereNull('marketing_unsubscribed_at');
+		} elseif ($filters['marketing'] === 'not_opted_in') {
+			$membersQuery->where(function ($sub) {
+				$sub->where('marketing_opt_in', 0)->orWhereNotNull('marketing_unsubscribed_at');
+			});
+		}
+
+		if ($filters['date_from'] !== '') {
+			$membersQuery->whereDate('date', '>=', $filters['date_from']);
+		}
+
+		if ($filters['date_to'] !== '') {
+			$membersQuery->whereDate('date', '<=', $filters['date_to']);
+		}
+
+		$data = $membersQuery->orderBy('id', 'desc')
+			->paginate($filters['per_page'])
+			->withQueryString();
+
+		if ($request->integer('page') > $data->lastPage() && $data->lastPage() > 0) {
+			return redirect()->to(url('panel/admin/members') . '?' . http_build_query(
+				array_merge($request->except('page'), ['page' => $data->lastPage()])
+			));
+		}
+
+		$analyticsService = app(MemberDownloadAnalyticsService::class);
+		$promptRange = $analyticsService->resolveDateRange(
+			$filters['prompt_period'],
+			$filters['prompt_from'],
+			$filters['prompt_to']
+		);
+		$skillRange = $analyticsService->resolveDateRange(
+			$filters['skill_period'],
+			$filters['skill_from'],
+			$filters['skill_to']
+		);
+
+		$pageUserIds = $data->pluck('id')->all();
+		$promptDownloadCounts = $analyticsService->getPromptDownloadCounts($pageUserIds, $promptRange['start'], $promptRange['end']);
+		$skillDownloadCounts = $analyticsService->getSkillDownloadCounts($pageUserIds, $skillRange['start'], $skillRange['end']);
+
+		$hasActiveFilters = $filters['q'] !== ''
+			|| $filters['job_role'] !== ''
+			|| $filters['industry'] !== ''
+			|| $filters['primary_purpose'] !== ''
+			|| $filters['country'] !== null
+			|| $filters['status'] !== ''
+			|| $filters['marketing'] !== ''
+			|| $filters['profile_status'] !== ''
+			|| $filters['date_from'] !== ''
+			|| $filters['date_to'] !== ''
+			|| $filters['prompt_period'] !== MemberDownloadAnalyticsService::PERIOD_THIS_MONTH
+			|| $filters['skill_period'] !== MemberDownloadAnalyticsService::PERIOD_THIS_MONTH;
+
+		return view('admin.members', [
+			'data' => $data,
+			'query' => $filters['q'],
+			'filters' => $filters,
+			'hasActiveFilters' => $hasActiveFilters,
+			'roles' => RolesAndPermissions::all()->keyBy('id'),
+			'countries' => Countries::orderBy('country_name')->get(['id', 'country_name']),
+			'jobRoles' => $jobRoles,
+			'industries' => $industries,
+			'primaryPurposes' => $primaryPurposes,
+			'downloadPeriods' => $downloadPeriods,
+			'promptRange' => $promptRange,
+			'skillRange' => $skillRange,
+			'promptDownloadCounts' => $promptDownloadCounts,
+			'skillDownloadCounts' => $skillDownloadCounts,
+			'analyticsErrors' => $analyticsErrors,
+		]);
 	 }
 
 	/**
@@ -174,7 +344,7 @@ class AdminUserController extends Controller {
 	 * @return Response
 	 */
 	public function detail($id) {
-		$user = User::with(['countryRelation', 'images', 'collections'])->findOrFail($id);
+		$user = User::with(['countryRelation', 'profile', 'images', 'collections'])->findOrFail($id);
 		$activeTestSub = $user->activeTestSubscription();
 		$activePaidSub = $user->activePaidSubscription();
 		$roles = RolesAndPermissions::all();

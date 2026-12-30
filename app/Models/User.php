@@ -570,4 +570,20 @@ class User extends Authenticatable
   {
     return $this->hasMany(UserDevices::class);
   }
+
+  /**
+   * Extended lead-nurturing and segmentation profile.
+   */
+  public function profile()
+  {
+    return $this->hasOne(UserProfile::class, 'user_id');
+  }
+
+  /**
+   * Determine if the user has completed their optional profile.
+   */
+  public function hasCompletedProfile(): bool
+  {
+    return $this->profile?->profile_completed_at !== null;
+  }
 }

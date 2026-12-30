@@ -1,15 +1,17 @@
 @extends('admin.layout')
 
 @section('content')
-	<h5 class="mb-4 fw-light">
-    <a class="text-reset" href="{{ url('panel/admin') }}">{{ __('admin.dashboard') }}</a>
-      <i class="bi-chevron-right me-1 fs-6"></i>
-      <span class="text-muted">{{ __('admin.members') }} ({{$data->total()}})</span>
+	<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
+    <h5 class="mb-0 fw-light">
+      <a class="text-reset" href="{{ url('panel/admin') }}">{{ __('admin.dashboard') }}</a>
+      <i class="bi-chevron-right mx-1 fs-6"></i>
+      <span class="text-muted">{{ __('admin.members') }} ({{ number_format($data->total()) }})</span>
+    </h5>
 
-      <a href="{{ url('panel/admin/members/create') }}" class="btn btn-sm btn-dark float-lg-end mt-1 mt-lg-0">
-        <i class="bi-plus-lg me-1"></i> {{ __('misc.add_new') }}
-      </a>
-  </h5>
+    <a href="{{ url('panel/admin/members/create') }}" class="btn btn-sm btn-dark px-3">
+      <i class="bi-plus-lg me-1"></i> {{ __('misc.add_new') }}
+    </a>
+  </div>
 
 <div class="content">
 	<div class="row">
@@ -39,44 +41,222 @@
 			<div class="card shadow-custom border-0">
 				<div class="card-body p-lg-4">
 
-          <div class="d-inline-block mb-2 w-100">
+          @if (!empty($analyticsErrors) && $analyticsErrors->any())
+            <div class="alert alert-danger alert-dismissible fade show py-2 small" role="alert">
+              <i class="bi bi-exclamation-circle me-1"></i>
+              {{ $analyticsErrors->first() }}
+              <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+          @endif
 
-          @if ($data->count() != 0)
-            <!-- form -->
-            <form role="search" autocomplete="off" action="{{ url('panel/admin/members') }}" method="get" class="position-relative">
-							<i class="bi bi-search btn-search bar-search"></i>
-             <input type="text" name="q" class="form-control ps-5" placeholder="{{ __('misc.search') }}">
-          </form><!-- form -->
-            @endif
-          </div>
+          @php
+            $hasAdvancedFilters = ($filters['job_role'] ?? '') !== ''
+                || ($filters['industry'] ?? '') !== ''
+                || ($filters['primary_purpose'] ?? '') !== ''
+                || ($filters['marketing'] ?? '') !== ''
+                || ($filters['profile_status'] ?? '') !== ''
+                || ($filters['date_from'] ?? '') !== ''
+                || ($filters['date_to'] ?? '') !== '';
+          @endphp
+
+          <form role="search" autocomplete="off" action="{{ url('panel/admin/members') }}" method="get" id="membersFilterForm" class="mb-4">
+            <!-- Primary Toolbar -->
+            <div class="row g-2 align-items-end">
+              <div class="col-12 col-md-5 col-lg-4">
+                <label class="form-label small text-muted mb-1">Search Members</label>
+                <div class="position-relative">
+                  <i class="bi bi-search btn-search bar-search"></i>
+                  <input type="text" name="q" value="{{ $filters['q'] ?? '' }}" class="form-control form-control-sm ps-5" placeholder="Name, @username, email, company, phone" maxlength="100">
+                </div>
+              </div>
+
+              <div class="col-6 col-md-3 col-lg-2">
+                <label class="form-label small text-muted mb-1">{{ trans('misc.country') }}</label>
+                <select name="country" class="form-select form-select-sm">
+                  <option value="">All Countries</option>
+                  @foreach ($countries as $countryOption)
+                    <option value="{{ $countryOption->id }}" @selected(($filters['country'] ?? null) == $countryOption->id)>{{ $countryOption->country_name }}</option>
+                  @endforeach
+                </select>
+              </div>
+
+              <div class="col-6 col-md-2 col-lg-2">
+                <label class="form-label small text-muted mb-1">{{ trans('admin.status') }}</label>
+                <select name="status" class="form-select form-select-sm">
+                  <option value="">All Statuses</option>
+                  <option value="active" @selected(($filters['status'] ?? '') === 'active')>{{ trans('admin.active') }}</option>
+                  <option value="pending" @selected(($filters['status'] ?? '') === 'pending')>{{ trans('admin.pending') }}</option>
+                  <option value="suspended" @selected(($filters['status'] ?? '') === 'suspended')>{{ trans('admin.suspended') }}</option>
+                </select>
+              </div>
+
+              <div class="col-4 col-md-2 col-lg-1">
+                <label class="form-label small text-muted mb-1">Show</label>
+                <select name="per_page" class="form-select form-select-sm">
+                  <option value="20" @selected(($filters['per_page'] ?? 20) == 20)>20</option>
+                  <option value="50" @selected(($filters['per_page'] ?? 20) == 50)>50</option>
+                  <option value="100" @selected(($filters['per_page'] ?? 20) == 100)>100</option>
+                </select>
+              </div>
+
+              <div class="col-8 col-md-12 col-lg-3 d-flex flex-wrap gap-2 justify-content-lg-end">
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="collapse" data-bs-target="#advancedMemberFilters" aria-expanded="{{ $hasAdvancedFilters ? 'true' : 'false' }}">
+                  <i class="bi bi-sliders me-1"></i> Filters
+                  @if ($hasAdvancedFilters)
+                    <span class="badge bg-dark ms-1">Active</span>
+                  @endif
+                </button>
+                <button type="submit" class="btn btn-dark btn-sm px-3">
+                  <i class="bi bi-funnel me-1"></i> Apply
+                </button>
+                @if (!empty($hasActiveFilters))
+                  <a href="{{ url('panel/admin/members') }}" class="btn btn-outline-danger btn-sm" title="Reset Filters">
+                    <i class="bi-arrow-counterclockwise"></i>
+                  </a>
+                @endif
+              </div>
+            </div>
+
+            <!-- Collapsible Advanced Profile & Date Filters -->
+            <div class="collapse {{ $hasAdvancedFilters ? 'show' : '' }} mt-3" id="advancedMemberFilters">
+              <div class="p-3 bg-light rounded-3 border">
+                <div class="row g-2">
+                  <div class="col-md-4 col-lg-2">
+                    <label class="form-label small text-muted mb-1">Profession / Role</label>
+                    <select name="job_role" class="form-select form-select-sm">
+                      <option value="">All Roles</option>
+                      @foreach ($jobRoles as $roleOption)
+                        <option value="{{ $roleOption }}" @selected(($filters['job_role'] ?? '') === $roleOption)>{{ $roleOption }}</option>
+                      @endforeach
+                    </select>
+                  </div>
+
+                  <div class="col-md-4 col-lg-2">
+                    <label class="form-label small text-muted mb-1">Industry</label>
+                    <select name="industry" class="form-select form-select-sm">
+                      <option value="">All Industries</option>
+                      @foreach ($industries as $industryOption)
+                        <option value="{{ $industryOption }}" @selected(($filters['industry'] ?? '') === $industryOption)>{{ $industryOption }}</option>
+                      @endforeach
+                    </select>
+                  </div>
+
+                  <div class="col-md-4 col-lg-2">
+                    <label class="form-label small text-muted mb-1">Primary Purpose</label>
+                    <select name="primary_purpose" class="form-select form-select-sm">
+                      <option value="">All Purposes</option>
+                      @foreach ($primaryPurposes as $purposeOption)
+                        <option value="{{ $purposeOption }}" @selected(($filters['primary_purpose'] ?? '') === $purposeOption)>{{ $purposeOption }}</option>
+                      @endforeach
+                    </select>
+                  </div>
+
+                  <div class="col-6 col-md-3 col-lg-2">
+                    <label class="form-label small text-muted mb-1">Marketing</label>
+                    <select name="marketing" class="form-select form-select-sm">
+                      <option value="">All</option>
+                      <option value="opted_in" @selected(($filters['marketing'] ?? '') === 'opted_in')>Opted In</option>
+                      <option value="not_opted_in" @selected(($filters['marketing'] ?? '') === 'not_opted_in')>Not Opted In</option>
+                    </select>
+                  </div>
+
+                  <div class="col-6 col-md-3 col-lg-1">
+                    <label class="form-label small text-muted mb-1">Profile</label>
+                    <select name="profile_status" class="form-select form-select-sm">
+                      <option value="">All</option>
+                      <option value="completed" @selected(($filters['profile_status'] ?? '') === 'completed')>Completed</option>
+                      <option value="incomplete" @selected(($filters['profile_status'] ?? '') === 'incomplete')>Incomplete</option>
+                    </select>
+                  </div>
+
+                  <div class="col-6 col-md-3 col-lg-2">
+                    <label class="form-label small text-muted mb-1">Joined From</label>
+                    <input type="date" name="date_from" value="{{ $filters['date_from'] ?? '' }}" class="form-control form-control-sm">
+                  </div>
+
+                  <div class="col-6 col-md-3 col-lg-2">
+                    <label class="form-label small text-muted mb-1">Joined To</label>
+                    <input type="date" name="date_to" value="{{ $filters['date_to'] ?? '' }}" class="form-control form-control-sm">
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Compact Download Analytics Bar -->
+            <div class="d-flex flex-wrap align-items-center gap-3 mt-3 px-3 py-2 bg-light-subtle border rounded-3">
+              <span class="small fw-semibold text-muted text-uppercase" style="letter-spacing: 0.04em;">
+                <i class="bi bi-bar-chart-line me-1"></i> Download Analytics
+              </span>
+
+              <div class="d-flex flex-wrap align-items-center gap-2">
+                <label for="promptPeriodSelect" class="small text-muted mb-0">
+                  <i class="bi bi-images me-1"></i>Prompts:
+                </label>
+                <select name="prompt_period" id="promptPeriodSelect" class="form-select form-select-sm w-auto">
+                  @foreach ($downloadPeriods as $periodKey => $periodLabel)
+                    <option value="{{ $periodKey }}" @selected(($filters['prompt_period'] ?? 'this_month') === $periodKey)>{{ $periodLabel }}</option>
+                  @endforeach
+                </select>
+                <input type="date" name="prompt_from" id="promptFromDate" value="{{ $filters['prompt_from'] ?? '' }}" max="{{ now()->format('Y-m-d') }}" class="form-control form-control-sm w-auto js-prompt-custom-dates {{ ($filters['prompt_period'] ?? '') === 'custom' ? '' : 'd-none' }}" title="Prompt From">
+                <input type="date" name="prompt_to" id="promptToDate" value="{{ $filters['prompt_to'] ?? '' }}" max="{{ now()->format('Y-m-d') }}" class="form-control form-control-sm w-auto js-prompt-custom-dates {{ ($filters['prompt_period'] ?? '') === 'custom' ? '' : 'd-none' }}" title="Prompt To">
+              </div>
+
+              <div class="vr d-none d-md-block"></div>
+
+              <div class="d-flex flex-wrap align-items-center gap-2">
+                <label for="skillPeriodSelect" class="small text-muted mb-0">
+                  <i class="bi bi-lightning-charge me-1"></i>Skills:
+                </label>
+                <select name="skill_period" id="skillPeriodSelect" class="form-select form-select-sm w-auto">
+                  @foreach ($downloadPeriods as $periodKey => $periodLabel)
+                    <option value="{{ $periodKey }}" @selected(($filters['skill_period'] ?? 'this_month') === $periodKey)>{{ $periodLabel }}</option>
+                  @endforeach
+                </select>
+                <input type="date" name="skill_from" id="skillFromDate" value="{{ $filters['skill_from'] ?? '' }}" max="{{ now()->format('Y-m-d') }}" class="form-control form-control-sm w-auto js-skill-custom-dates {{ ($filters['skill_period'] ?? '') === 'custom' ? '' : 'd-none' }}" title="Skill From">
+                <input type="date" name="skill_to" id="skillToDate" value="{{ $filters['skill_to'] ?? '' }}" max="{{ now()->format('Y-m-d') }}" class="form-control form-control-sm w-auto js-skill-custom-dates {{ ($filters['skill_period'] ?? '') === 'custom' ? '' : 'd-none' }}" title="Skill To">
+              </div>
+            </div>
+          </form>
 
 					<div class="table-responsive p-0">
-						<table class="table table-hover">
+						<table class="table table-hover align-middle mb-0">
 						 <tbody>
 
                @if ($data->total() !=  0 && $data->count() != 0)
                   <tr>
                      <th class="active">ID</th>
                      <th class="active">{{ trans('admin.name') }} / {{ trans('auth.username') }}</th>
-                     <th class="active">{{ trans('auth.email') }}</th>
-                     <th class="active">{{ trans('misc.country') }}</th>
-                     <th class="active">{{ trans('admin.date') }}</th>
-                     <th class="active">{{ trans('admin.role') }}</th>
+                     <th class="active">Contact &amp; Location</th>
+                     <th class="active">Profile &amp; Intent</th>
+                     <th class="active text-center">
+                       Prompts
+                       <small class="d-block fw-normal text-muted">{{ $promptRange['label'] ?? 'This Month' }}</small>
+                     </th>
+                     <th class="active text-center">
+                       Skills
+                       <small class="d-block fw-normal text-muted">{{ $skillRange['label'] ?? 'This Month' }}</small>
+                     </th>
+                     <th class="active text-nowrap">{{ trans('admin.date') }}</th>
                      <th class="active">{{ trans('admin.status') }}</th>
-                     <th class="active">{{ trans('admin.actions') }}</th>
+                     <th class="active text-end">{{ trans('admin.actions') }}</th>
                    </tr>
 
                  @foreach ($data as $user)
-                   @php
-                     $activeTestSub = $user->activeTestSubscription();
-                     $activePaidSub = $user->activePaidSubscription();
-                   @endphp
+                     @php
+                       $activeTestSub = $user->activeTestSubscription();
+                       $activePaidSub = $user->activePaidSubscription();
+                       $memberProfile = $user->profile;
+                       $countryName = $user->countryRelation ? $user->countryRelation->country_name : null;
+                       $promptDownloadsCount = $promptDownloadCounts[$user->id] ?? 0;
+                       $skillDownloadsCount = $skillDownloadCounts[$user->id] ?? 0;
+                       $hasSkillAccess = $user->canDownloadSkills();
+                     @endphp
                    <tr>
                      <td>{{ $user->id }}</td>
                      <td>
                        <div class="d-flex align-items-center">
                          <a href="{{ url($user->username) }}" target="_blank">
-                           <img src="{{Storage::url(config('path.avatar').$user->avatar)}}" width="40" height="40" class="rounded-circle me-2" />
+                           <img src="{{ Storage::url(config('path.avatar').$user->avatar) }}" onerror="this.onerror=null;this.src='{{ Storage::url(config('path.avatar').'default.jpg') }}';" width="38" height="38" class="rounded-circle me-2 object-fit-cover border" />
                          </a>
                          <div>
                            <a href="{{ url($user->username) }}" target="_blank" class="text-reset text-decoration-none fw-medium d-block lh-sm">
@@ -84,6 +264,9 @@
                            </a>
                            @if ($user->name && $user->name !== $user->username)
                              <small class="text-muted d-block">&#64;{{ $user->username }}</small>
+                           @endif
+                           @if ($user->company)
+                             <small class="text-muted d-block"><i class="bi bi-building me-1"></i>{{ $user->company }}</small>
                            @endif
 
                            @if ($activeTestSub)
@@ -98,22 +281,56 @@
                          </div>
                        </div>
                      </td>
-                     <td>{{ $user->email }}</td>
-                     <td>{{ $user->countryRelation ? $user->countryRelation->country_name : ($user->country() ? $user->country()->country_name : trans('misc.not_available')) }}</td>
-                     <td>{{ Helper::formatDate($user->date) }}</td>                     
                      <td>
-                      @foreach (RolesAndPermissions::all() as $role)
-
-                      @if ($user->role == $role->id)
-                        <span class="badge bg-success">{{ $role->name }}</span>
-                      @endif
-
-                     @endforeach
-                     
-                     @if ($user->role == '0')
-                     <span class="badge bg-secondary">{{ trans('admin.normal') }}</span>
-                     @endif
+                       <div class="small">{{ $user->email }}</div>
+                       @if ($memberProfile?->phone)
+                         <small class="text-muted d-block"><i class="bi bi-telephone me-1"></i>{{ $memberProfile->phone }}</small>
+                       @endif
+                       <small class="text-muted d-block">
+                         {{ $countryName ?: trans('misc.not_available') }}@if($user->state), {{ $user->state }}@endif
+                       </small>
                      </td>
+                     <td>
+                       @if ($memberProfile && ($memberProfile->job_role || $memberProfile->industry || $memberProfile->primary_purpose))
+                         @if ($memberProfile->job_role)
+                           <div class="small fw-medium">{{ $memberProfile->job_role }}</div>
+                         @endif
+                         @if ($memberProfile->industry)
+                           <small class="text-muted d-block">{{ $memberProfile->industry }}</small>
+                         @endif
+                         @if ($memberProfile->primary_purpose)
+                           <small class="text-muted d-block text-truncate" style="max-width: 210px;" title="{{ $memberProfile->primary_purpose }}">{{ $memberProfile->primary_purpose }}</small>
+                         @endif
+                       @else
+                         <small class="text-muted">Not completed</small>
+                       @endif
+                       <div class="mt-1">
+                         @if ($user->marketing_opt_in && !$user->marketing_unsubscribed_at)
+                           <span class="badge bg-info-subtle text-info-emphasis border" style="font-size: 0.68rem;">Marketing Opt-In</span>
+                         @endif
+                         @if ($memberProfile?->profile_completed_at)
+                           <span class="badge bg-success-subtle text-success-emphasis border" style="font-size: 0.68rem;">{{ $memberProfile->completion_percentage }}% Profile</span>
+                         @endif
+                       </div>
+                     </td>
+                     <td class="text-center">
+                       <span class="badge rounded-pill {{ $promptDownloadsCount > 0 ? 'bg-primary-subtle text-primary-emphasis border' : 'bg-light text-muted border' }} px-2 py-1">
+                         {{ number_format($promptDownloadsCount) }}
+                       </span>
+                     </td>
+                     <td class="text-center">
+                       @if ($hasSkillAccess || $skillDownloadsCount > 0)
+                         <span class="badge rounded-pill {{ $skillDownloadsCount > 0 ? 'bg-success-subtle text-success-emphasis border' : 'bg-light text-muted border' }} px-2 py-1">
+                           {{ number_format($skillDownloadsCount) }}
+                         </span>
+                         @if (!$hasSkillAccess && $skillDownloadsCount > 0)
+                           <small class="d-block text-muted mt-1" style="font-size: 0.68rem;">Expired Sub</small>
+                         @endif
+                       @else
+                         <span class="text-muted small" title="Free member — no skill access">N/A (Free)</span>
+                       @endif
+                     </td>
+                     <td class="text-nowrap small">{{ Helper::formatDate($user->date) }}</td>
 
                     @php if ($user->status == 'pending') {
                   $mode    = 'info';
@@ -128,10 +345,10 @@
                        @endphp
 
                      <td><span class="badge bg-{{$mode}}">{{ $_status }}</span></td>
-                     <td>
-
+                     <td class="text-end text-nowrap">
+                      <div class="d-inline-flex align-items-center gap-2">
                       <!-- View User Details Modal Trigger -->
-                      <button type="button" class="btn btn-link text-primary e-none fs-5 p-0 me-2 btnViewMember" 
+                      <button type="button" class="btn btn-link text-primary e-none fs-6 p-0 btnViewMember" 
                         data-id="{{ $user->id }}" 
                         title="{{ __('admin.view') }}">
                         <i class="bi-eye"></i>
@@ -140,7 +357,7 @@
                     @if ($user->id <> auth()->user()->id && $user->id <> 1)
 
                       <!-- Pro Test Modal Trigger -->
-                      <button type="button" class="btn btn-link text-warning e-none fs-5 p-0 me-2 btnManageProTest" 
+                      <button type="button" class="btn btn-link text-warning e-none fs-6 p-0 btnManageProTest" 
                         data-id="{{ $user->id }}" 
                         data-username="{{ $user->username }}" 
                         data-name="{{ $user->name ?: $user->username }}"
@@ -154,7 +371,7 @@
                         <i class="bi bi-star{{ $activeTestSub ? '-fill' : '' }}"></i>
                       </button>
 
-                  <a href="{{ url('panel/admin/members/edit', $user->id) }}" class="text-reset fs-5 me-2" title="{{ __('admin.edit') }}">
+                  <a href="{{ url('panel/admin/members/edit', $user->id) }}" class="text-reset fs-6" title="{{ __('admin.edit') }}">
                          <i class="far fa-edit"></i>
                        </a>
 
@@ -162,14 +379,13 @@
                  'method' => 'POST',
                  'route' => ['user.destroy', $user->id],
                  'id' => 'form'.$user->id,
-                 'class' => 'd-inline-block align-top'
+                 'class' => 'd-inline-block m-0'
                ]) !!}
-               {!! Form::button('<i class="bi-trash-fill"></i>', ['data-url' => $user->id, 'class' => 'btn btn-link text-danger e-none fs-5 p-0 actionDelete', 'title' => __('misc.delete')]) !!}
+               {!! Form::button('<i class="bi-trash-fill"></i>', ['data-url' => $user->id, 'class' => 'btn btn-link text-danger e-none fs-6 p-0 actionDelete', 'title' => __('misc.delete')]) !!}
            {!! Form::close() !!}
 
-        @else
-         ------------
-                         @endif
+        @endif
+                      </div>
                        </td>
 
                    </tr><!-- /.TR -->
@@ -178,9 +394,9 @@
 									@else
 										<h5 class="text-center p-5 text-muted fw-light m-0">{{ trans('misc.no_results_found') }}
 
-                      @if (isset($query))
+                      @if (!empty($hasActiveFilters))
                         <div class="d-block w-100 mt-2">
-                          <a href="{{url('panel/admin/members')}}"><i class="bi-arrow-left me-1"></i> {{ trans('auth.back') }}</a>
+                          <a href="{{url('panel/admin/members')}}" class="btn btn-sm btn-outline-secondary"><i class="bi-arrow-counterclockwise me-1"></i> Reset Filters</a>
                         </div>
                       @endif
                     </h5>
@@ -193,7 +409,7 @@
 				 </div><!-- card-body -->
  			</div><!-- card  -->
 
-			{{ $data->appends(['q' => $query])->onEachSide(0)->links() }}
+			{{ $data->onEachSide(1)->links() }}
  		</div><!-- col-lg-12 -->
 
 	</div><!-- end row -->
@@ -394,5 +610,38 @@
       }
     });
   });
+
+  (function () {
+    function bindCustomRange(selectId, wrapperSelector, fromId, toId) {
+      var select = document.getElementById(selectId);
+      var fromInput = document.getElementById(fromId);
+      var toInput = document.getElementById(toId);
+      var wrappers = document.querySelectorAll(wrapperSelector);
+      if (!select) return;
+
+      function syncVisibility() {
+        var isCustom = select.value === 'custom';
+        wrappers.forEach(function (el) {
+          el.classList.toggle('d-none', !isCustom);
+        });
+        if (fromInput) fromInput.required = isCustom;
+        if (toInput) toInput.required = isCustom;
+      }
+
+      function syncBounds() {
+        if (fromInput && toInput && fromInput.value) {
+          toInput.min = fromInput.value;
+        }
+      }
+
+      select.addEventListener('change', syncVisibility);
+      if (fromInput) fromInput.addEventListener('change', syncBounds);
+      syncVisibility();
+      syncBounds();
+    }
+
+    bindCustomRange('promptPeriodSelect', '.js-prompt-custom-dates', 'promptFromDate', 'promptToDate');
+    bindCustomRange('skillPeriodSelect', '.js-skill-custom-dates', 'skillFromDate', 'skillToDate');
+  })();
 </script>
 @endsection
