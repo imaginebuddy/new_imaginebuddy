@@ -186,6 +186,81 @@ class AdminEmailDeliverabilityController extends Controller
 
         $bodyContent = \App\Services\WeeklyPhotoshootDigestService::renderDigestBody($photoshoots, $range);
 
+        $firstTitle = $photoshoots->isNotEmpty() ? $photoshoots->first()->title : 'New Photoshoots';
+        $count = $photoshoots->count();
+        $subject = $count <= 1
+            ? "📸 New Studio Photoshoot: {$firstTitle}"
+            : "📸 New Photoshoots: {$firstTitle} + " . ($count - 1) . " More Sets";
+
+        $this->dispatchTestDigestEmail(
+            $testEmail,
+            $subject,
+            "Explore this week's newly published commercial studio photoshoots and multi-angle prompts.",
+            $bodyContent,
+            url('photoshoots'),
+            'WeeklyDigestTest'
+        );
+
+        return redirect()->back()->with('success_message', "Live test photoshoot digest ({$count} photoshoot sets) dispatched to {$testEmail} via Amazon SES!");
+    }
+
+    /**
+     * Send a single live test weekly skills drop to an admin email address.
+     */
+    public function sendTestWeeklySkillsDrop(Request $request)
+    {
+        $request->validate([
+            'test_email' => 'required|email:filter|max:255',
+        ]);
+
+        $testEmail = strtolower(trim($request->input('test_email')));
+
+        $range = \App\Services\WeeklySkillsDigestService::getWeeklyDateRange();
+        $skills = \App\Services\WeeklySkillsDigestService::getEligibleSkills($range['start'], $range['end'], false);
+
+        // Fallback to latest 3 published Skills if none were created during last week's window
+        if ($skills->isEmpty()) {
+            $skills = \App\Models\Skill::published()
+                ->whereNotNull('slug')
+                ->where('slug', '!=', '')
+                ->with(['categoryRel', 'media'])
+                ->orderBy('created_at', 'desc')
+                ->take(3)
+                ->get()
+                ->unique('id');
+        }
+
+        $bodyContent = \App\Services\WeeklySkillsDigestService::renderDigestBody($skills, $range);
+
+        $firstTitle = $skills->isNotEmpty() ? $skills->first()->title : 'New AI Skills';
+        $count = $skills->count();
+        $subject = $count <= 1
+            ? "⚡ New AI Skill: {$firstTitle}"
+            : "⚡ {$count} New AI Skills: {$firstTitle} + " . ($count - 1) . " More";
+
+        $this->dispatchTestDigestEmail(
+            $testEmail,
+            $subject,
+            "Explore this past week's newly published AI Skills ready to download and use.",
+            $bodyContent,
+            route('skills.index'),
+            'WeeklySkillsDigestTest'
+        );
+
+        return redirect()->back()->with('success_message', "Live test weekly skills digest ({$count} skills) dispatched to {$testEmail} via Amazon SES!");
+    }
+
+    /**
+     * Shared helper to render master-updates layout and send a live test digest via SES.
+     */
+    private function dispatchTestDigestEmail(
+        string $testEmail,
+        string $subject,
+        string $previewText,
+        string $bodyContent,
+        string $vaultFallbackUrl,
+        string $campaignTag
+    ): void {
         $settings = AdminSettings::first();
         $primaryColor = $settings->email_updates_primary_color ?: ($settings->email_primary_color ?: '#4f46e5');
         $buttonColor = $settings->email_updates_button_color ?: ($settings->email_button_color ?: '#0f172a');
@@ -198,15 +273,9 @@ class AdminEmailDeliverabilityController extends Controller
         $token = base64_encode($testEmail);
         $unsubscribeUrl = route('newsletter.unsubscribe', ['token' => $token]);
 
-        $firstTitle = $photoshoots->isNotEmpty() ? $photoshoots->first()->title : 'New Photoshoots';
-        $count = $photoshoots->count();
-        $subject = $count <= 1
-            ? "📸 New Studio Photoshoot: {$firstTitle}"
-            : "📸 New Photoshoots: {$firstTitle} + " . ($count - 1) . " More Sets";
-
         $personalizedBody = str_replace(
             ['{name}', '{email}', '{unsubscribe_url}', '{vault_url}', '{vaultUrl}'],
-            [htmlspecialchars($recipientName), htmlspecialchars($testEmail), $unsubscribeUrl, url('photoshoots'), url('photoshoots')],
+            [htmlspecialchars($recipientName), htmlspecialchars($testEmail), $unsubscribeUrl, $vaultFallbackUrl, $vaultFallbackUrl],
             $bodyContent
         );
 
@@ -214,7 +283,7 @@ class AdminEmailDeliverabilityController extends Controller
             'settings' => $settings,
             'subject' => $subject,
             'bodyContent' => $personalizedBody,
-            'previewText' => "Explore this week's newly published commercial studio photoshoots and multi-angle prompts.",
+            'previewText' => $previewText,
             'logoUrl' => $settings->email_logo ? url($settings->email_logo) : null,
             'primaryColor' => $primaryColor,
             'buttonColor' => $buttonColor,
@@ -222,7 +291,7 @@ class AdminEmailDeliverabilityController extends Controller
             'unsubscribeUrl' => $unsubscribeUrl,
         ])->render();
 
-        \Illuminate\Support\Facades\Mail::mailer('ses-marketing')->send([], [], function ($message) use ($testEmail, $senderEmail, $senderName, $replyTo, $subject, $html, $unsubscribeUrl) {
+        \Illuminate\Support\Facades\Mail::mailer('ses-marketing')->send([], [], function ($message) use ($testEmail, $senderEmail, $senderName, $replyTo, $subject, $html, $unsubscribeUrl, $campaignTag) {
             $message->to($testEmail)
                 ->from($senderEmail, $senderName)
                 ->subject('[TEST PREVIEW] ' . $subject)
@@ -235,9 +304,7 @@ class AdminEmailDeliverabilityController extends Controller
             $message->getHeaders()
                 ->addTextHeader('List-Unsubscribe', '<' . $unsubscribeUrl . '>')
                 ->addTextHeader('List-Unsubscribe-Post', 'List-Unsubscribe=One-Click')
-                ->addTextHeader('X-SES-MESSAGE-TAGS', 'CampaignType=WeeklyDigestTest');
+                ->addTextHeader('X-SES-MESSAGE-TAGS', 'CampaignType=' . $campaignTag);
         });
-
-        return redirect()->back()->with('success_message', "Live test photoshoot digest ({$count} photoshoot sets) dispatched to {$testEmail} via Amazon SES!");
     }
 }

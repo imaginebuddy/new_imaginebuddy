@@ -149,7 +149,7 @@
                 <p class="text-muted small mb-3">
                     Dispatches a real live preview of the weekly photoshoot digest email to your inbox through Amazon SES (<code>hello@updates.imaginebuddy.com</code>) to verify photoshoot cards, links, SPF/DKIM authentication, and spam score.
                 </p>
-                <form method="POST" action="{{ url('panel/admin/email-deliverability/test-send') }}" class="row g-2">
+                <form method="POST" action="{{ url('panel/admin/email-deliverability/test-send') }}" class="row g-2 mb-4">
                     @csrf
                     <div class="col-sm-8">
                         <input type="email" name="test_email" class="form-control" placeholder="admin@imaginebuddy.com" value="{{ auth()->user()->email }}" required>
@@ -157,6 +157,26 @@
                     <div class="col-sm-4">
                         <button type="submit" class="btn btn-dark w-100">
                             <i class="bi-lightning-charge me-1"></i> Send Test Photoshoot Drop
+                        </button>
+                    </div>
+                </form>
+
+                <hr class="my-3">
+
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <h6 class="fw-bold mb-0 text-body"><i class="bi-lightning-charge-fill me-1 text-success"></i> Send Live Test Weekly Skills Drop</h6>
+                </div>
+                <p class="text-muted small mb-3">
+                    Dispatches a real live preview of the weekly AI Skills digest email to your inbox through Amazon SES (<code>hello@updates.imaginebuddy.com</code>) to verify Skill cards, cover images, and links.
+                </p>
+                <form method="POST" action="{{ route('email_deliverability.test_send_skills') }}" class="row g-2">
+                    @csrf
+                    <div class="col-sm-8">
+                        <input type="email" name="test_email" class="form-control" placeholder="admin@imaginebuddy.com" value="{{ auth()->user()->email }}" required>
+                    </div>
+                    <div class="col-sm-4">
+                        <button type="submit" class="btn btn-success w-100">
+                            <i class="bi-lightning-charge me-1"></i> Send Test Skills Drop
                         </button>
                     </div>
                 </form>
