@@ -251,7 +251,7 @@
                 </div>
             </div>
             <div>
-                <form method="POST" action="{{ url('panel/admin/email-marketing/kill-switch') }}" onsubmit="return confirm('{{ $killSwitchActive ? 'Resume bulk marketing email sends?' : 'WARNING: Engage Emergency Kill-Switch to freeze all bulk sends and purge pending bulk jobs?' }}');">
+                <form method="POST" action="{{ url('panel/admin/email-marketing/kill-switch') }}" class="swal-confirm-form" data-swal-title="{{ $killSwitchActive ? 'Release Kill-Switch?' : 'Engage Emergency Kill-Switch?' }}" data-swal-text="{{ $killSwitchActive ? 'Resume bulk marketing email sends?' : 'WARNING: Engage Emergency Kill-Switch to freeze all bulk sends and purge pending bulk jobs?' }}" data-swal-type="{{ $killSwitchActive ? 'info' : 'warning' }}" data-swal-confirm-text="{{ $killSwitchActive ? 'Yes, Resume' : 'Yes, Engage' }}" data-swal-confirm-color="{{ $killSwitchActive ? '#0f172a' : '#dc3545' }}">
                     @csrf
                     <input type="hidden" name="activate" value="{{ $killSwitchActive ? '0' : '1' }}">
                     <button type="submit" class="btn btn-sm @if($killSwitchActive) btn-light text-danger fw-bold @else btn-outline-danger @endif">
@@ -321,7 +321,7 @@
                         <small class="text-muted">Automated weekly digests showcasing newly published photoshoots delivered to subscribers in batches.</small>
                     </div>
                     <div class="d-flex align-items-center gap-2">
-                        <form method="POST" action="{{ route('email_campaigns.weekly_drops.run_now') }}" class="m-0" onsubmit="return confirm('Run the Weekly Photoshoot Drop check and dispatch for the current week now?');">
+                        <form method="POST" action="{{ route('email_campaigns.weekly_drops.run_now') }}" class="m-0 swal-confirm-form" data-swal-title="Run Weekly Drop Now?" data-swal-text="Run the Weekly Photoshoot Drop check and dispatch for the current week now?" data-swal-type="warning" data-swal-confirm-text="Yes, Run Now" data-swal-confirm-color="#0f172a">
                             @csrf
                             <button type="submit" class="btn btn-sm btn-dark">
                                 <i class="bi bi-play-fill me-1"></i> Run Weekly Drop Now
@@ -579,7 +579,7 @@
                                         <a href="{{ url('panel/admin/email-marketing/campaigns/' . $c->id . '/edit') }}" class="btn btn-sm btn-primary me-1" title="Edit and schedule/send">
                                             <i class="bi-pencil-square me-1"></i> Edit
                                         </a>
-                                        <form method="POST" action="{{ url('panel/admin/email-marketing/campaigns/' . $c->id . '/send') }}" onsubmit="return confirm('Are you sure you want to broadcast \'{{ addslashes($c->name) }}\' to all recipients now?');" style="display:inline-block;">
+                                        <form method="POST" action="{{ url('panel/admin/email-marketing/campaigns/' . $c->id . '/send') }}" class="swal-confirm-form" data-swal-title="Broadcast Campaign?" data-swal-text="Are you sure you want to broadcast '{{ $c->name }}' to all recipients now?" data-swal-type="warning" data-swal-confirm-text="Yes, Send Now" data-swal-confirm-color="#198754" style="display:inline-block;">
                                             @csrf
                                             <button type="submit" class="btn btn-sm btn-success me-1" title="Send broadcast immediately">
                                                 <i class="bi-send-fill me-1"></i> Send Now
@@ -589,7 +589,7 @@
                                         <a href="{{ url('panel/admin/email-marketing/campaigns/' . $c->id . '/analytics') }}" class="btn btn-sm btn-info text-white me-1" title="View Full Analytics &amp; Delivery Log">
                                             <i class="bi-graph-up me-1"></i> Analytics
                                         </a>
-                                        <form method="POST" action="{{ url('panel/admin/email-marketing/campaigns/' . $c->id . '/pause') }}" onsubmit="return confirm('Pause sending this campaign?');" style="display:inline-block;">
+                                        <form method="POST" action="{{ url('panel/admin/email-marketing/campaigns/' . $c->id . '/pause') }}" class="swal-confirm-form" data-swal-title="Pause Campaign?" data-swal-text="Pause sending this campaign?" data-swal-type="warning" data-swal-confirm-text="Yes, Pause" data-swal-confirm-color="#f59e0b" style="display:inline-block;">
                                             @csrf
                                             <button type="submit" class="btn btn-sm btn-warning text-dark me-1" title="Pause broadcast">
                                                 <i class="bi-pause-fill me-1"></i> Pause
@@ -600,7 +600,7 @@
                                             <i class="bi-graph-up me-1"></i> Analytics
                                         </a>
                                         @if(!$killSwitchActive && $c->processed_count < $c->recipients_count)
-                                        <form method="POST" action="{{ url('panel/admin/email-marketing/campaigns/' . $c->id . '/resume') }}" onsubmit="return confirm('Resume sending remaining unsent recipients for \'{{ addslashes($c->name) }}\'?');" style="display:inline-block;">
+                                        <form method="POST" action="{{ url('panel/admin/email-marketing/campaigns/' . $c->id . '/resume') }}" class="swal-confirm-form" data-swal-title="Resume Broadcast?" data-swal-text="Resume sending remaining unsent recipients for '{{ $c->name }}'?" data-swal-type="info" data-swal-confirm-text="Yes, Resume" data-swal-confirm-color="#198754" style="display:inline-block;">
                                             @csrf
                                             <button type="submit" class="btn btn-sm btn-success me-1" title="Resume sending remaining recipients">
                                                 <i class="bi-play-fill me-1"></i> Resume Send
@@ -608,7 +608,7 @@
                                         </form>
                                         @endif
                                         @if($c->processed_count > 0 && $c->processed_count < $c->recipients_count)
-                                        <form method="POST" action="{{ url('panel/admin/email-marketing/campaigns/' . $c->id . '/mark-completed') }}" onsubmit="return confirm('Mark this broadcast as complete at {{ number_format($c->processed_count) }} recipients?');" style="display:inline-block;">
+                                        <form method="POST" action="{{ url('panel/admin/email-marketing/campaigns/' . $c->id . '/mark-completed') }}" class="swal-confirm-form" data-swal-title="Mark as Completed?" data-swal-text="Mark this broadcast as complete at {{ number_format($c->processed_count) }} recipients?" data-swal-type="warning" data-swal-confirm-text="Yes, Mark Done" data-swal-confirm-color="#0f172a" style="display:inline-block;">
                                             @csrf
                                             <button type="submit" class="btn btn-sm btn-outline-secondary me-1" title="Mark as Completed">
                                                 <i class="bi-check-all me-1"></i> Mark Done
@@ -630,7 +630,7 @@
                                             <i class="bi-copy"></i>
                                         </button>
                                     </form>
-                                    <form method="POST" action="{{ url('panel/admin/email-marketing/campaigns/' . $c->id . '/delete') }}" onsubmit="return confirm('Delete this campaign record?');" style="display:inline-block;">
+                                    <form method="POST" action="{{ url('panel/admin/email-marketing/campaigns/' . $c->id . '/delete') }}" class="swal-confirm-form" data-swal-title="Delete Campaign?" data-swal-text="Delete this campaign record and its delivery logs permanently?" data-swal-type="warning" data-swal-confirm-text="Yes, Delete" data-swal-confirm-color="#dc3545" style="display:inline-block;">
                                         @csrf
                                         <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete record">
                                             <i class="bi-trash"></i>
@@ -764,6 +764,41 @@ document.addEventListener('DOMContentLoaded', function () {
             if (btnText) btnText.innerHTML = 'Deleting history...';
         });
     }
+
+    document.querySelectorAll('.swal-confirm-form').forEach(function (form) {
+        form.addEventListener('submit', function (e) {
+            if (form.dataset.swalConfirmed === '1') {
+                return;
+            }
+            e.preventDefault();
+            const title = form.dataset.swalTitle || 'Are you sure?';
+            const text = form.dataset.swalText || '';
+            const type = form.dataset.swalType || 'warning';
+            const confirmText = form.dataset.swalConfirmText || 'Yes, proceed';
+            const confirmColor = form.dataset.swalConfirmColor || '#0f172a';
+
+            if (typeof swal === 'function') {
+                swal({
+                    title: title,
+                    text: text,
+                    type: type,
+                    showCancelButton: true,
+                    confirmButtonColor: confirmColor,
+                    confirmButtonText: confirmText,
+                    cancelButtonText: 'Cancel',
+                    closeOnConfirm: true
+                }, function (isConfirm) {
+                    if (isConfirm) {
+                        form.dataset.swalConfirmed = '1';
+                        form.submit();
+                    }
+                });
+            } else if (confirm(text || title)) {
+                form.dataset.swalConfirmed = '1';
+                form.submit();
+            }
+        });
+    });
 });
 </script>
 

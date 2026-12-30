@@ -625,7 +625,16 @@ document.addEventListener('DOMContentLoaded', function () {
         scheduleBtn.addEventListener('click', function (e) {
             if (!scheduledAtInput.value) {
                 e.preventDefault();
-                alert('Please select a future date and time to schedule this campaign.');
+                if (typeof swal === 'function') {
+                    swal({
+                        title: 'Schedule Date Required',
+                        text: 'Please select a future date and time to schedule this campaign.',
+                        type: 'warning',
+                        confirmButtonText: 'OK'
+                    });
+                } else {
+                    alert('Please select a future date and time to schedule this campaign.');
+                }
                 scheduledAtInput.focus();
             }
         });
@@ -705,25 +714,50 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    // Send Now Confirmation & Progress Indicator
+    // Send Now Confirmation & Progress Indicator (SweetAlert)
     const sendNowBtn = document.getElementById('sendNowBtn');
-    if (sendNowBtn) {
+    if (sendNowBtn && campaignForm) {
         sendNowBtn.addEventListener('click', function (e) {
-            const count = segmentCountBadge ? segmentCountBadge.textContent : 'audience';
-            if (!confirm('Are you sure you want to broadcast this campaign to ' + count + ' recipients now?')) {
-                e.preventDefault();
-                return;
-            }
-
+            e.preventDefault();
             if (editorInstance) {
                 editorInstance.updateElement();
             }
-
-            // Provide immediate feedback to admin
-            setTimeout(() => {
+            if (!campaignForm.reportValidity()) {
+                return;
+            }
+            const count = segmentCountBadge ? segmentCountBadge.textContent : 'audience';
+            const submitSendNow = function () {
+                let hiddenAction = campaignForm.querySelector('input[name="action"][type="hidden"]');
+                if (!hiddenAction) {
+                    hiddenAction = document.createElement('input');
+                    hiddenAction.type = 'hidden';
+                    hiddenAction.name = 'action';
+                    campaignForm.appendChild(hiddenAction);
+                }
+                hiddenAction.value = 'send_now';
                 sendNowBtn.disabled = true;
                 sendNowBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span> Dispatching...';
-            }, 50);
+                campaignForm.submit();
+            };
+
+            if (typeof swal === 'function') {
+                swal({
+                    title: 'Broadcast Campaign Now?',
+                    text: 'Are you sure you want to broadcast this campaign to ' + count + ' recipients now?',
+                    type: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#198754',
+                    confirmButtonText: 'Yes, Send Now',
+                    cancelButtonText: 'Cancel',
+                    closeOnConfirm: true
+                }, function (isConfirm) {
+                    if (isConfirm) {
+                        submitSendNow();
+                    }
+                });
+            } else if (confirm('Are you sure you want to broadcast this campaign to ' + count + ' recipients now?')) {
+                submitSendNow();
+            }
         });
     }
 });

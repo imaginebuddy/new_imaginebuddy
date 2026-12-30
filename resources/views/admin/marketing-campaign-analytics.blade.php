@@ -17,7 +17,7 @@
     </a>
 
     @if($campaign->failed_count > 0)
-    <form method="POST" action="{{ url('panel/admin/email-marketing/campaigns/' . $campaign->id . '/retry-failed') }}" class="d-inline float-lg-end mt-1 mt-lg-0 ms-2" onsubmit="return confirm('Re-queue delivery for {{ $campaign->failed_count }} failed recipients?');">
+    <form method="POST" action="{{ url('panel/admin/email-marketing/campaigns/' . $campaign->id . '/retry-failed') }}" class="d-inline float-lg-end mt-1 mt-lg-0 ms-2 swal-confirm-form" data-swal-title="Retry Failed Recipients?" data-swal-text="Re-queue delivery for {{ $campaign->failed_count }} failed recipients?" data-swal-type="warning" data-swal-confirm-text="Yes, Retry" data-swal-confirm-color="#dc3545">
         @csrf
         <button type="submit" class="btn btn-sm btn-outline-danger">
             <i class="bi-arrow-repeat me-1"></i> Retry Failed ({{ number_format($campaign->failed_count) }})
@@ -73,7 +73,7 @@
 
             <div class="text-end d-flex align-items-center gap-2">
                 @if($campaign->status === 'cancelled' && !App\Models\AdminSettings::isBulkEmailKillSwitchActive() && $campaign->processed_count < $campaign->recipients_count)
-                <form method="POST" action="{{ url('panel/admin/email-marketing/campaigns/' . $campaign->id . '/resume') }}" onsubmit="return confirm('Resume sending remaining unsent recipients for this campaign?');">
+                <form method="POST" action="{{ url('panel/admin/email-marketing/campaigns/' . $campaign->id . '/resume') }}" class="swal-confirm-form" data-swal-title="Resume Broadcast?" data-swal-text="Resume sending remaining unsent recipients for this campaign?" data-swal-type="info" data-swal-confirm-text="Yes, Resume" data-swal-confirm-color="#198754">
                     @csrf
                     <button type="submit" class="btn btn-sm btn-success">
                         <i class="bi-play-fill me-1"></i> Resume Send
@@ -81,7 +81,7 @@
                 </form>
                 @endif
                 @if($campaign->status === 'sending')
-                <form method="POST" action="{{ url('panel/admin/email-marketing/campaigns/' . $campaign->id . '/pause') }}" onsubmit="return confirm('Pause sending this campaign?');">
+                <form method="POST" action="{{ url('panel/admin/email-marketing/campaigns/' . $campaign->id . '/pause') }}" class="swal-confirm-form" data-swal-title="Pause Campaign?" data-swal-text="Pause sending this campaign?" data-swal-type="warning" data-swal-confirm-text="Yes, Pause" data-swal-confirm-color="#f59e0b">
                     @csrf
                     <button type="submit" class="btn btn-sm btn-warning text-dark">
                         <i class="bi-pause-fill me-1"></i> Pause
@@ -89,7 +89,7 @@
                 </form>
                 @endif
                 @if(in_array($campaign->status, ['cancelled', 'sending']) && $campaign->processed_count > 0 && $campaign->processed_count < $campaign->recipients_count)
-                <form method="POST" action="{{ url('panel/admin/email-marketing/campaigns/' . $campaign->id . '/mark-completed') }}" onsubmit="return confirm('Mark this broadcast as complete at {{ number_format($campaign->processed_count) }} recipients?');">
+                <form method="POST" action="{{ url('panel/admin/email-marketing/campaigns/' . $campaign->id . '/mark-completed') }}" class="swal-confirm-form" data-swal-title="Mark as Completed?" data-swal-text="Mark this broadcast as complete at {{ number_format($campaign->processed_count) }} recipients?" data-swal-type="warning" data-swal-confirm-text="Yes, Mark Done" data-swal-confirm-color="#0f172a">
                     @csrf
                     <button type="submit" class="btn btn-sm btn-outline-secondary">
                         <i class="bi-check-all me-1"></i> Mark Done
@@ -392,6 +392,45 @@
         </div>
     </div>
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('.swal-confirm-form').forEach(function (form) {
+        form.addEventListener('submit', function (e) {
+            if (form.dataset.swalConfirmed === '1') {
+                return;
+            }
+            e.preventDefault();
+            const title = form.dataset.swalTitle || 'Are you sure?';
+            const text = form.dataset.swalText || '';
+            const type = form.dataset.swalType || 'warning';
+            const confirmText = form.dataset.swalConfirmText || 'Yes, proceed';
+            const confirmColor = form.dataset.swalConfirmColor || '#0f172a';
+
+            if (typeof swal === 'function') {
+                swal({
+                    title: title,
+                    text: text,
+                    type: type,
+                    showCancelButton: true,
+                    confirmButtonColor: confirmColor,
+                    confirmButtonText: confirmText,
+                    cancelButtonText: 'Cancel',
+                    closeOnConfirm: true
+                }, function (isConfirm) {
+                    if (isConfirm) {
+                        form.dataset.swalConfirmed = '1';
+                        form.submit();
+                    }
+                });
+            } else if (confirm(text || title)) {
+                form.dataset.swalConfirmed = '1';
+                form.submit();
+            }
+        });
+    });
+});
+</script>
 
 @if($campaign->status === 'sending' && !App\Models\AdminSettings::isBulkEmailKillSwitchActive())
 <script>
