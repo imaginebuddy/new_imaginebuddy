@@ -677,16 +677,27 @@ class AdminEmailMarketingController extends Controller
 
     /**
      * Trigger detached background queue worker if not already running.
+     * Skips web-SAPI binaries (lsphp/fpm) to avoid blocking HTTP requests on shared/LiteSpeed hosts.
      */
     public static function spawnQueueWorker(): void
     {
         try {
             $artisan = base_path('artisan');
             $php = defined('PHP_BINARY') && PHP_BINARY ? PHP_BINARY : 'php';
+
             if (strtoupper(substr(PHP_OS, 0, 3)) === 'WIN') {
                 pclose(popen("start /B \"\" \"{$php}\" \"{$artisan}\" queue:work --queue=emails-bulk,default --stop-when-empty --tries=2 > NUL 2>&1", 'r'));
-            } else {
-                exec("\"{$php}\" \"{$artisan}\" queue:work --queue=emails-bulk,default --stop-when-empty --tries=2 > /dev/null 2>&1 &");
+                return;
+            }
+
+            // On Linux/Hostinger web requests (LiteSpeed/FPM), spawning a child worker via exec() can block the HTTP response.
+            // Production cron already runs `queue:work` every minute, so let cron process the queued batches cleanly.
+            if (PHP_SAPI !== 'cli') {
+                return;
+            }
+
+            if (function_exists('exec')) {
+                exec("nohup \"{$php}\" \"{$artisan}\" queue:work --queue=emails-bulk,default --stop-when-empty --tries=2 < /dev/null > /dev/null 2>&1 &");
             }
         } catch (\Throwable $e) {
             Log::warning('Unable to spawn background queue worker: ' . $e->getMessage());

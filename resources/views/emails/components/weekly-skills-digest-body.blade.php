@@ -26,9 +26,9 @@
                 <table width="100%" cellpadding="0" cellspacing="0" style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; margin-bottom: 24px; overflow: hidden; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);">
                     <!-- Cover / Thumbnail Image -->
                     <tr>
-                        <td style="padding: 0; background-color: #0f172a; text-align: center;">
+                        <td style="padding: 0; background-color: #f8fafc; text-align: center;">
                             <a href="{{ $skillUrl }}" target="_blank" style="display: block; text-decoration: none;">
-                                <img src="{{ $skill->cover_image_url }}" alt="{{ $skill->title }}" style="width: 100%; max-height: 300px; object-fit: cover; display: block; border-top-left-radius: 12px; border-top-right-radius: 12px;" />
+                                <img src="{{ $skill->cover_image_url }}" alt="{{ $skill->title }}" style="width: 100%; height: auto; max-width: 600px; display: block; margin: 0 auto; border-top-left-radius: 12px; border-top-right-radius: 12px;" />
                             </a>
                         </td>
                     </tr>
