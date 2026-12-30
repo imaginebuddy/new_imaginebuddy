@@ -44,27 +44,44 @@ class AdminEmailMarketingController extends Controller
             }
 
             // Ensure a matching history entry exists in WeeklyDigestHistory using the campaign's own timestamp
+            $refDate = $dropCampaign->sent_at ?? $dropCampaign->created_at;
+            $range = WeeklyPhotoshootDigestService::getWeeklyDateRange($refDate);
+            $expectedPeriodKey = $range['period_key'] ?? now()->format('Y-m-d');
+
             $existingHistory = WeeklyDigestHistory::where('campaign_id', $dropCampaign->id)->first();
             if (!$existingHistory) {
-                $refDate = $dropCampaign->sent_at ?? $dropCampaign->created_at;
-                $range = WeeklyPhotoshootDigestService::getWeeklyDateRange($refDate);
-                $periodKey = $range['period_key'] ?? now()->format('Y-m-d');
+                $photoshootIds = \App\Models\Photoshoot::whereBetween('created_at', [$range['start'], $range['end']])
+                    ->where('prompts_count', '>', 0)
+                    ->pluck('id')
+                    ->toArray();
+
                 WeeklyDigestHistory::updateOrCreate(
-                    ['period_key' => $periodKey],
+                    ['period_key' => $expectedPeriodKey],
                     [
                         'campaign_id' => $dropCampaign->id,
                         'period_start' => $range['start'] ?? now()->subDays(7),
                         'period_end' => $range['end'] ?? now(),
-                        'photoshoots_count' => 0,
-                        'photoshoot_ids' => [],
+                        'photoshoots_count' => count($photoshootIds),
+                        'photoshoot_ids' => $photoshootIds,
                         'recipients_count' => $dropCampaign->recipients_count ?: 0,
                         'status' => $dropCampaign->status === 'sent' ? 'dispatched' : ($dropCampaign->status === 'sending' ? 'sending' : 'stopped'),
                     ]
                 );
-            } elseif ($dropCampaign->status === 'cancelled' && $existingHistory->status !== 'stopped') {
-                $existingHistory->update(['status' => 'stopped']);
-            } elseif ($dropCampaign->status === 'sent' && $existingHistory->status === 'sending') {
-                $existingHistory->update(['status' => 'dispatched']);
+            } else {
+                // Repair mismatched period_key from earlier self-heal runs
+                if ($existingHistory->period_key !== $expectedPeriodKey && !WeeklyDigestHistory::where('period_key', $expectedPeriodKey)->where('id', '!=', $existingHistory->id)->exists()) {
+                    $existingHistory->update([
+                        'period_key' => $expectedPeriodKey,
+                        'period_start' => $range['start'],
+                        'period_end' => $range['end'],
+                    ]);
+                }
+
+                if ($dropCampaign->status === 'cancelled' && $existingHistory->status !== 'stopped') {
+                    $existingHistory->update(['status' => 'stopped']);
+                } elseif ($dropCampaign->status === 'sent' && $existingHistory->status === 'sending') {
+                    $existingHistory->update(['status' => 'dispatched']);
+                }
             }
         }
 

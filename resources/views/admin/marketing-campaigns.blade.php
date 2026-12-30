@@ -408,7 +408,7 @@
                                     @endif
                                 </td>
                                 <td class="text-muted small">
-                                    {{ $drop->created_at->format('M d, Y H:i') }}
+                                    {{ ($drop->campaign && $drop->campaign->sent_at) ? $drop->campaign->sent_at->format('M d, Y H:i') : $drop->created_at->format('M d, Y H:i') }}
                                 </td>
                                 <td class="text-end text-nowrap">
                                     @if($drop->campaign)
