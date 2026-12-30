@@ -27,16 +27,28 @@ class Kernel extends ConsoleKernel
     {
         $schedule->command('queue:work --queue=emails-urgent,default,emails-bulk --stop-when-empty --tries=3 --timeout=120')
             ->cron('* * * * *')
-            ->withoutOverlapping();
+            ->withoutOverlapping()
+            ->runInBackground();
 
         $schedule->job(new RebillWallet)->hourly();
         $schedule->command('subscriptions:check-expirations')->hourly();
         $schedule->command('subscriptions:refill-yearly')->hourly();
         $schedule->command('analytics:rollup')->hourly();
 
-        // Automated Lifecycle Email Campaigns
+        // Scheduled Broadcast Campaigns
+        $schedule->command('email:dispatch-scheduled')
+            ->everyMinute()
+            ->withoutOverlapping();
+
+        // Automated Lifecycle Email Campaigns (Primary Tuesday 10:30 AM + catch-up window if missed)
         $schedule->command('email:send-weekly-drop')
             ->weeklyOn(2, '10:30')
+            ->withoutOverlapping();
+
+        $schedule->command('email:send-weekly-drop')
+            ->tuesdays()
+            ->hourlyAt(5)
+            ->between('11:00', '23:59')
             ->withoutOverlapping();
 
         $schedule->command('email:send-reengagement --days=30')

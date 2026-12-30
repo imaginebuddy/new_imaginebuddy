@@ -53,6 +53,26 @@
 
     @include('errors.errors-forms')
 
+    @php
+        $isLocked = isset($campaign) && in_array($campaign->status, ['sent', 'sending'], true);
+        $activePreset = old('template_preset', $campaign->template_preset ?? 'prompts_showcase');
+    @endphp
+
+    @if($isLocked)
+        <div class="alert alert-warning d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4" role="alert">
+            <div>
+                <i class="bi bi-lock-fill me-1"></i>
+                <strong>Read-Only Mode:</strong> This campaign is <strong>{{ strtoupper($campaign->status) }}</strong>. To protect historical analytics and prevent duplicate sends, it cannot be edited or re-sent.
+            </div>
+            <form method="POST" action="{{ url('panel/admin/email-marketing/campaigns/' . $campaign->id . '/clone') }}" class="m-0">
+                @csrf
+                <button type="submit" class="btn btn-sm btn-dark">
+                    <i class="bi bi-copy me-1"></i> Clone to New Draft
+                </button>
+            </form>
+        </div>
+    @endif
+
     <!-- Collapsible Composer Quick Guide (Feature 9) -->
     <div class="collapse mb-4" id="composerGuide">
         <div class="card shadow-custom border-0 bg-body-tertiary">
@@ -103,7 +123,7 @@
         </div>
         <div class="d-flex flex-wrap gap-2">
             @foreach($presets as $key => $preset)
-            <button type="button" class="btn btn-sm preset-btn @if($loop->first) active @endif" data-preset="{{ $key }}">
+            <button type="button" class="btn btn-sm preset-btn @if($activePreset === $key) active @endif" data-preset="{{ $key }}">
                 <i class="bi-file-earmark-text me-1"></i> {{ $preset['name'] }}
             </button>
             @endforeach
@@ -146,6 +166,10 @@
                                 <option value="google_users" {{ $currentSegment === 'google_users' ? 'selected' : '' }}>Google OAuth Opted-In Users Only</option>
                                 <option value="newsletter_subscribers" {{ $currentSegment === 'newsletter_subscribers' ? 'selected' : '' }}>Double Opt-In Newsletter Subscribers Only</option>
                                 <option value="paying_subscribers" {{ $currentSegment === 'paying_subscribers' ? 'selected' : '' }}>Active Paid Subscribers Only</option>
+                                <option value="free_users" {{ $currentSegment === 'free_users' ? 'selected' : '' }}>Free Users (Upgrade Candidates)</option>
+                                <option value="recent_signups_7d" {{ $currentSegment === 'recent_signups_7d' ? 'selected' : '' }}>Recent Signups (Last 7 Days)</option>
+                                <option value="inactive_30d" {{ $currentSegment === 'inactive_30d' ? 'selected' : '' }}>Inactive Users (30+ Days)</option>
+                                <option value="churned_subscribers" {{ $currentSegment === 'churned_subscribers' ? 'selected' : '' }}>Churned / Expired Subscribers</option>
                                 <option value="test_list" {{ $currentSegment === 'test_list' ? 'selected' : '' }}>Admin Test Email Only</option>
                             </select>
                             <button class="btn btn-outline-secondary" type="button" id="previewSegmentBtn" title="Inspect Segment Recipients">
@@ -166,6 +190,11 @@
                             <button type="button" class="btn btn-xs btn-outline-primary py-0 px-2 tag-btn" data-tag="{email}">{email}</button>
                             <button type="button" class="btn btn-xs btn-outline-primary py-0 px-2 tag-btn" data-tag="{vaultUrl}">{vaultUrl}</button>
                             <button type="button" class="btn btn-xs btn-outline-primary py-0 px-2 tag-btn" data-tag="{unsubscribe_url}">{unsubscribe_url}</button>
+                            @if(!$isLocked)
+                            <button type="button" class="btn btn-xs btn-dark py-0 px-2 ms-auto" id="openTrendingPromptsBtn">
+                                <i class="bi-stars me-1 text-warning"></i> Insert Trending Prompt
+                            </button>
+                            @endif
                         </div>
                         <!-- CKEditor Textarea -->
                         <textarea name="content" id="campaignContent" class="form-control" rows="14">{{ old('content', $campaign->content ?? $presets['prompts_showcase']['html']) }}</textarea>
@@ -191,14 +220,41 @@
                         </div>
                     </div>
 
+                    <!-- Schedule Send Option -->
+                    @if(!$isLocked)
+                    <div class="p-3 bg-light rounded border mb-3">
+                        <label for="scheduledAtInput" class="form-label small fw-semibold mb-1">
+                            <i class="bi-calendar-event text-primary me-1"></i> Schedule Delivery (Optional — Leave blank to send now or save as draft)
+                        </label>
+                        <div class="row g-2 align-items-center">
+                            <div class="col-sm-7">
+                                <input type="datetime-local" name="scheduled_at" id="scheduledAtInput" class="form-control form-control-sm" value="{{ old('scheduled_at', isset($campaign) && $campaign->scheduled_at ? $campaign->scheduled_at->format('Y-m-d\TH:i') : '') }}" min="{{ now()->format('Y-m-d\TH:i') }}">
+                            </div>
+                            <div class="col-sm-5">
+                                <button type="submit" name="action" value="schedule" class="btn btn-sm btn-info text-dark fw-semibold w-100" id="scheduleBtn">
+                                    <i class="bi-clock me-1"></i> Schedule Campaign
+                                </button>
+                            </div>
+                        </div>
+                        <small class="text-muted d-block mt-1">Server timezone: {{ config('app.schedule_timezone', config('app.timezone', 'Asia/Kolkata')) }}</small>
+                    </div>
+                    @endif
+
                     <!-- Action Buttons -->
                     <div class="d-flex align-items-center justify-content-between pt-3 border-top mt-3">
-                        <button type="submit" name="action" value="save_draft" class="btn btn-outline-secondary">
-                            <i class="bi-save me-1"></i> {{ isset($campaign) ? 'Update Draft' : 'Save Draft' }}
-                        </button>
-                        <button type="submit" name="action" value="send_now" class="btn btn-success fw-bold px-4" id="sendNowBtn">
-                            <i class="bi-send-fill me-1"></i> Send Campaign Now
-                        </button>
+                        @if($isLocked)
+                            <a href="{{ url('panel/admin/email-marketing/campaigns') }}" class="btn btn-outline-secondary">
+                                <i class="bi-arrow-left me-1"></i> Back to Campaigns
+                            </a>
+                            <span class="text-muted small"><i class="bi-lock me-1"></i> Locked ({{ ucfirst($campaign->status) }})</span>
+                        @else
+                            <button type="submit" name="action" value="save_draft" class="btn btn-outline-secondary">
+                                <i class="bi-save me-1"></i> {{ isset($campaign) ? 'Update Draft' : 'Save Draft' }}
+                            </button>
+                            <button type="submit" name="action" value="send_now" class="btn btn-success fw-bold px-4" id="sendNowBtn">
+                                <i class="bi-send-fill me-1"></i> Send Campaign Now
+                            </button>
+                        @endif
                     </div>
                 </div>
             </div>
@@ -329,7 +385,32 @@
     </div>
 </div>
 
+<!-- Modal: Trending Prompts Picker -->
+<div class="modal fade" id="trendingPromptsModal" tabindex="-1" aria-labelledby="trendingPromptsModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold" id="trendingPromptsModalLabel">
+                    <i class="bi-stars text-warning me-2"></i> Insert Trending Prompt Card
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-3" id="trendingPromptsBody">
+                <div class="text-center py-4 text-muted">
+                    <span class="spinner-border spinner-border-sm me-2"></span> Loading top prompts...
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
 <script>
+function escapeHtml(str) {
+    return String(str ?? '').replace(/[&<>"']/g, function (m) {
+        return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m];
+    });
+}
+
 document.addEventListener('DOMContentLoaded', function () {
     const presets = @json($presets);
 
@@ -466,14 +547,89 @@ document.addEventListener('DOMContentLoaded', function () {
                 }
                 modalTable.innerHTML = data.sample.map(r => `
                     <tr>
-                        <td class="fw-semibold">${r.name}</td>
-                        <td>${r.email}</td>
-                        <td><span class="badge bg-secondary-subtle text-dark border">${r.source}</span></td>
-                        <td class="small text-muted">${r.joined_at}</td>
+                        <td class="fw-semibold">${escapeHtml(r.name)}</td>
+                        <td>${escapeHtml(r.email)}</td>
+                        <td><span class="badge bg-secondary-subtle text-dark border">${escapeHtml(r.source)}</span></td>
+                        <td class="small text-muted">${escapeHtml(r.joined_at)}</td>
                     </tr>
                 `).join('');
             });
     });
+
+    // Trending Prompts Picker Modal
+    const openTrendingBtn = document.getElementById('openTrendingPromptsBtn');
+    const trendingModalEl = document.getElementById('trendingPromptsModal');
+    if (openTrendingBtn && trendingModalEl) {
+        const trendingModal = new bootstrap.Modal(trendingModalEl);
+        const trendingBody = document.getElementById('trendingPromptsBody');
+
+        openTrendingBtn.addEventListener('click', function () {
+            trendingBody.innerHTML = '<div class="text-center py-4 text-muted"><span class="spinner-border spinner-border-sm me-2"></span> Loading top prompts...</div>';
+            trendingModal.show();
+
+            fetch("{{ route('email_campaigns.trending_prompts') }}")
+                .then(res => res.json())
+                .then(data => {
+                    const prompts = data.prompts || [];
+                    if (prompts.length === 0) {
+                        trendingBody.innerHTML = '<div class="text-center py-4 text-muted">No active prompts found.</div>';
+                        return;
+                    }
+                    trendingBody.innerHTML = prompts.map((p, idx) => `
+                        <div class="border rounded p-3 mb-2 bg-light">
+                            <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                                <div>
+                                    <strong class="text-dark">${escapeHtml(p.title)}</strong>
+                                    <span class="badge bg-secondary-subtle text-dark border ms-1">${escapeHtml(p.ai_model)}</span>
+                                    <span class="small text-muted ms-1">(${p.copies_count} copies)</span>
+                                </div>
+                                <button type="button" class="btn btn-sm btn-primary insert-prompt-btn" data-idx="${idx}">
+                                    <i class="bi-plus-lg me-1"></i> Insert
+                                </button>
+                            </div>
+                            <div class="small text-muted font-monospace bg-white p-2 rounded border">${escapeHtml(p.prompt)}</div>
+                        </div>
+                    `).join('');
+
+                    trendingBody.querySelectorAll('.insert-prompt-btn').forEach(btn => {
+                        btn.addEventListener('click', function () {
+                            const p = prompts[this.getAttribute('data-idx')];
+                            if (!p) return;
+                            const cardHtml = `<div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 20px; margin: 20px 0;">
+    <h3 style="margin-top: 0; font-size: 16px; color: #0f172a;">${escapeHtml(p.title)}</h3>
+    <div style="font-family: 'Courier New', Courier, monospace; background-color: #ffffff; border: 1px solid #cbd5e1; padding: 12px; border-radius: 6px; color: #0f172a; font-size: 13px; line-height: 1.5; margin: 12px 0;">
+        ${escapeHtml(p.prompt)}
+    </div>
+    <a href="${escapeHtml(p.url)}" style="color: {{ $primaryColor }}; font-size: 13px; font-weight: 600; text-decoration: underline;">View Full Prompt &rarr;</a>
+</div>`;
+                            if (editorInstance) {
+                                editorInstance.insertHtml(cardHtml);
+                            } else {
+                                document.getElementById('campaignContent').value += cardHtml;
+                            }
+                            updateLivePreview();
+                            trendingModal.hide();
+                        });
+                    });
+                })
+                .catch(() => {
+                    trendingBody.innerHTML = '<div class="text-center py-4 text-danger">Failed to load trending prompts.</div>';
+                });
+        });
+    }
+
+    // Validate scheduled_at when Schedule Campaign button is clicked
+    const scheduleBtn = document.getElementById('scheduleBtn');
+    const scheduledAtInput = document.getElementById('scheduledAtInput');
+    if (scheduleBtn && scheduledAtInput) {
+        scheduleBtn.addEventListener('click', function (e) {
+            if (!scheduledAtInput.value) {
+                e.preventDefault();
+                alert('Please select a future date and time to schedule this campaign.');
+                scheduledAtInput.focus();
+            }
+        });
+    }
 
     // Real Live Test Email Dispatcher
     const sendTestBtn = document.getElementById('sendTestBtn');

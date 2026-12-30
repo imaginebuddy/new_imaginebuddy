@@ -23,6 +23,45 @@ class EmailTrackingService
     }
 
     /**
+     * Generate an HMAC signature for click-tracking URLs to prevent open redirects.
+     */
+    public static function signUrl(string $url, string $token): string
+    {
+        return hash_hmac('sha256', $token . '|' . $url, (string) config('app.key'));
+    }
+
+    /**
+     * Personalize dynamic campaign tags consistently across preview, test send, and batch jobs.
+     */
+    public static function personalizeContent(
+        string $content,
+        string $recipientName,
+        string $recipientEmail,
+        string $unsubscribeUrl,
+        $settings = null
+    ): string {
+        $primaryColor = $settings ? ($settings->email_updates_primary_color ?: ($settings->email_primary_color ?: '#4f46e5')) : '#4f46e5';
+        $buttonColor = $settings ? ($settings->email_updates_button_color ?: ($settings->email_button_color ?: '#0f172a')) : '#0f172a';
+        $appName = $settings->title ?? 'Imagine Buddy';
+        $vaultUrl = url('prompts/free');
+
+        return str_replace(
+            ['{name}', '{email}', '{unsubscribe_url}', '{vault_url}', '{vaultUrl}', '{app_name}', '{primary_color}', '{button_color}'],
+            [
+                htmlspecialchars($recipientName, ENT_QUOTES, 'UTF-8'),
+                htmlspecialchars($recipientEmail, ENT_QUOTES, 'UTF-8'),
+                $unsubscribeUrl,
+                $vaultUrl,
+                $vaultUrl,
+                htmlspecialchars($appName, ENT_QUOTES, 'UTF-8'),
+                $primaryColor,
+                $buttonColor,
+            ],
+            $content
+        );
+    }
+
+    /**
      * Rewrite email HTML to inject open tracking pixel and wrap click links.
      */
     public static function instrumentHtml(string $html, CampaignRecipient $recipient, EmailCampaign $campaign): string
@@ -50,6 +89,7 @@ class EmailTrackingService
                 $trackingUrl = route('email.track.click', [
                     'token' => $token,
                     'url' => $url,
+                    'sig' => self::signUrl($url, $token),
                 ]);
 
                 return '<a ' . $before . 'href="' . htmlspecialchars($trackingUrl) . '"' . $after . '>';
@@ -96,23 +136,33 @@ class EmailTrackingService
                 ->first();
 
             if ($recipient) {
-                $recipient->update([
-                    'status' => 'sent',
-                    'ses_message_id' => $sesMessageId,
-                    'sent_at' => now(),
-                ]);
+                $sesData = ['ses_message_id' => $sesMessageId];
 
-                $campaign = EmailCampaign::find($campaignId);
-                if ($campaign) {
-                    $campaign->increment('processed_count');
-                    $campaign->increment('sent_count');
+                // Atomically transition from sending -> sent only if not already marked sent
+                $updated = CampaignRecipient::where('id', $recipientId)
+                    ->where('campaign_id', $campaignId)
+                    ->whereIn('status', ['queued', 'sending'])
+                    ->update(array_merge($sesData, [
+                        'status' => 'sent',
+                        'sent_at' => now(),
+                    ]));
 
-                    if ($campaign->processed_count >= $campaign->recipients_count) {
-                        $campaign->update([
-                            'status' => 'sent',
-                            'completed_at' => now(),
-                        ]);
+                if ($updated > 0) {
+                    $campaign = EmailCampaign::find($campaignId);
+                    if ($campaign) {
+                        $campaign->increment('processed_count');
+                        $campaign->increment('sent_count');
+
+                        $campaign->refresh();
+                        if ($campaign->processed_count >= $campaign->recipients_count) {
+                            $campaign->update([
+                                'status' => 'sent',
+                                'completed_at' => now(),
+                            ]);
+                        }
                     }
+                } elseif ($sesMessageId && empty($recipient->ses_message_id)) {
+                    $recipient->update($sesData);
                 }
             }
         } catch (\Throwable $e) {

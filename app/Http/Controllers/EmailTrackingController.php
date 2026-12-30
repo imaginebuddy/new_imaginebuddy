@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\CampaignLinkClick;
 use App\Models\CampaignRecipient;
+use App\Services\EmailTrackingService;
 use Illuminate\Http\Request;
 
 class EmailTrackingController extends Controller
@@ -61,6 +62,29 @@ class EmailTrackingController extends Controller
 
         // Security check: only allow valid HTTP/HTTPS URLs
         if (!filter_var($decodedUrl, FILTER_VALIDATE_URL) || (!str_starts_with($decodedUrl, 'http://') && !str_starts_with($decodedUrl, 'https://'))) {
+            return redirect('/');
+        }
+
+        // Determine if destination is internal
+        $appHost = parse_url(config('app.url'), PHP_URL_HOST);
+        $targetHost = parse_url($decodedUrl, PHP_URL_HOST);
+        $isInternal = false;
+        if ($targetHost) {
+            if ($appHost && (strcasecmp($appHost, $targetHost) === 0 || str_ends_with(strtolower($targetHost), '.' . strtolower($appHost)))) {
+                $isInternal = true;
+            } elseif (str_contains(strtolower($targetHost), 'imaginebuddy.com')) {
+                $isInternal = true;
+            }
+        }
+
+        // Prevent open-redirect abuse: verify HMAC signature (allow unsigned only for internal host legacy links)
+        $sig = (string) $request->query('sig', '');
+        if ($sig !== '') {
+            $expectedSig = EmailTrackingService::signUrl($decodedUrl, $token);
+            if (!hash_equals($expectedSig, $sig)) {
+                return redirect('/');
+            }
+        } elseif (!$isInternal) {
             return redirect('/');
         }
 

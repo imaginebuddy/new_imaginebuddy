@@ -173,7 +173,7 @@
                                 <p class="small text-muted mb-3">
                                     Hands-off background marketing sequences that automatically engage, convert, and retain users across their lifecycle:
                                     <br>&bull; <strong>Day 3 Welcome Drip:</strong> Teaches 3 studio lighting secrets to drive prompt copying.
-                                    <br>&bull; <strong>Tuesday Curated Prompt Drop:</strong> Top 3 trending photoshoots sent every Tuesday at 10:00 AM UTC.
+                                    <br>&bull; <strong>Tuesday Curated Prompt Drop:</strong> Top trending photoshoots sent every Tuesday at 10:30 AM IST ({{ config('app.schedule_timezone', config('app.timezone', 'Asia/Kolkata')) }}), with automatic Tuesday catch-up if missed.
                                     <br>&bull; <strong>3-Day Expiration Alert:</strong> Notifies users 72 to 48 hours before their subscription expires to renew.
                                     <br>&bull; <strong>Monthly Quota Refilled:</strong> Alerts paying members when their download balance resets.
                                     <br>&bull; <strong>Abandoned Checkout Recovery:</strong> Follows up with cart abandoners 2–24 hours post-intent (with 30-day frequency cap).
@@ -321,6 +321,12 @@
                         <small class="text-muted">Automated weekly digests showcasing newly published photoshoots delivered to subscribers in batches.</small>
                     </div>
                     <div class="d-flex align-items-center gap-2">
+                        <form method="POST" action="{{ route('email_campaigns.weekly_drops.run_now') }}" class="m-0" onsubmit="return confirm('Run the Weekly Photoshoot Drop check and dispatch for the current week now?');">
+                            @csrf
+                            <button type="submit" class="btn btn-sm btn-dark">
+                                <i class="bi bi-play-fill me-1"></i> Run Weekly Drop Now
+                            </button>
+                        </form>
                         <button type="button" class="btn btn-sm btn-outline-danger" onclick="openDeleteAllWeeklyHistoryModal()" data-bs-toggle="modal" data-bs-target="#deleteAllWeeklyHistoryModal" data-toggle="modal" data-target="#deleteAllWeeklyHistoryModal" {{ $totalWeeklyDrops === 0 ? 'disabled' : '' }}>
                             <i class="bi bi-trash3 me-1"></i> Delete All History
                         </button>
@@ -468,11 +474,26 @@
         <!-- Broadcast Campaigns List Table -->
         <div class="card shadow-custom border-0">
             <div class="card-body p-lg-4">
-                <div class="d-flex align-items-center justify-content-between mb-3">
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
                     <h6 class="fw-bold mb-0"><i class="bi-clock-history me-1"></i> Campaign History</h6>
-                    <button type="button" class="btn btn-sm btn-link text-decoration-none text-muted p-0" data-bs-toggle="collapse" data-bs-target="#marketingAdminGuide">
-                        <i class="bi-question-circle me-1"></i> Need help with campaigns or drips?
-                    </button>
+                    <form method="GET" action="{{ route('email_campaigns') }}" class="d-flex flex-wrap align-items-center gap-2">
+                        <input type="hidden" name="tab" value="campaigns">
+                        <select name="status" class="form-select form-select-sm" style="width: 145px;" onchange="this.form.submit()">
+                            <option value="all" {{ ($statusFilter ?? 'all') === 'all' ? 'selected' : '' }}>All Statuses</option>
+                            <option value="draft" {{ ($statusFilter ?? '') === 'draft' ? 'selected' : '' }}>Draft</option>
+                            <option value="scheduled" {{ ($statusFilter ?? '') === 'scheduled' ? 'selected' : '' }}>Scheduled</option>
+                            <option value="sending" {{ ($statusFilter ?? '') === 'sending' ? 'selected' : '' }}>Sending</option>
+                            <option value="sent" {{ ($statusFilter ?? '') === 'sent' ? 'selected' : '' }}>Sent</option>
+                            <option value="cancelled" {{ ($statusFilter ?? '') === 'cancelled' ? 'selected' : '' }}>Stopped / Paused</option>
+                        </select>
+                        <div class="input-group input-group-sm" style="width: 220px;">
+                            <input type="text" name="q" class="form-control" placeholder="Search name or subject..." value="{{ $search ?? '' }}">
+                            <button type="submit" class="btn btn-outline-dark"><i class="bi-search"></i></button>
+                        </div>
+                        @if(!empty($search) || ($statusFilter ?? 'all') !== 'all')
+                            <a href="{{ route('email_campaigns', ['tab' => 'campaigns']) }}" class="btn btn-sm btn-light border" title="Reset filters"><i class="bi-x-lg"></i></a>
+                        @endif
+                    </form>
                 </div>
 
                 <div class="table-responsive p-0">
@@ -509,6 +530,8 @@
                                         <span class="badge bg-danger">
                                             <i class="bi bi-x-circle me-1"></i> Stopped
                                         </span>
+                                    @elseif($c->status === 'scheduled')
+                                        <span class="badge bg-info text-dark"><i class="bi-calendar-event me-1"></i> Scheduled</span>
                                     @elseif($c->status === 'draft')
                                         <span class="badge bg-secondary">Draft</span>
                                     @else
@@ -545,12 +568,16 @@
                                     @endif
                                 </td>
                                 <td class="text-muted small">
-                                    {{ $c->sent_at ? $c->sent_at->format('M d, Y H:i') : $c->created_at->format('M d, Y') }}
+                                    @if($c->status === 'scheduled' && $c->scheduled_at)
+                                        <span class="text-info-emphasis fw-semibold"><i class="bi-clock me-1"></i>{{ $c->scheduled_at->format('M d, Y H:i') }}</span>
+                                    @else
+                                        {{ $c->sent_at ? $c->sent_at->format('M d, Y H:i') : $c->created_at->format('M d, Y') }}
+                                    @endif
                                 </td>
                                 <td class="text-end text-nowrap">
-                                    @if($c->status === 'draft')
-                                        <a href="{{ url('panel/admin/email-marketing/campaigns/' . $c->id . '/edit') }}" class="btn btn-sm btn-primary me-1" title="Edit and resume draft">
-                                            <i class="bi-pencil-square me-1"></i> Edit &amp; Send
+                                    @if(in_array($c->status, ['draft', 'scheduled']))
+                                        <a href="{{ url('panel/admin/email-marketing/campaigns/' . $c->id . '/edit') }}" class="btn btn-sm btn-primary me-1" title="Edit and schedule/send">
+                                            <i class="bi-pencil-square me-1"></i> Edit
                                         </a>
                                         <form method="POST" action="{{ url('panel/admin/email-marketing/campaigns/' . $c->id . '/send') }}" onsubmit="return confirm('Are you sure you want to broadcast \'{{ addslashes($c->name) }}\' to all recipients now?');" style="display:inline-block;">
                                             @csrf
@@ -597,6 +624,12 @@
                                         </a>
                                     @endif
 
+                                    <form method="POST" action="{{ url('panel/admin/email-marketing/campaigns/' . $c->id . '/clone') }}" style="display:inline-block;">
+                                        @csrf
+                                        <button type="submit" class="btn btn-sm btn-outline-dark me-1" title="Clone into a new draft">
+                                            <i class="bi-copy"></i>
+                                        </button>
+                                    </form>
                                     <form method="POST" action="{{ url('panel/admin/email-marketing/campaigns/' . $c->id . '/delete') }}" onsubmit="return confirm('Delete this campaign record?');" style="display:inline-block;">
                                         @csrf
                                         <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete record">

@@ -6,6 +6,7 @@ use App\Jobs\SendCampaignBatchJob;
 use App\Models\AdminSettings;
 use App\Models\CampaignRecipient;
 use App\Models\EmailCampaign;
+use App\Models\Images;
 use App\Models\WeeklyDigestHistory;
 use App\Notifications\BroadcastCampaignNotification;
 use App\Services\AudienceService;
@@ -19,12 +20,16 @@ use Illuminate\Support\Facades\Notification;
 
 class AdminEmailMarketingController extends Controller
 {
+    private const ALLOWED_SEGMENTS = 'all_verified,google_users,newsletter_subscribers,paying_subscribers,free_users,churned_subscribers,inactive_30d,recent_signups_7d,test_list';
+
     /**
      * List all marketing campaigns & kill-switch status.
      */
     public function index(Request $request)
     {
         $tab = $request->input('tab', 'campaigns');
+        $statusFilter = $request->input('status', 'all');
+        $search = trim((string) $request->input('q', ''));
         $killSwitchActive = AdminSettings::isBulkEmailKillSwitchActive();
 
         // 1. Self-heal and sync any Weekly Photoshoot Drop campaigns into WeeklyDigestHistory
@@ -38,10 +43,11 @@ class AdminEmailMarketingController extends Controller
                 $dropCampaign->update(['status' => 'cancelled']);
             }
 
-            // Ensure a matching history entry exists in WeeklyDigestHistory
+            // Ensure a matching history entry exists in WeeklyDigestHistory using the campaign's own timestamp
             $existingHistory = WeeklyDigestHistory::where('campaign_id', $dropCampaign->id)->first();
             if (!$existingHistory) {
-                $range = WeeklyPhotoshootDigestService::getWeeklyDateRange();
+                $refDate = $dropCampaign->sent_at ?? $dropCampaign->created_at;
+                $range = WeeklyPhotoshootDigestService::getWeeklyDateRange($refDate);
                 $periodKey = $range['period_key'] ?? now()->format('Y-m-d');
                 WeeklyDigestHistory::updateOrCreate(
                     ['period_key' => $periodKey],
@@ -52,11 +58,13 @@ class AdminEmailMarketingController extends Controller
                         'photoshoots_count' => 0,
                         'photoshoot_ids' => [],
                         'recipients_count' => $dropCampaign->recipients_count ?: 0,
-                        'status' => $dropCampaign->status === 'sent' ? 'dispatched' : 'stopped',
+                        'status' => $dropCampaign->status === 'sent' ? 'dispatched' : ($dropCampaign->status === 'sending' ? 'sending' : 'stopped'),
                     ]
                 );
             } elseif ($dropCampaign->status === 'cancelled' && $existingHistory->status !== 'stopped') {
                 $existingHistory->update(['status' => 'stopped']);
+            } elseif ($dropCampaign->status === 'sent' && $existingHistory->status === 'sending') {
+                $existingHistory->update(['status' => 'dispatched']);
             }
         }
 
@@ -68,9 +76,24 @@ class AdminEmailMarketingController extends Controller
             })
             ->where('name', 'NOT LIKE', 'Weekly Photoshoot Drop%');
 
-        $campaigns = $broadcastQuery->latest()->paginate(15)->appends(['tab' => 'campaigns']);
+        if ($statusFilter !== 'all' && in_array($statusFilter, ['draft', 'scheduled', 'sending', 'sent', 'cancelled'], true)) {
+            $broadcastQuery->where('status', $statusFilter);
+        }
 
-        $totalAudience = AudienceService::getDeliverableMarketingAudience()->count();
+        if ($search !== '') {
+            $broadcastQuery->where(function ($q) use ($search) {
+                $q->where('name', 'LIKE', "%{$search}%")
+                  ->orWhere('subject', 'LIKE', "%{$search}%");
+            });
+        }
+
+        $campaigns = $broadcastQuery->latest()->paginate(15)->appends([
+            'tab' => 'campaigns',
+            'status' => $statusFilter,
+            'q' => $search,
+        ]);
+
+        $totalAudience = AudienceService::getSegmentCount('all_verified');
         $totalCampaignsSent = EmailCampaign::where(function ($q) {
                 $q->whereNull('template_preset')
                   ->orWhere('template_preset', '!=', 'weekly_photoshoot_drop');
@@ -104,6 +127,8 @@ class AdminEmailMarketingController extends Controller
 
         return view('admin.marketing-campaigns', [
             'tab' => $tab,
+            'statusFilter' => $statusFilter,
+            'search' => $search,
             'killSwitchActive' => $killSwitchActive,
             'campaigns' => $campaigns,
             'totalAudience' => $totalAudience,
@@ -125,7 +150,7 @@ class AdminEmailMarketingController extends Controller
     {
         $settings = AdminSettings::first();
         $killSwitchActive = AdminSettings::isBulkEmailKillSwitchActive();
-        $totalAudience = AudienceService::getDeliverableMarketingAudience()->count();
+        $totalAudience = AudienceService::getSegmentCount('all_verified');
 
         $primaryColor = $settings->email_updates_primary_color ?: ($settings->email_primary_color ?: '#4f46e5');
         $buttonColor = $settings->email_updates_button_color ?: ($settings->email_button_color ?: '#0f172a');
@@ -151,7 +176,7 @@ class AdminEmailMarketingController extends Controller
         $campaign = EmailCampaign::findOrFail($id);
         $settings = AdminSettings::first();
         $killSwitchActive = AdminSettings::isBulkEmailKillSwitchActive();
-        $totalAudience = AudienceService::getDeliverableMarketingAudience()->count();
+        $totalAudience = AudienceService::getSegmentCount($campaign->target_segment ?? 'all_verified');
 
         $primaryColor = $settings->email_updates_primary_color ?: ($settings->email_primary_color ?: '#4f46e5');
         $buttonColor = $settings->email_updates_button_color ?: ($settings->email_button_color ?: '#0f172a');
@@ -338,13 +363,14 @@ class AdminEmailMarketingController extends Controller
         $recipientName = auth()->user()->name ?? 'Admin';
         $token = base64_encode($testEmail);
         $unsubscribeUrl = route('newsletter.unsubscribe', ['token' => $token]);
-        $vaultUrl = url('prompts/free');
 
         // Personalize tags inside the campaign content body
-        $bodyMessage = str_replace(
-            ['{name}', '{email}', '{unsubscribe_url}', '{vault_url}', '{vaultUrl}'],
-            [htmlspecialchars($recipientName), htmlspecialchars($testEmail), $unsubscribeUrl, $vaultUrl, $vaultUrl],
-            $content
+        $bodyMessage = EmailTrackingService::personalizeContent(
+            $content,
+            $recipientName,
+            $testEmail,
+            $unsubscribeUrl,
+            $settings
         );
 
         $html = view('emails.layouts.master-updates', [
@@ -391,16 +417,17 @@ class AdminEmailMarketingController extends Controller
     }
 
     /**
-     * Save draft or dispatch broadcast campaign.
+     * Save draft, schedule, or dispatch broadcast campaign.
      */
     public function store(Request $request)
     {
         $request->validate([
             'name' => 'required|max:255',
             'subject' => 'required|max:255',
-            'target_segment' => 'required|in:all_verified,google_users,newsletter_subscribers,paying_subscribers,test_list',
+            'target_segment' => 'required|in:' . self::ALLOWED_SEGMENTS,
             'content' => 'required',
-            'action' => 'required|in:save_draft,send_now',
+            'action' => 'required|in:save_draft,send_now,schedule',
+            'scheduled_at' => 'required_if:action,schedule|nullable|date|after:now',
         ]);
 
         $action = $request->input('action');
@@ -409,6 +436,12 @@ class AdminEmailMarketingController extends Controller
         if ($action === 'send_now' && AdminSettings::isBulkEmailKillSwitchActive()) {
             return redirect()->back()->withInput()->with('error_message', 'Cannot send campaign: The Bulk Email Emergency Kill-Switch is currently ENGAGED. Please release the kill-switch first.');
         }
+
+        $status = match ($action) {
+            'send_now' => 'sending',
+            'schedule' => 'scheduled',
+            default => 'draft',
+        };
 
         $campaign = EmailCampaign::create([
             'name' => $request->input('name'),
@@ -419,7 +452,8 @@ class AdminEmailMarketingController extends Controller
             'content' => $request->input('content'),
             'track_opens' => $request->has('track_opens'),
             'track_clicks' => $request->has('track_clicks'),
-            'status' => $action === 'send_now' ? 'sending' : 'draft',
+            'scheduled_at' => $action === 'schedule' ? \Carbon\Carbon::parse($request->input('scheduled_at')) : null,
+            'status' => $status,
             'created_by' => auth()->id(),
         ]);
 
@@ -427,22 +461,32 @@ class AdminEmailMarketingController extends Controller
             return $this->dispatchCampaign($campaign);
         }
 
+        if ($action === 'schedule') {
+            return redirect('panel/admin/email-marketing/campaigns')
+                ->with('success_message', "Campaign '{$campaign->name}' scheduled for " . $campaign->scheduled_at->format('M d, Y H:i') . '.');
+        }
+
         return redirect('panel/admin/email-marketing/campaigns')->with('success_message', "Campaign draft '{$campaign->name}' saved successfully.");
     }
 
     /**
-     * Update draft or dispatch the edited broadcast campaign.
+     * Update draft, schedule, or dispatch the edited broadcast campaign.
      */
     public function update(Request $request, $id)
     {
         $campaign = EmailCampaign::findOrFail($id);
 
+        if (in_array($campaign->status, ['sent', 'sending'], true)) {
+            return redirect()->back()->with('error_message', "Campaign '{$campaign->name}' is already {$campaign->status} and cannot be modified. Clone it to create a new draft.");
+        }
+
         $request->validate([
             'name' => 'required|max:255',
             'subject' => 'required|max:255',
-            'target_segment' => 'required|in:all_verified,google_users,newsletter_subscribers,paying_subscribers,test_list',
+            'target_segment' => 'required|in:' . self::ALLOWED_SEGMENTS,
             'content' => 'required',
-            'action' => 'required|in:save_draft,send_now',
+            'action' => 'required|in:save_draft,send_now,schedule',
+            'scheduled_at' => 'required_if:action,schedule|nullable|date|after:now',
         ]);
 
         $action = $request->input('action');
@@ -451,7 +495,7 @@ class AdminEmailMarketingController extends Controller
             return redirect()->back()->withInput()->with('error_message', 'Cannot send campaign: The Bulk Email Emergency Kill-Switch is currently ENGAGED. Please release the kill-switch first.');
         }
 
-        $campaign->update([
+        $updateData = [
             'name' => $request->input('name'),
             'subject' => $request->input('subject'),
             'preview_text' => $request->input('preview_text'),
@@ -460,10 +504,24 @@ class AdminEmailMarketingController extends Controller
             'content' => $request->input('content'),
             'track_opens' => $request->has('track_opens'),
             'track_clicks' => $request->has('track_clicks'),
-        ]);
+            'scheduled_at' => $action === 'schedule' ? \Carbon\Carbon::parse($request->input('scheduled_at')) : null,
+        ];
+
+        if ($action === 'schedule') {
+            $updateData['status'] = 'scheduled';
+        } elseif ($action === 'save_draft') {
+            $updateData['status'] = 'draft';
+        }
+
+        $campaign->update($updateData);
 
         if ($action === 'send_now') {
             return $this->dispatchCampaign($campaign);
+        }
+
+        if ($action === 'schedule') {
+            return redirect('panel/admin/email-marketing/campaigns')
+                ->with('success_message', "Campaign '{$campaign->name}' scheduled for " . $campaign->scheduled_at->format('M d, Y H:i') . '.');
         }
 
         return redirect('panel/admin/email-marketing/campaigns')->with('success_message', "Campaign draft '{$campaign->name}' updated successfully.");
@@ -492,12 +550,30 @@ class AdminEmailMarketingController extends Controller
      */
     private function dispatchCampaign(EmailCampaign $campaign)
     {
+        $result = self::queueCampaignDispatch($campaign);
+
+        if (!$result['dispatched']) {
+            return redirect()->back()->with('error_message', $result['message']);
+        }
+
+        return redirect('panel/admin/email-marketing/campaigns')->with('success_message', $result['message']);
+    }
+
+    /**
+     * Shared dispatcher used by both immediate sends and the scheduled campaign runner.
+     */
+    public static function queueCampaignDispatch(EmailCampaign $campaign): array
+    {
         $audience = AudienceService::getSegmentAudience($campaign->target_segment);
         $total = $audience->count();
 
         if ($total === 0) {
             $campaign->update(['status' => 'draft']);
-            return redirect()->back()->with('error_message', 'No eligible recipients found in this segment to dispatch.');
+            return [
+                'dispatched' => false,
+                'count' => 0,
+                'message' => 'No eligible recipients found in this segment to dispatch.',
+            ];
         }
 
         $campaign->update([
@@ -513,9 +589,10 @@ class AdminEmailMarketingController extends Controller
         ]);
 
         // Clean any old recipient logs if re-dispatching
+        $campaign->clicks()->delete();
         $campaign->recipients()->delete();
 
-        // 1. Bulk insert all recipients in fast chunks of 300 (takes ~0.3s for 1,794 recipients)
+        // 1. Bulk insert all recipients in fast chunks of 300
         $now = now()->toDateTimeString();
         $recipientRows = [];
         foreach ($audience as $recipient) {
@@ -534,32 +611,36 @@ class AdminEmailMarketingController extends Controller
             CampaignRecipient::insert($chunkRows);
         }
 
-        // 2. Fetch the newly inserted IDs and dispatch jobs in batches of 50
+        // 2. Fetch the newly inserted IDs and dispatch jobs in batches of 25 (well under queue retry_after)
         $recipientIds = CampaignRecipient::where('campaign_id', $campaign->id)
             ->where('status', 'queued')
             ->pluck('id')
             ->toArray();
 
-        foreach (array_chunk($recipientIds, 50) as $batchIds) {
+        foreach (array_chunk($recipientIds, 25) as $batchIds) {
             SendCampaignBatchJob::dispatch($campaign->id, $batchIds);
         }
 
         // 3. Trigger a background queue worker automatically so delivery begins immediately
-        $this->spawnQueueWorker();
+        self::spawnQueueWorker();
 
         Log::info("Broadcast campaign '{$campaign->name}' queued for delivery.", [
             'campaign_id' => $campaign->id,
             'recipients' => $total,
-            'batches' => ceil(count($recipientIds) / 50),
+            'batches' => ceil(count($recipientIds) / 25),
         ]);
 
-        return redirect('panel/admin/email-marketing/campaigns')->with('success_message', "Campaign '{$campaign->name}' is now broadcasting to {$total} recipients! Real-time delivery progress is active below.");
+        return [
+            'dispatched' => true,
+            'count' => $total,
+            'message' => "Campaign '{$campaign->name}' is now broadcasting to {$total} recipients! Real-time delivery progress is active below.",
+        ];
     }
 
     /**
      * Trigger detached background queue worker if not already running.
      */
-    private function spawnQueueWorker(): void
+    public static function spawnQueueWorker(): void
     {
         try {
             $artisan = base_path('artisan');
@@ -779,14 +860,108 @@ class AdminEmailMarketingController extends Controller
     }
 
     /**
-     * Delete a campaign record.
+     * Delete a campaign record and its child tracking records.
      */
     public function destroy($id)
     {
         $campaign = EmailCampaign::findOrFail($id);
+        $campaign->clicks()->delete();
+        $campaign->recipients()->delete();
         $campaign->delete();
 
         return redirect()->back()->with('success_message', 'Campaign record deleted successfully.');
+    }
+
+    /**
+     * Clone an existing campaign into a fresh draft.
+     */
+    public function cloneCampaign($id)
+    {
+        $source = EmailCampaign::findOrFail($id);
+
+        $clone = EmailCampaign::create([
+            'name' => 'Copy of ' . $source->name,
+            'subject' => $source->subject,
+            'preview_text' => $source->preview_text,
+            'target_segment' => $source->target_segment,
+            'template_preset' => $source->template_preset,
+            'content' => $source->content,
+            'track_opens' => $source->track_opens,
+            'track_clicks' => $source->track_clicks,
+            'status' => 'draft',
+            'created_by' => auth()->id(),
+        ]);
+
+        return redirect()->route('email_campaigns.edit', $clone->id)
+            ->with('success_message', "Cloned '{$source->name}' into a new draft.");
+    }
+
+    /**
+     * Stream CSV export of campaign recipient delivery & engagement log.
+     */
+    public function exportAnalytics($id)
+    {
+        $campaign = EmailCampaign::findOrFail($id);
+        $filename = 'campaign-' . $campaign->id . '-analytics-' . now()->format('Ymd-His') . '.csv';
+
+        $sanitizeCsv = static function ($value): string {
+            $str = (string) ($value ?? '');
+            if ($str !== '' && in_array($str[0], ['=', '+', '-', '@', "\t", "\r"], true)) {
+                return "'" . $str;
+            }
+            return $str;
+        };
+
+        return response()->streamDownload(function () use ($campaign, $sanitizeCsv) {
+            $handle = fopen('php://output', 'w');
+            fputcsv($handle, ['Email', 'Name', 'Status', 'Sent At', 'Delivered At', 'Opens', 'Clicks', 'Bounce Type', 'Error']);
+
+            $campaign->recipients()->orderBy('id')->chunk(500, function ($rows) use ($handle, $sanitizeCsv) {
+                foreach ($rows as $r) {
+                    fputcsv($handle, [
+                        $sanitizeCsv($r->recipient_email),
+                        $sanitizeCsv($r->recipient_name ?: 'Creator'),
+                        $r->status,
+                        $r->sent_at ? $r->sent_at->toDateTimeString() : '',
+                        $r->delivered_at ? $r->delivered_at->toDateTimeString() : '',
+                        $r->open_count,
+                        $r->click_count,
+                        $sanitizeCsv($r->bounce_type),
+                        $sanitizeCsv($r->error_message),
+                    ]);
+                }
+            });
+
+            fclose($handle);
+        }, $filename, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+        ]);
+    }
+
+    /**
+     * Return top trending prompts as JSON for 1-click insertion in the composer.
+     */
+    public function trendingPrompts()
+    {
+        $prompts = Images::where('status', 'active')
+            ->whereNotNull('prompt')
+            ->where('prompt', '!=', '')
+            ->orderByDesc('copies_count')
+            ->orderByDesc('id')
+            ->take(8)
+            ->get(['id', 'title', 'slug', 'prompt', 'ai_model', 'copies_count'])
+            ->map(function ($img) {
+                return [
+                    'id' => $img->id,
+                    'title' => $img->title,
+                    'ai_model' => $img->ai_model ?: 'Midjourney / Gemini',
+                    'copies_count' => (int) $img->copies_count,
+                    'prompt' => \Illuminate\Support\Str::limit($img->prompt, 220),
+                    'url' => url('photo/' . $img->id . ($img->slug ? '/' . $img->slug : '')),
+                ];
+            });
+
+        return response()->json(['prompts' => $prompts]);
     }
 
     /**
@@ -857,5 +1032,32 @@ class AdminEmailMarketingController extends Controller
 
         return redirect()->route('email_campaigns', ['tab' => 'weekly-drops'])
             ->with('success_message', "Weekly drop history for {$period} deleted successfully.");
+    }
+
+    /**
+     * Manually trigger the Weekly Photoshoot Drop from the Admin UI.
+     */
+    public function runWeeklyDropNow(Request $request)
+    {
+        if (AdminSettings::isBulkEmailKillSwitchActive()) {
+            return redirect()->route('email_campaigns', ['tab' => 'weekly-drops'])
+                ->with('error_message', 'Cannot run Weekly Drop: The Bulk Email Emergency Kill-Switch is currently ENGAGED.');
+        }
+
+        $force = $request->boolean('force', false);
+        $result = WeeklyPhotoshootDigestService::run(
+            dryRun: false,
+            force: $force,
+            batchSize: 25,
+            batchDelaySeconds: 15
+        );
+
+        $flashType = $result['success'] ? 'success_message' : 'error_message';
+        if (($result['status'] ?? '') === 'skipped_no_photoshoots') {
+            $flashType = 'info_message';
+        }
+
+        return redirect()->route('email_campaigns', ['tab' => 'weekly-drops'])
+            ->with($flashType, $result['message'] ?? 'Weekly drop execution completed.');
     }
 }

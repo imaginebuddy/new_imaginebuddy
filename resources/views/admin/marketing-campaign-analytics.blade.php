@@ -12,6 +12,10 @@
         <i class="bi-arrow-left me-1"></i> Back to Campaigns
     </a>
 
+    <a href="{{ url('panel/admin/email-marketing/campaigns/' . $campaign->id . '/export') }}" class="btn btn-sm btn-outline-success float-lg-end mt-1 mt-lg-0 ms-2">
+        <i class="bi-download me-1"></i> Export CSV
+    </a>
+
     @if($campaign->failed_count > 0)
     <form method="POST" action="{{ url('panel/admin/email-marketing/campaigns/' . $campaign->id . '/retry-failed') }}" class="d-inline float-lg-end mt-1 mt-lg-0 ms-2" onsubmit="return confirm('Re-queue delivery for {{ $campaign->failed_count }} failed recipients?');">
         @csrf
@@ -92,8 +96,14 @@
                     </button>
                 </form>
                 @endif
+                <form method="POST" action="{{ url('panel/admin/email-marketing/campaigns/' . $campaign->id . '/clone') }}" class="d-inline">
+                    @csrf
+                    <button type="submit" class="btn btn-sm btn-outline-dark">
+                        <i class="bi-copy me-1"></i> Clone Campaign
+                    </button>
+                </form>
                 <a href="{{ url('panel/admin/email-marketing/campaigns/' . $campaign->id . '/edit') }}" class="btn btn-sm btn-outline-secondary">
-                    <i class="bi-pencil-square me-1"></i> Edit / View Content
+                    <i class="bi-eye me-1"></i> View Content
                 </a>
             </div>
         </div>

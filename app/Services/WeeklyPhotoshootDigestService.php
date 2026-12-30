@@ -19,11 +19,11 @@ use Illuminate\Support\Str;
 class WeeklyPhotoshootDigestService
 {
     /**
-     * Compute the standardized reporting period: Sunday 00:00:00 through Monday 23:59:59.
+     * Compute the standardized 7-day reporting period: Tuesday 00:00:00 through Monday 23:59:59.
      */
     public static function getWeeklyDateRange(?Carbon $referenceDate = null): array
     {
-        $timezone = config('app.timezone', 'UTC');
+        $timezone = config('app.schedule_timezone', config('app.timezone', 'Asia/Kolkata'));
         $now = $referenceDate ? $referenceDate->copy()->timezone($timezone) : Carbon::now($timezone);
 
         // Find the most recently completed Monday 23:59:59
@@ -35,8 +35,8 @@ class WeeklyPhotoshootDigestService
             $end = $now->copy()->previous(Carbon::MONDAY)->endOfDay();
         }
 
-        // Sunday starting 8 days before that Monday
-        $start = $end->copy()->subDays(8)->startOfDay();
+        // Tuesday starting 6 days before that Monday (clean 7-day Tue-Mon cycle)
+        $start = $end->copy()->subDays(6)->startOfDay();
 
         $periodKey = $start->format('Y-m-d') . '_to_' . $end->format('Y-m-d');
         $label = $start->format('M d') . ' - ' . $end->format('M d, Y');
@@ -106,7 +106,7 @@ class WeeklyPhotoshootDigestService
     public static function run(
         bool $dryRun = false,
         bool $force = false,
-        int $batchSize = 50,
+        int $batchSize = 25,
         int $batchDelaySeconds = 15,
         ?Carbon $referenceDate = null
     ): array {
@@ -123,18 +123,19 @@ class WeeklyPhotoshootDigestService
         // 2. Date Range
         $range = self::getWeeklyDateRange($referenceDate);
 
-        // 3. Idempotency Check (prevent duplicate sends for the same week)
-        $alreadySent = WeeklyDigestHistory::where('period_key', $range['period_key'])
-            ->where('status', 'dispatched')
+        // 3. Idempotency Check (prevent duplicate sends or repeated catch-up runs for the same week)
+        $alreadyHandled = WeeklyDigestHistory::where('period_key', $range['period_key'])
+            ->whereIn('status', ['dispatched', 'sending', 'skipped_no_photoshoots'])
             ->exists();
 
-        if ($alreadySent && !$force) {
+        if ($alreadyHandled && !$force) {
+            Log::info("Weekly photoshoot digest skipped (already handled for {$range['period_key']}).");
             return [
                 'success' => false,
                 'status' => 'already_dispatched',
                 'period_key' => $range['period_key'],
                 'period_label' => $range['label'],
-                'message' => "Weekly digest for {$range['label']} has already been dispatched. Use --force to override.",
+                'message' => "Weekly digest for {$range['label']} has already been processed. Use --force to override.",
             ];
         }
 
@@ -142,6 +143,7 @@ class WeeklyPhotoshootDigestService
         $photoshoots = self::getEligiblePhotoshoots($range['start'], $range['end'], !$force);
 
         if ($photoshoots->isEmpty()) {
+            Log::info("Weekly photoshoot digest skipped: No newly published photoshoots found between {$range['label']} ({$range['period_key']}).");
             if (!$dryRun) {
                 WeeklyDigestHistory::updateOrCreate(
                     ['period_key' => $range['period_key']],
@@ -289,7 +291,7 @@ class WeeklyPhotoshootDigestService
                 $currentDelay += $batchDelaySeconds;
             }
 
-            // 11. Record WeeklyDigestHistory
+            // 11. Record WeeklyDigestHistory as 'sending' until batches finish
             WeeklyDigestHistory::updateOrCreate(
                 ['period_key' => $range['period_key']],
                 [
@@ -299,9 +301,12 @@ class WeeklyPhotoshootDigestService
                     'photoshoots_count' => $totalPhotoshoots,
                     'photoshoot_ids' => $photoshoots->pluck('id')->toArray(),
                     'recipients_count' => $totalRecipients,
-                    'status' => 'dispatched',
+                    'status' => 'sending',
                 ]
             );
+
+            // Trigger background worker if possible (graceful no-op if disabled on shared host)
+            \App\Http\Controllers\AdminEmailMarketingController::spawnQueueWorker();
 
             Log::info("Weekly Photoshoot Digest dispatched.", [
                 'campaign_id' => $campaign->id,

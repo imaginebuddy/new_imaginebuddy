@@ -801,7 +801,11 @@ Route::group(['middleware' => 'role'], function() {
 	Route::post('panel/admin/email-marketing/campaigns/{id}/pause', [\App\Http\Controllers\AdminEmailMarketingController::class, 'pauseCampaign'])->name('email_campaigns.pause');
 	Route::post('panel/admin/email-marketing/campaigns/{id}/resume', [\App\Http\Controllers\AdminEmailMarketingController::class, 'resumeCampaign'])->name('email_campaigns.resume');
 	Route::post('panel/admin/email-marketing/campaigns/{id}/mark-completed', [\App\Http\Controllers\AdminEmailMarketingController::class, 'markCompleted'])->name('email_campaigns.mark_completed');
+	Route::post('panel/admin/email-marketing/campaigns/{id}/clone', [\App\Http\Controllers\AdminEmailMarketingController::class, 'cloneCampaign'])->name('email_campaigns.clone');
+	Route::get('panel/admin/email-marketing/campaigns/{id}/export', [\App\Http\Controllers\AdminEmailMarketingController::class, 'exportAnalytics'])->name('email_campaigns.export');
+	Route::get('panel/admin/email-marketing/trending-prompts', [\App\Http\Controllers\AdminEmailMarketingController::class, 'trendingPrompts'])->name('email_campaigns.trending_prompts');
 	Route::get('panel/admin/email-marketing/weekly-drops', [\App\Http\Controllers\AdminEmailMarketingController::class, 'weeklyDropsHistory'])->name('email_campaigns.weekly_drops');
+	Route::post('panel/admin/email-marketing/weekly-drops/run-now', [\App\Http\Controllers\AdminEmailMarketingController::class, 'runWeeklyDropNow'])->name('email_campaigns.weekly_drops.run_now');
 	Route::post('panel/admin/email-marketing/weekly-drops/delete-all', [\App\Http\Controllers\AdminEmailMarketingController::class, 'deleteAllWeeklyDropsHistory'])->name('email_campaigns.weekly_drops.delete_all');
 	Route::post('panel/admin/email-marketing/weekly-drops/{id}/delete', [\App\Http\Controllers\AdminEmailMarketingController::class, 'deleteWeeklyDropHistory'])->name('email_campaigns.weekly_drops.delete_single');
 

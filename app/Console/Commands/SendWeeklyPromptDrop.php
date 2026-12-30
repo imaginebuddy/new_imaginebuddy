@@ -16,7 +16,7 @@ class SendWeeklyPromptDrop extends Command
     protected $signature = 'email:send-weekly-drop 
                             {--dry-run : Simulate sending without dispatching jobs}
                             {--force : Force execution even if already sent for this period}
-                            {--batch-size=50 : Number of recipients per batch}
+                            {--batch-size=25 : Number of recipients per batch}
                             {--batch-delay=15 : Delay between batches in seconds}
                             {--date= : Reference date (YYYY-MM-DD) for backtesting}';
 
@@ -34,7 +34,7 @@ class SendWeeklyPromptDrop extends Command
     {
         $dryRun = (bool) $this->option('dry-run');
         $force = (bool) $this->option('force');
-        $batchSize = max(5, (int) $this->option('batch-size') ?: 50);
+        $batchSize = max(5, (int) $this->option('batch-size') ?: 25);
         $batchDelay = max(0, (int) $this->option('batch-delay') ?: 15);
         $dateStr = $this->option('date');
         $referenceDate = $dateStr ? Carbon::parse($dateStr) : null;
@@ -53,6 +53,10 @@ class SendWeeklyPromptDrop extends Command
         );
 
         if (!$result['success']) {
+            if (($result['status'] ?? '') === 'already_dispatched') {
+                $this->comment($result['message'] ?? 'Already processed.');
+                return 0;
+            }
             $this->warn($result['message'] ?? 'Workflow aborted.');
             return 1;
         }

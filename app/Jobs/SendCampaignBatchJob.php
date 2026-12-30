@@ -22,7 +22,7 @@ class SendCampaignBatchJob implements ShouldQueue
     public int $campaignId;
     public array $recipientIds;
     public int $tries = 2;
-    public int $timeout = 300;
+    public int $timeout = 85;
 
     /**
      * Create a new job instance.
@@ -56,7 +56,7 @@ class SendCampaignBatchJob implements ShouldQueue
         }
 
         $recipients = CampaignRecipient::whereIn('id', $this->recipientIds)
-            ->whereIn('status', ['queued', 'sending'])
+            ->where('status', 'queued')
             ->get();
 
         if ($recipients->isEmpty()) {
@@ -71,28 +71,50 @@ class SendCampaignBatchJob implements ShouldQueue
         $replyTo = $settings->email_reply_to_updates ?? 'support@imaginebuddy.com';
         $footerText = $settings->email_updates_footer_text;
 
-        foreach ($recipients as $recipient) {
+        foreach ($recipients as $index => $recipient) {
+            // Re-check campaign status & kill-switch mid-batch to stop immediately on Pause/Kill-Switch
+            if ($index > 0 && $index % 5 === 0) {
+                $currentStatus = EmailCampaign::where('id', $this->campaignId)->value('status');
+                if (!$currentStatus || in_array($currentStatus, ['cancelled', 'draft', 'sent']) || AdminSettings::isBulkEmailKillSwitchActive()) {
+                    return;
+                }
+            }
+
+            // Atomically claim recipient to prevent duplicate sends across concurrent/retried workers
+            $claimed = CampaignRecipient::where('id', $recipient->id)
+                ->where('status', 'queued')
+                ->update(['status' => 'sending']);
+
+            if ($claimed === 0) {
+                continue;
+            }
+
             // Suppression Guard
             if (EmailSuppression::isSuppressed($recipient->recipient_email)) {
-                $recipient->update([
-                    'status' => 'failed',
-                    'error_message' => 'Suppressed (previous bounce or complaint)',
-                ]);
-                $campaign->increment('processed_count');
-                $campaign->increment('failed_count');
+                $updated = CampaignRecipient::where('id', $recipient->id)
+                    ->where('status', 'sending')
+                    ->update([
+                        'status' => 'failed',
+                        'error_message' => 'Suppressed (previous bounce or complaint)',
+                    ]);
+                if ($updated > 0) {
+                    $campaign->increment('processed_count');
+                    $campaign->increment('failed_count');
+                }
                 continue;
             }
 
             $recipientName = $recipient->recipient_name ?: 'Creator';
             $token = base64_encode($recipient->recipient_email);
             $unsubscribeUrl = route('newsletter.unsubscribe', ['token' => $token]);
-            $vaultUrl = url('prompts/free');
 
-            // Personalize tags
-            $bodyMessage = str_replace(
-                ['{name}', '{email}', '{unsubscribe_url}', '{vault_url}', '{vaultUrl}'],
-                [htmlspecialchars($recipientName), htmlspecialchars($recipient->recipient_email), $unsubscribeUrl, $vaultUrl, $vaultUrl],
-                $campaign->content
+            // Personalize tags consistently
+            $bodyMessage = EmailTrackingService::personalizeContent(
+                $campaign->content,
+                $recipientName,
+                $recipient->recipient_email,
+                $unsubscribeUrl,
+                $settings
             );
 
             // Wrap inside master updates light layout
@@ -109,7 +131,6 @@ class SendCampaignBatchJob implements ShouldQueue
             ])->render();
 
             // Instrument with tracking pixel & click redirection
-            $recipient->update(['status' => 'sending']);
             $html = EmailTrackingService::instrumentHtml($html, $recipient, $campaign);
 
             try {
@@ -130,25 +151,33 @@ class SendCampaignBatchJob implements ShouldQueue
                         ->addTextHeader('X-SES-MESSAGE-TAGS', 'CampaignId=' . $campaign->id);
                 });
 
-                // Mark sent
-                $recipient->update([
-                    'status' => 'sent',
-                    'sent_at' => now(),
-                ]);
+                // Atomically mark sent if MessageSent listener didn't already transition it
+                $updated = CampaignRecipient::where('id', $recipient->id)
+                    ->where('status', 'sending')
+                    ->update([
+                        'status' => 'sent',
+                        'sent_at' => now(),
+                    ]);
 
-                $campaign->increment('processed_count');
-                $campaign->increment('sent_count');
+                if ($updated > 0) {
+                    $campaign->increment('processed_count');
+                    $campaign->increment('sent_count');
+                }
 
             } catch (\Throwable $e) {
                 Log::error("Failed sending to {$recipient->recipient_email}: " . $e->getMessage());
 
-                $recipient->update([
-                    'status' => 'failed',
-                    'error_message' => substr($e->getMessage(), 0, 500),
-                ]);
+                $updated = CampaignRecipient::where('id', $recipient->id)
+                    ->where('status', 'sending')
+                    ->update([
+                        'status' => 'failed',
+                        'error_message' => substr($e->getMessage(), 0, 500),
+                    ]);
 
-                $campaign->increment('processed_count');
-                $campaign->increment('failed_count');
+                if ($updated > 0) {
+                    $campaign->increment('processed_count');
+                    $campaign->increment('failed_count');
+                }
             }
 
             usleep(25000); // 25ms throttle between emails (40 emails/sec max to respect SES rate limits)
@@ -161,6 +190,11 @@ class SendCampaignBatchJob implements ShouldQueue
                 'status' => 'sent',
                 'completed_at' => now(),
             ]);
+
+            \App\Models\WeeklyDigestHistory::where('campaign_id', $campaign->id)
+                ->where('status', 'sending')
+                ->update(['status' => 'dispatched']);
+
             Log::info("Broadcast campaign '{$campaign->name}' completed delivery to all recipients.", [
                 'campaign_id' => $campaign->id,
                 'total_processed' => $campaign->processed_count,
