@@ -1929,12 +1929,17 @@ dd ol > li {
   margin-bottom: 1.15rem;
 }
 
-.footer-cms-list {
+.footer-cms-list:not(.row) {
   list-style: none !important;
   list-style-type: none !important;
   padding-left: 0 !important;
   margin-left: 0 !important;
-  margin-bottom: 0.85rem !important;
+  margin-bottom: 1rem !important;
+}
+
+.footer-cms-list li:not([class*="col"]) {
+  padding-left: 0 !important;
+  margin-left: 0 !important;
 }
 
 .footer-cms-list li {
@@ -1942,8 +1947,6 @@ dd ol > li {
   list-style-type: none !important;
   margin-bottom: 0.65rem !important;
   line-height: 1.45;
-  padding-left: 0 !important;
-  margin-left: 0 !important;
 }
 
 .footer-cms-list li::marker,

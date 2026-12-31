@@ -19,10 +19,10 @@
     @endphp
 
     @if (!empty($footerCmsSections) && $sectionCount > 0)
-    <div class="footer-cms-nav mb-5 pb-5 border-bottom border-secondary border-opacity-10">
+    <div class="footer-cms-nav mb-4 pb-4 border-bottom border-secondary border-opacity-10">
        <div class="row g-4">
           @foreach ($footerCmsSections as $sec)
-          <div class="{{ $colClass }}">
+          <div class="{{ $colClass }} d-flex flex-column">
              <h6 class="footer-cms-heading">{{ $sec['heading'] }}</h6>
              <ul class="list-unstyled footer-cms-list">
                 @foreach ($sec['pages'] as $page)
@@ -33,7 +33,7 @@
                 </li>
                 @endforeach
              </ul>
-             <a class="footer-cms-explore" href="{{ $sec['url'] }}">
+             <a class="footer-cms-explore mt-auto align-self-start" href="{{ $sec['url'] }}">
                 Explore all <i class="bi-arrow-right"></i>
              </a>
           </div>
@@ -46,38 +46,38 @@
         $footerPriority = Helper::footerPriorityCollections();
     @endphp
     @if ((!empty($footerPriority['photoshoots']) && $footerPriority['photoshoots']->isNotEmpty()) || (!empty($footerPriority['promptCollections']) && $footerPriority['promptCollections']->isNotEmpty()))
-    <div class="footer-cms-nav mb-5 pb-4 border-bottom border-secondary border-opacity-10">
+    <div class="footer-cms-nav mb-4 pb-4 border-bottom border-secondary border-opacity-10">
        <div class="row g-4">
           @if (!empty($footerPriority['photoshoots']) && $footerPriority['photoshoots']->isNotEmpty())
-          <div class="col-12 col-md-6">
+          <div class="col-12 col-md-6 d-flex flex-column">
              <h6 class="footer-cms-heading">Featured AI Photoshoots</h6>
-             <ul class="list-unstyled footer-cms-list row row-cols-1 row-cols-sm-2 g-1">
+             <ul class="list-unstyled footer-cms-list">
                 @foreach ($footerPriority['photoshoots'] as $ps)
-                <li class="col">
+                <li>
                    <a class="footer-cms-link" href="{{ url('photoshoots', $ps->slug) }}" title="{{ $ps->title }}">
                       {{ $ps->title }}
                    </a>
                 </li>
                 @endforeach
              </ul>
-             <a class="footer-cms-explore" href="{{ url('photoshoots') }}">
+             <a class="footer-cms-explore mt-auto align-self-start" href="{{ url('photoshoots') }}">
                 Browse all photoshoots <i class="bi-arrow-right"></i>
              </a>
           </div>
           @endif
           @if (!empty($footerPriority['promptCollections']) && $footerPriority['promptCollections']->isNotEmpty())
-          <div class="col-12 col-md-6">
+          <div class="col-12 col-md-6 d-flex flex-column">
              <h6 class="footer-cms-heading">Top Prompt Collections</h6>
-             <ul class="list-unstyled footer-cms-list row row-cols-1 row-cols-sm-2 g-1">
+             <ul class="list-unstyled footer-cms-list">
                 @foreach ($footerPriority['promptCollections'] as $pc)
-                <li class="col">
+                <li>
                    <a class="footer-cms-link" href="{{ url('prompts', $pc->slug) }}" title="{{ $pc->title }}">
                       {{ $pc->title }}
                    </a>
                 </li>
                 @endforeach
              </ul>
-             <a class="footer-cms-explore" href="{{ url('prompts') }}">
+             <a class="footer-cms-explore mt-auto align-self-start" href="{{ url('prompts') }}">
                 Browse all collections <i class="bi-arrow-right"></i>
              </a>
           </div>
