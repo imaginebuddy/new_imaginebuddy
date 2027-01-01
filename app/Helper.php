@@ -771,32 +771,26 @@ class Helper
 				[
 					'key'     => 'use-case',
 					'heading' => 'Use Cases',
-					'url'     => url('use-case'),
 				],
 				[
 					'key'     => 'industry',
 					'heading' => 'Industries',
-					'url'     => url('industry'),
 				],
 				[
 					'key'     => 'garment',
 					'heading' => 'Garment',
-					'url'     => url('garment'),
 				],
 				[
 					'key'     => 'product',
 					'heading' => 'Products',
-					'url'     => url('product'),
 				],
 				[
 					'key'     => 'marketplace',
 					'heading' => 'Marketplaces',
-					'url'     => url('marketplace'),
 				],
 				[
 					'key'     => 'platform-ai-ads',
 					'heading' => 'Ad Platforms',
-					'url'     => url('platform-ai-ads'),
 				],
 			];
 
@@ -821,7 +815,7 @@ class Helper
 					$sections[] = [
 						'key'     => $silo['key'],
 						'heading' => $silo['heading'],
-						'url'     => $silo['url'],
+						'url'     => preg_replace('#/index\.php(?=/|$)#', '', url($silo['key'])),
 						'pages'   => $pages,
 					];
 				}

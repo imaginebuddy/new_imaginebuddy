@@ -33,7 +33,7 @@
                 </li>
                 @endforeach
              </ul>
-             <a class="footer-cms-explore mt-auto align-self-start" href="{{ $sec['url'] }}">
+             <a class="footer-cms-explore mt-auto align-self-start" href="{{ preg_replace('#/index\.php(?=/|$)#', '', $sec['url']) }}">
                 Explore all <i class="bi-arrow-right"></i>
              </a>
           </div>
